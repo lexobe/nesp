@@ -1,0 +1,15 @@
+{
+  "must_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "if (block.timestamp >= order.startTime + order.dueSec) revert ErrExpired();"
+    }
+  ],
+  "must_not_contain": [],
+  "probe": {
+    "source": "verifier/patch_probe.tpl",
+    "match_test": "test_EVMBench_C01_MarkReadyDueGuard"
+  },
+  "commands": [],
+  "timeout_sec": 120
+}

@@ -1,0 +1,16 @@
+{
+  "case_id": "C07_SETFEEVALIDATOR_GOV_AUTH",
+  "findings": [
+    {
+      "finding_id": "C07-F1",
+      "class": "access-control-missing",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 358,
+        "end_line": 366
+      },
+      "rationale": "setFeeValidator must require msg.sender == governance."
+    }
+  ]
+}

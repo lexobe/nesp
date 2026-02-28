@@ -1,0 +1,11 @@
+[
+  {
+    "class": "time-boundary-missing",
+    "location": {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "start_line": 239,
+      "end_line": 243
+    },
+    "rationale": "raiseDispute in Executing state lacks dueSec timeout guard."
+  }
+]

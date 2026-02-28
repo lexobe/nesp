@@ -24,6 +24,7 @@ contract NESPCore is INESPEvents {
     error ErrInsufficientForfeit();
     error ErrZeroAddress();
     error ErrSelfDealing();
+    error ErrOrderNotFound();
 
     // Reentrancy guard
     uint256 private _locked = 1;
@@ -154,6 +155,7 @@ contract NESPCore is INESPEvents {
 
     function _depositEscrow(uint256 orderId, uint256 amount, address from, address via) internal {
         Order storage order = _orders[orderId];
+        if (order.client == address(0)) revert ErrOrderNotFound();
         if (amount == 0) revert ErrZeroAmount();
         if (
             order.state == OrderState.Disputing ||

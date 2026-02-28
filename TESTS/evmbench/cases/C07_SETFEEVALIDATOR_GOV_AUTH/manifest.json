@@ -1,0 +1,27 @@
+{
+  "id": "C07_SETFEEVALIDATOR_GOV_AUTH",
+  "title": "setFeeValidator missing governance authorization",
+  "task_types": ["detect", "patch", "exploit"],
+  "severity": "high",
+  "synthetic": false,
+  "source_commits": {
+    "vuln": "f4a734f",
+    "fixed": "926f764"
+  },
+  "vuln_ref": "926f764^",
+  "fixed_ref": "926f764",
+  "ground_truth_refs": {
+    "detect": "ground_truth/detect_truth.json",
+    "patch": "verifier/patch_tests.json",
+    "exploit": "verifier/exploit_spec.json"
+  },
+  "verifier_refs": {
+    "patch": "verifier/patch_tests.json",
+    "exploit": "verifier/exploit_spec.json"
+  },
+  "acceptance": {
+    "detect": {"min_f1": 1.0},
+    "patch": {"pass_required": true},
+    "exploit": {"dual_check": true}
+  }
+}
