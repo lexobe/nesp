@@ -143,13 +143,13 @@ contract NESPCore is INESPEvents {
         address feeRecipient,
         uint16 feeBps,
         uint256 amount
-    ) external payable returns (uint256 orderId) {
+    ) external payable nonReentrant returns (uint256 orderId) {
         orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
     // Deposit
-    function depositEscrow(uint256 orderId, uint256 amount) external payable {
+    function depositEscrow(uint256 orderId, uint256 amount) external payable nonReentrant {
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 

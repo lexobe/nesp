@@ -85,6 +85,13 @@ Command mode:
 }
 ```
 
+`command`/`solidity_test` mode is disabled by default for safety.  
+Enable explicitly only in trusted environments:
+
+```bash
+NESP_EVMBENCH_ALLOW_COMMAND_MODE=1 python3 TESTS/evmbench/runner/run_eval.py ...
+```
+
 ## Run
 
 All tasks + all cases (sample outputs):
