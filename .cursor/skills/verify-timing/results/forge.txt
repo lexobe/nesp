@@ -1,23 +1,19 @@
-Compiling 5 files with Solc 0.8.24
-Solc 0.8.24 finished in 1.66s
-Compiler run successful!
+Compiling 45 files with Solc 0.8.24
+Solc 0.8.24 finished in 1.98s
+Compiler run successful with warnings:
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> /Users/liuyu/Code/aiden/nesp/CONTRACTS/NESP.sol
+
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> /Users/liuyu/Code/aiden/nesp/CONTRACTS/interfaces/INESP.sol
+
 
 Ran 4 tests for harness/Timing.t.sol:TimingSkillTest
-[FAIL: next call did not revert as expected] test_dispute_boundary_blocks_signature_settle() (gas: 520628)
-[PASS] test_due_boundary_is_complementary() (gas: 803832)
-[PASS] test_review_boundary_allows_only_timeout_settle() (gas: 980621)
-[PASS] test_windows_extend_only_forward_and_dis_is_fixed() (gas: 681395)
-Suite result: FAILED. 3 passed; 1 failed; 0 skipped; finished in 4.84ms (1.14ms CPU time)
+[PASS] test_dispute_boundary_blocks_signature_settle() (gas: 216744)
+[PASS] test_due_boundary_is_complementary() (gas: 383848)
+[PASS] test_review_boundary_allows_only_timeout_settle() (gas: 412225)
+[PASS] test_windows_extend_only_forward_and_dis_is_fixed() (gas: 239995)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 5.35ms (3.67ms CPU time)
 
-Ran 1 test suite in 5.09ms (4.84ms CPU time): 3 tests passed, 1 failed, 0 skipped (4 total tests)
+Ran 1 test suite in 109.36ms (5.35ms CPU time): 4 tests passed, 0 failed, 0 skipped (4 total tests)
 
-Failing tests:
-Encountered 1 failing test in harness/Timing.t.sol:TimingSkillTest
-[FAIL: next call did not revert as expected] test_dispute_boundary_blocks_signature_settle() (gas: 520628)
-
-Encountered a total of 1 failing tests, 3 tests succeeded
-
-Tip: Run `forge test --rerun` to retry only the 1 failed test
-Tip: Run `forge test --debug --match-test <TEST_NAME>` to inspect one failing test in the debugger
-
-Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

@@ -13,12 +13,12 @@ Due and review are checked on the bytecode and in TLC. The dispute complement is
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `30ff8eaa7de9d6eeeeb92b183e754987e4919205`.
 
 Functions: `markReady`, `raiseDispute`, `cancelOrder`, `approveReceipt`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `extendDue`, `extendReview`.
 
 ```bash
-git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol
+git diff 30ff8eaa7de9d6eeeeb92b183e754987e4919205 -- CONTRACTS/core/NESPCore.sol
 ```
 
 Move the sync commit only after the extracted comparisons still describe those bodies and the check has been run.
@@ -39,7 +39,7 @@ Exit `1` and `verdict=fail property`: a deadline check failed. Read each TLC log
 
 Exit `2`: the source no longer has the functions this model names, or TLC did not finish.
 
-On the current source, `settleWithSigs` compares `block.timestamp` to the signature `deadline` and does not compare it to `disputeStart + disSec`. `DisputeComplementary` fails. The bytecode test `test_dispute_boundary_blocks_signature_settle` fails the same way: at the dispute deadline, with a signature deadline still in the future, `settleWithSigs` returns success instead of `ErrExpired`. That is a finding. The due and review complements are separate runs so this finding does not hide them.
+On the current source, `settleWithSigs` reverts `ErrExpired` when `now >= disputeStart + disSec`, independently of the signature `deadline` (SPEC/zh §3.3). `SettleRejectsAtDispute` is true and `DisputeComplementary` passes. The bytecode test `test_dispute_boundary_blocks_signature_settle` passes the same way: at the dispute deadline, with a signature deadline still in the future, `settleWithSigs` reverts `ErrExpired`. The due and review complements remain separate runs.
 
 Action names:
 

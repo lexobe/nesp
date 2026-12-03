@@ -1,27 +1,20 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 95 and seed 7958068220115764099 with 1 worker on 4 cores with 3330MB heap and 64MB offheap memory [pid: 9773] (Linux 6.12.113+ amd64, Ubuntu 21.0.13.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /agent/repos/nesp/.cursor/skills/verify-timing/model/Timing.tla
-Parsing file /tmp/Integers.tla
-Parsing file /tmp/Naturals.tla
+Running breadth-first search Model-Checking with fp 32 and seed -143398767843543449 with 1 worker on 18 cores with 10923MB heap and 64MB offheap memory [pid: 37959] (Mac OS X 26.6.2 aarch64, Eclipse Adoptium 21.0.13.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /Users/liuyu/Code/aiden/nesp/.cursor/skills/verify-timing/model/Timing.tla
+Parsing file /private/var/folders/6d/mck71mtn0jj9441q9z7728br0000gn/T/Integers.tla
+Parsing file /private/var/folders/6d/mck71mtn0jj9441q9z7728br0000gn/T/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Timing
-Starting... (2026-12-03 08:20:13)
+Starting... (2026-12-03 16:33:54)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-03 08:20:13.
-Error: Invariant DisputeComplementary is violated.
-Error: The behavior up to this point is:
-State 1: <Initial predicate>
-/\ disputeOutcome = "open"
-/\ reviewOutcome = "open"
-/\ dueOutcome = "open"
-
-State 2: <DisputeSettle line 84, col 3 to line 87, col 44 of module Timing>
-/\ disputeOutcome = "nontimeoutPath"
-/\ reviewOutcome = "open"
-/\ dueOutcome = "open"
-
-4 states generated, 4 distinct states found, 2 states left on queue.
-The depth of the complete state graph search is 2.
-Finished in 00s at (2026-12-03 08:20:13)
+Finished computing initial states: 1 distinct state generated at 2026-12-03 16:33:54.
+Model checking completed. No error has been found.
+  Estimates of the probability that TLC did not check all reachable states
+  because two distinct states had the same fingerprint:
+  calculated (optimistic):  val = 5.6E-18
+21 states generated, 8 distinct states found, 0 states left on queue.
+The depth of the complete state graph search is 4.
+The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 3 and the 95th percentile is 3).
+Finished in 00s at (2026-12-03 16:33:54)
 
