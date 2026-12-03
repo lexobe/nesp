@@ -1,23 +1,15 @@
-Compiling 45 files with Solc 0.8.24
-Solc 0.8.24 finished in 2.29s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/interfaces/INESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/NESP.sol
-
+No files changed, compilation skipped
 
 Ran 7 tests for harness/AccessControl.t.sol:AccessControlSkillTest
-[PASS] test_create_is_open_and_rejects_self_dealing() (gas: 241057)
-[PASS] test_deposit_is_permissionless_and_does_not_change_parties() (gas: 342739)
-[PASS] test_extensions_are_party_gated() (gas: 475047)
-[PASS] test_governance_entries_are_single_step_and_not_paused() (gas: 266393)
-[PASS] test_party_gates_on_live_orders() (gas: 743170)
-[PASS] test_timeouts_are_permissionless_and_signature_settle_is_relayed() (gas: 1317246)
-[PASS] test_withdraw_pays_only_the_credited_account() (gas: 428509)
-Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 2.47ms (2.61ms CPU time)
+[PASS] test_create_is_open_and_rejects_self_dealing() (gas: 247694)
+[PASS] test_deposit_is_permissionless_and_does_not_change_parties() (gas: 349460)
+[PASS] test_extensions_are_party_gated() (gas: 479659)
+[PASS] test_governance_is_two_step_and_pause_is_timelocked() (gas: 952606)
+[PASS] test_party_gates_on_live_orders() (gas: 747610)
+[PASS] test_timeouts_are_permissionless_and_signature_settle_is_relayed() (gas: 1330651)
+[PASS] test_withdraw_pays_only_the_credited_account() (gas: 432860)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 4.61ms (1.86ms CPU time)
 
-Ran 1 test suite in 4.96ms (2.47ms CPU time): 7 tests passed, 0 failed, 0 skipped (7 total tests)
+Ran 1 test suite in 5.77ms (4.61ms CPU time): 7 tests passed, 0 failed, 0 skipped (7 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

@@ -13,12 +13,12 @@ Due and review are checked on the bytecode and in TLC. The dispute complement is
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`.
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
 Functions: `markReady`, `raiseDispute`, `cancelOrder`, `approveReceipt`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `extendDue`, `extendReview`.
 
 ```bash
-git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol
+git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol
 ```
 
 Move the sync commit only after the extracted comparisons still describe those bodies and the check has been run.

@@ -1,24 +1,16 @@
-Compiling 45 files with Solc 0.8.24
-Solc 0.8.24 finished in 1.94s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/interfaces/INESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/NESP.sol
-
+No files changed, compilation skipped
 
 Ran 8 tests for harness/EdgeCases.t.sol:EdgeCaseSkillTest
-[PASS] test_deposit_rejects_terminal_and_disputing() (gas: 585861)
-[PASS] test_escrow_addition_reverts_on_overflow() (gas: 284136)
-[PASS] test_eth_value_must_match_the_asset() (gas: 484762)
-[PASS] test_fee_bps_and_missing_validator_revert() (gas: 274325)
-[PASS] test_fee_on_transfer_deposit_and_withdraw_revert() (gas: 1465131)
-[PASS] test_missing_order_deposit_reverts_not_found() (gas: 105215)
-[PASS] test_withdraw_eth_failure_restores_credit() (gas: 496576)
-[PASS] test_zero_amounts_revert() (gas: 254382)
-Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 5.20ms (1.57ms CPU time)
+[PASS] test_deposit_rejects_terminal_and_disputing() (gas: 596759)
+[PASS] test_escrow_addition_reverts_on_overflow() (gas: 290723)
+[PASS] test_eth_value_must_match_the_asset() (gas: 493606)
+[PASS] test_fee_bps_and_missing_validator_revert() (gas: 278705)
+[PASS] test_fee_on_transfer_deposit_and_withdraw_revert() (gas: 1473892)
+[PASS] test_missing_order_deposit_reverts_not_found() (gas: 109612)
+[PASS] test_withdraw_eth_failure_restores_credit() (gas: 500915)
+[PASS] test_zero_amounts_revert() (gas: 258825)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 1.58ms (2.02ms CPU time)
 
-Ran 1 test suite in 11.09ms (5.20ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
+Ran 1 test suite in 4.56ms (1.58ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

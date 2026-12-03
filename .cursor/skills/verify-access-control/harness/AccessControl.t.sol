@@ -109,7 +109,7 @@ contract AccessControlSkillTest is NESPHarness {
         assertEq(core.getOrder(id).disSec, DIS);
     }
 
-    function test_governance_entries_are_single_step_and_not_paused() public {
+    function test_governance_is_two_step_and_pause_is_timelocked() public {
         _revert(client, abi.encodeWithSignature("setGovernance(address)", stranger), NESPCore.ErrUnauthorized.selector);
         _revert(client, abi.encodeWithSignature("setFeeValidator(address)", address(0)), NESPCore.ErrUnauthorized.selector);
         _revert(
@@ -117,6 +117,8 @@ contract AccessControlSkillTest is NESPHarness {
             abi.encodeWithSignature("withdrawForfeit(address,address,uint256)", address(0), client, 1),
             NESPCore.ErrUnauthorized.selector
         );
+        _revert(client, abi.encodeWithSignature("schedulePause(bool)", true), NESPCore.ErrUnauthorized.selector);
+        _revert(client, abi.encodeWithSignature("cancelPause()"), NESPCore.ErrUnauthorized.selector);
         vm.prank(governance);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
         core.setGovernance(address(0));
@@ -124,16 +126,44 @@ contract AccessControlSkillTest is NESPHarness {
         address next = makeAddr("nextGovernance");
         vm.prank(governance);
         core.setGovernance(next);
+        assertEq(core.governance(), governance);
+        assertEq(core.pendingGovernance(), next);
+        _revert(stranger, abi.encodeWithSignature("acceptGovernance()"), NESPCore.ErrUnauthorized.selector);
+        vm.prank(next);
+        core.acceptGovernance();
         assertEq(core.governance(), next);
+        assertEq(core.pendingGovernance(), address(0));
         _revert(governance, abi.encodeWithSignature("setFeeValidator(address)", address(0)), NESPCore.ErrUnauthorized.selector);
         vm.prank(next);
         core.setFeeValidator(address(0));
         assertEq(core.feeValidator(), address(0));
 
-        (bool paused,) = address(core).call(abi.encodeWithSignature("pause()"));
-        assertFalse(paused, "this branch has no pause()");
-        (bool pending,) = address(core).call(abi.encodeWithSignature("pendingGovernance()"));
-        assertFalse(pending, "this branch has no two-step governance");
+        vm.prank(next);
+        core.schedulePause(true);
+        vm.expectRevert(NESPCore.ErrTimelockNotReady.selector);
+        core.executePause();
+        vm.warp(block.timestamp + core.PAUSE_DELAY());
+        core.executePause();
+        assertTrue(core.paused());
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrPaused.selector);
+        core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 existing = 0;
+        // The create above reverted, so open an order only after unpausing.
+        vm.prank(next);
+        core.schedulePause(false);
+        vm.warp(block.timestamp + core.PAUSE_DELAY());
+        core.executePause();
+        assertFalse(core.paused());
+        vm.prank(client);
+        existing = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
+        vm.prank(next);
+        core.schedulePause(true);
+        vm.warp(block.timestamp + core.PAUSE_DELAY());
+        core.executePause();
+        vm.prank(stranger);
+        vm.expectRevert(NESPCore.ErrPaused.selector);
+        core.depositEscrow{value: 1}(existing, 1);
     }
 
     function test_withdraw_pays_only_the_credited_account() public {

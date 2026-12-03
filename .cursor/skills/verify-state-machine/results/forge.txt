@@ -1,24 +1,32 @@
-No files changed, compilation skipped
+Compiling 6 files with Solc 0.8.24
+Solc 0.8.24 finished in 1.93s
+Compiler run successful with warnings:
+Warning (2018): Function state mutability can be restricted to view
+   --> harness/StateMachine.t.sol:411:5:
+    |
+411 |     function _logs() internal returns (VmLog[] memory out) {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
 
 Ran 16 tests for harness/StateMachine.t.sol:StateMachineSkillTest
-[PASS] test_E12_bad_signature_reverts() (gas: 413895)
-[PASS] test_E12_deadline_equality_reverts() (gas: 399516)
-[PASS] test_E12_over_escrow_reverts_before_signatures() (gas: 360439)
-[PASS] test_E12_replay_reverts() (gas: 848237)
-[PASS] test_E12_signature_settle_is_the_disputing_path() (gas: 545777)
-[PASS] test_E13_timeout_forfeit_clears_escrow_into_pool() (gas: 460439)
-[PASS] test_E1_accept_sets_executing_and_start_once() (gas: 343101)
-[PASS] test_E2_cancel_initialized_clears_escrow() (gas: 312567)
-[PASS] test_E3_E8_E4_review_and_executing_approve() (gas: 830348)
-[PASS] test_E5_E10_raise_sets_dispute_anchor_once() (gas: 841570)
-[PASS] test_E6_E7_cancel_from_executing() (gas: 755098)
-[PASS] test_E9_timeout_settle_and_E11_review_cancel() (gas: 859982)
-[PASS] test_anchors_are_written_once_and_never_decrease() (gas: 800192)
-[PASS] test_forbidden_transitions_revert() (gas: 768395)
-[PASS] test_settled_actor_matches_path() (gas: 422464)
-[PASS] test_terminal_states_stay_frozen() (gas: 2182400)
-Suite result: ok. 16 passed; 0 failed; 0 skipped; finished in 2.75ms (5.00ms CPU time)
+[PASS] test_E12_bad_signature_reverts() (gas: 418228)
+[PASS] test_E12_deadline_equality_reverts() (gas: 403916)
+[PASS] test_E12_over_escrow_reverts_before_signatures() (gas: 364839)
+[PASS] test_E12_replay_reverts() (gas: 856931)
+[PASS] test_E12_signature_settle_is_the_disputing_path() (gas: 549985)
+[PASS] test_E13_timeout_forfeit_clears_escrow_into_pool() (gas: 464996)
+[PASS] test_E1_accept_sets_executing_and_start_once() (gas: 347502)
+[PASS] test_E2_cancel_initialized_clears_escrow() (gas: 316989)
+[PASS] test_E3_E8_E4_review_and_executing_approve() (gas: 839472)
+[PASS] test_E5_E10_raise_sets_dispute_anchor_once() (gas: 850705)
+[PASS] test_E6_E7_cancel_from_executing() (gas: 764055)
+[PASS] test_E9_timeout_settle_and_E11_review_cancel() (gas: 869055)
+[PASS] test_anchors_are_written_once_and_never_decrease() (gas: 805462)
+[PASS] test_forbidden_transitions_revert() (gas: 773083)
+[PASS] test_settled_actor_matches_path() (gas: 426981)
+[PASS] test_terminal_states_stay_frozen() (gas: 2202901)
+Suite result: ok. 16 passed; 0 failed; 0 skipped; finished in 4.48ms (3.66ms CPU time)
 
-Ran 1 test suite in 5.59ms (2.75ms CPU time): 16 tests passed, 0 failed, 0 skipped (16 total tests)
+Ran 1 test suite in 7.73ms (4.48ms CPU time): 16 tests passed, 0 failed, 0 skipped (16 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

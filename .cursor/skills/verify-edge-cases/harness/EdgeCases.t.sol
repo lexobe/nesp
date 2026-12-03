@@ -119,7 +119,7 @@ contract EdgeCaseSkillTest is NESPHarness {
         core.approveReceipt(plain);
         FeeOnTransferToken outFee = new FeeOnTransferToken();
         outFee.mint(address(core), 10 ether);
-        bytes32 slot = keccak256(abi.encode(contractor, keccak256(abi.encode(address(outFee), uint256(5)))));
+        bytes32 slot = keccak256(abi.encode(contractor, keccak256(abi.encode(address(outFee), uint256(7)))));
         vm.store(address(core), slot, bytes32(uint256(10 ether)));
         vm.prank(contractor);
         vm.expectRevert(bytes("Fee-on-transfer not supported"));

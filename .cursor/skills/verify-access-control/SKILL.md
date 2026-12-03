@@ -13,15 +13,15 @@ This is a property of the compiled function for every caller in the harness, not
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`.
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
-This commit has a single-step `setGovernance`. It has no `pendingGovernance`, no `schedulePause`, and no `paused` flag. SPEC/zh §6.1 says `setFeeValidator` rejects the zero address. This source allows zero, which is how §2.6 expresses an unset validator: a later fee-bearing `createOrder` reverts `ErrUnauthorized`. The harness treats that zero write as the behavior of this source, not as a failure.
+This source uses two-step governance (`setGovernance` then `acceptGovernance`) and a timelocked pause (`schedulePause`, `executePause`, `cancelPause`, `PAUSE_DELAY`). Pause blocks `createOrder`, `createAndDeposit`, and `depositEscrow` with `ErrPaused`. It does not block `withdraw`. SPEC/zh §6.1 says `setFeeValidator` rejects the zero address. This source allows zero, which is how §2.6 expresses an unset validator: a later fee-bearing `createOrder` reverts `ErrUnauthorized`. The harness treats that zero write as the behavior of this source, not as a failure.
 
 ```bash
-git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol
+git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol
 ```
 
-Move the sync commit only after you have re-read the caller checks and rerun the command. If `schedulePause` or `pendingGovernance` appears, this skill's "no pause" and "single-step" assertions no longer describe the source. Update the harness to the new entries before moving the commit. Do not delete those assertions just to keep a pass on the old reading.
+Move the sync commit only after you have re-read the caller checks and rerun the command. Do not delete the two-step or timelock assertions to keep a pass on an older reading.
 
 ## Run
 
@@ -54,6 +54,6 @@ Callers in the harness: client, contractor, governance, and one stranger. The ch
 - `timeoutSettle` and `timeoutForfeit` accept a stranger once the window is open.
 - `settleWithSigs` accepts a stranger who submits both signatures.
 - `extendDue` accepts only the client. `extendReview` accepts only the contractor. `disSec` does not change.
-- `setGovernance`, `setFeeValidator`, and `withdrawForfeit` accept only governance. `setGovernance(address(0))` reverts. A successful `setGovernance` replaces the caller in that same transaction.
+- `setGovernance`, `setFeeValidator`, `withdrawForfeit`, `schedulePause`, and `cancelPause` accept only governance. `setGovernance(address(0))` reverts. `setGovernance` stores `pendingGovernance` and does not replace `governance` until `acceptGovernance` is called by that pending address.
+- `executePause` is permissionless once `pauseEta` is set and `block.timestamp >= pauseEta`. Before that it reverts `ErrTimelockNotReady`. After it executes, `paused` blocks create and deposit.
 - `withdraw` pays only the credited account.
-- A call to `pause()` or `pendingGovernance()` does not succeed on this source.

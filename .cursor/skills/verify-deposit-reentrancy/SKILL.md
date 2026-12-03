@@ -13,12 +13,12 @@ The question is whether the external transfer and the cancel can run in that ord
 
 ## When a change touches this check
 
-The covered source is `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`. The functions are `nonReentrant`, `depositEscrow`, `createAndDeposit`, `_depositEscrow`, and `cancelOrder`, plus the `_locked` flag those functions use.
+The covered source is `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`. The functions are `nonReentrant`, `depositEscrow`, `createAndDeposit`, `_depositEscrow`, and `cancelOrder`, plus the `_locked` flag those functions use.
 
 A change touches the check when it edits any of those, or adds another caller of `_depositEscrow`, or adds an external call inside `cancelOrder` or on the zero-fee path of `_createOrder`. Compare the covered file with the sync commit:
 
 ```bash
-git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol
+git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol
 ```
 
 Move the sync commit forward only after you have read the current bodies, confirmed that each TLA+ action is still one external-call-free stretch of those functions, and rerun the check. Do not move it because the check passed on an old reading of the code.

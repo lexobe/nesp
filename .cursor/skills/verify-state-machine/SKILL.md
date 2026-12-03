@@ -13,12 +13,12 @@ The ordering question is checked with TLC on `.cursor/skills/verify-state-machin
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`.
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
 Functions: `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `_settle`, `_depositEscrow`, `extendDue`, `extendReview`. Fields: `Order.state`, `escrow`, `startTime`, `readyAt`, `disputeStart`.
 
 ```bash
-git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol CONTRACTS/core/Types.sol
+git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol CONTRACTS/core/Types.sol
 ```
 
 Move the sync commit forward only after the actions still match those functions and both halves of the check have been run.

@@ -13,12 +13,12 @@ No Solidity verifier is installed. The harness calls the real contract. Overflow
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`.
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
 This commit has `ErrOrderNotFound` at the start of `_depositEscrow`, before the transfer. The fee-on-transfer strings in the source are `Transfer amount mismatch` on the way in and `Fee-on-transfer not supported` on `withdraw`.
 
 ```bash
-git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol
+git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol
 ```
 
 Move the sync commit only after a rerun.
@@ -43,6 +43,6 @@ Deleting the `order.client == address(0)` check makes `test_missing_order_deposi
 
 ## Bounds
 
-The withdraw fee-on-transfer case plants a credit with `vm.store` because a fee-on-transfer deposit is supposed to revert before a credit exists. The slot is `_balances[token][contractor]`, storage slot 5 of `NESPCore`. If a variable is inserted above `_balances`, this test becomes a modeling error: it will revert `ErrZeroAmount` instead of `Fee-on-transfer not supported`. Treat that as exit 1 until the slot in the harness is updated to the new layout. Do not point the store at a different slot to force a pass without checking `forge inspect NESPCore storage-layout`.
+The withdraw fee-on-transfer case plants a credit with `vm.store` because a fee-on-transfer deposit is supposed to revert before a credit exists. The slot is `_balances[token][contractor]`, storage slot 7 of `NESPCore` after `pendingGovernance`, `paused`, `pendingPause`, `pauseEta`, and `feeValidator`. If a variable is inserted above `_balances`, this test becomes a modeling error: it will revert `ErrZeroAmount` instead of `Fee-on-transfer not supported`. Treat that as exit 1 until the slot in the harness is updated to the new layout. Do not point the store at a different slot to force a pass without checking `forge inspect NESPCore storage-layout`.
 
 Not checked: governance `withdrawForfeit` fee-on-transfer. That assertion lives in `verify-fund-conservation`.

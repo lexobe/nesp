@@ -245,6 +245,8 @@ contract ReentrancySkillTest is NESPHarness {
         );
         vm.prank(governance);
         core.setGovernance(address(puller));
+        vm.prank(address(puller));
+        core.acceptGovernance();
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
         _toDisputing(id);

@@ -1,25 +1,19 @@
-Compiling 45 files with Solc 0.8.24
-Solc 0.8.24 finished in 2.01s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/interfaces/INESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/NESP.sol
-
+Compiling 5 files with Solc 0.8.24
+Solc 0.8.24 finished in 1.66s
+Compiler run successful!
 
 Ran 4 tests for harness/Timing.t.sol:TimingSkillTest
-[FAIL: next call did not revert as expected] test_dispute_boundary_blocks_signature_settle() (gas: 516222)
-[PASS] test_due_boundary_is_complementary() (gas: 794921)
-[PASS] test_review_boundary_allows_only_timeout_settle() (gas: 971571)
-[PASS] test_windows_extend_only_forward_and_dis_is_fixed() (gas: 676482)
-Suite result: FAILED. 3 passed; 1 failed; 0 skipped; finished in 3.66ms (1.53ms CPU time)
+[FAIL: next call did not revert as expected] test_dispute_boundary_blocks_signature_settle() (gas: 520628)
+[PASS] test_due_boundary_is_complementary() (gas: 803832)
+[PASS] test_review_boundary_allows_only_timeout_settle() (gas: 980621)
+[PASS] test_windows_extend_only_forward_and_dis_is_fixed() (gas: 681395)
+Suite result: FAILED. 3 passed; 1 failed; 0 skipped; finished in 4.84ms (1.14ms CPU time)
 
-Ran 1 test suite in 7.39ms (3.66ms CPU time): 3 tests passed, 1 failed, 0 skipped (4 total tests)
+Ran 1 test suite in 5.09ms (4.84ms CPU time): 3 tests passed, 1 failed, 0 skipped (4 total tests)
 
 Failing tests:
 Encountered 1 failing test in harness/Timing.t.sol:TimingSkillTest
-[FAIL: next call did not revert as expected] test_dispute_boundary_blocks_signature_settle() (gas: 516222)
+[FAIL: next call did not revert as expected] test_dispute_boundary_blocks_signature_settle() (gas: 520628)
 
 Encountered a total of 1 failing tests, 3 tests succeeded
 

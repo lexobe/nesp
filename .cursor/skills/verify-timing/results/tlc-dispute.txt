@@ -1,14 +1,14 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 111 and seed -527283040666857557 with 1 worker on 4 cores with 3330MB heap and 64MB offheap memory [pid: 4735] (Linux 6.12.113+ amd64, Ubuntu 21.0.13.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
+Running breadth-first search Model-Checking with fp 95 and seed 7958068220115764099 with 1 worker on 4 cores with 3330MB heap and 64MB offheap memory [pid: 9773] (Linux 6.12.113+ amd64, Ubuntu 21.0.13.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
 Parsing file /agent/repos/nesp/.cursor/skills/verify-timing/model/Timing.tla
 Parsing file /tmp/Integers.tla
 Parsing file /tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Timing
-Starting... (2026-12-03 08:17:24)
+Starting... (2026-12-03 08:20:13)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-03 08:17:24.
+Finished computing initial states: 1 distinct state generated at 2026-12-03 08:20:13.
 Error: Invariant DisputeComplementary is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -23,5 +23,5 @@ State 2: <DisputeSettle line 84, col 3 to line 87, col 44 of module Timing>
 
 4 states generated, 4 distinct states found, 2 states left on queue.
 The depth of the complete state graph search is 2.
-Finished in 00s at (2026-12-03 08:17:24)
+Finished in 00s at (2026-12-03 08:20:13)
 

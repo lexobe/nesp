@@ -1,31 +1,25 @@
-Compiling 45 files with Solc 0.8.24
-Solc 0.8.24 finished in 2.18s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/interfaces/INESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /agent/repos/nesp/CONTRACTS/NESP.sol
-
+Compiling 5 files with Solc 0.8.24
+Solc 0.8.24 finished in 1.77s
+Compiler run successful!
 
 Ran 9 tests for harness/FundConservation.t.sol:FundConservationSkillTest
-[PASS] testFuzz_fee_identity(uint96,uint16,uint96) (runs: 64, μ: 647517, ~: 658493)
-[PASS] test_erc20_identity_and_forfeit_isolation() (gas: 1134004)
-[PASS] test_escrow_grows_until_a_terminal_path_zeroes_it() (gas: 568980)
-[PASS] test_eth_identity_across_deposit_settle_and_pull() (gas: 783171)
-[PASS] test_fee_conservation_on_full_and_partial_settle() (gas: 1105175)
-[PASS] test_pull_does_not_transfer_on_settle() (gas: 334903)
-[FAIL: assertion failed: 2000000000000000000 != 1000000000000000000] test_receive_does_not_create_unaccounted_eth() (gas: 324858)
-[PASS] test_single_credit_and_A_le_E() (gas: 853942)
-[FAIL: assertion failed: 9999999999999999999 != 10000000000000000000] test_withdrawForfeit_matches_token_delta() (gas: 945120)
-Suite result: FAILED. 7 passed; 2 failed; 0 skipped; finished in 27.82ms (29.41ms CPU time)
+[PASS] testFuzz_fee_identity(uint96,uint16,uint96) (runs: 64, μ: 649450, ~: 662907)
+[PASS] test_erc20_identity_and_forfeit_isolation() (gas: 1143139)
+[PASS] test_escrow_grows_until_a_terminal_path_zeroes_it() (gas: 578051)
+[PASS] test_eth_identity_across_deposit_settle_and_pull() (gas: 787824)
+[PASS] test_fee_conservation_on_full_and_partial_settle() (gas: 1114091)
+[PASS] test_pull_does_not_transfer_on_settle() (gas: 339242)
+[FAIL: assertion failed: 2000000000000000000 != 1000000000000000000] test_receive_does_not_create_unaccounted_eth() (gas: 329258)
+[PASS] test_single_credit_and_A_le_E() (gas: 862859)
+[FAIL: assertion failed: 9999999999999999999 != 10000000000000000000] test_withdrawForfeit_matches_token_delta() (gas: 949631)
+Suite result: FAILED. 7 passed; 2 failed; 0 skipped; finished in 19.68ms (20.91ms CPU time)
 
-Ran 1 test suite in 28.18ms (27.82ms CPU time): 7 tests passed, 2 failed, 0 skipped (9 total tests)
+Ran 1 test suite in 20.10ms (19.68ms CPU time): 7 tests passed, 2 failed, 0 skipped (9 total tests)
 
 Failing tests:
 Encountered 2 failing tests in harness/FundConservation.t.sol:FundConservationSkillTest
-[FAIL: assertion failed: 2000000000000000000 != 1000000000000000000] test_receive_does_not_create_unaccounted_eth() (gas: 324858)
-[FAIL: assertion failed: 9999999999999999999 != 10000000000000000000] test_withdrawForfeit_matches_token_delta() (gas: 945120)
+[FAIL: assertion failed: 2000000000000000000 != 1000000000000000000] test_receive_does_not_create_unaccounted_eth() (gas: 329258)
+[FAIL: assertion failed: 9999999999999999999 != 10000000000000000000] test_withdrawForfeit_matches_token_delta() (gas: 949631)
 
 Encountered a total of 2 failing tests, 7 tests succeeded
 
