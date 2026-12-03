@@ -13,7 +13,7 @@ Harm: the second pull pays the same credit twice, or a deposit lands on an order
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`.
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
 Guarded on this commit: `createAndDeposit`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawForfeit`.
 
@@ -22,7 +22,7 @@ Not guarded: `createOrder`, `extendDue`, `extendReview`, `setGovernance`, `setFe
 `withdraw` writes `_balances[token][msg.sender] = 0` before `.call` and before `safeTransfer`. `withdrawForfeit` decreases `forfeitBalance` before its external calls.
 
 ```bash
-git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol
+git diff c19f8de8c17ebfeb0e319af0b49a453174edb39b -- CONTRACTS/core/NESPCore.sol
 ```
 
 Move the sync commit only after the guard list still matches and the check has been run.
