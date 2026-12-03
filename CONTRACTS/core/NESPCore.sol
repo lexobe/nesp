@@ -437,7 +437,12 @@ contract NESPCore is INESPEvents {
             (bool ok, ) = to.call{value: amount}("");
             require(ok, "ETH transfer failed");
         } else {
+            // M3 Fix: Check balance difference to detect fee-on-transfer tokens
+            uint256 balBefore = IERC20(tokenAddr).balanceOf(address(this));
             IERC20(tokenAddr).safeTransfer(to, amount);
+            uint256 balAfter = IERC20(tokenAddr).balanceOf(address(this));
+            // Ensure the actual transferred amount equals the recorded amount
+            require(balBefore - balAfter == amount, "Fee-on-transfer not supported");
         }
         emit ProtocolFeeWithdrawn(tokenAddr, to, amount, msg.sender);
     }
