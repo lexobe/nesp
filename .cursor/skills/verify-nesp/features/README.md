@@ -5,7 +5,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 ## Baseline preconditions
 
 - `forge`, `anvil`, `cast`, `python3`, `lsof`, and `nohup` are on `PATH`.
-- `lib/forge-std` at v1.11.0 and `lib/openzeppelin-contracts` at v5.0.2 are present, cloned as Launch describes.
+- `lib/forge-std` at `0844d7e1fc5e60d77b68e469bff60265f236c398` and `lib/openzeppelin-contracts` at `5fd1781b1454fd1ef8e722282f86f9293cacf256` are present, as Launch describes.
 - Export a fresh `NESP_VERIFY_RUN_ID` and run `.cursor/skills/verify-nesp/scripts/control-nesp launch`.
 - Launch has printed `READY` with `nextOrderId=1`.
 - `.cursor/skills/verify-nesp/scripts/control-nesp doctor` prints `doctor=ok`, `chainId=31337`, and `nextOrderId=1`.
