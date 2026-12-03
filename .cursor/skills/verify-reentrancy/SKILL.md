@@ -1,0 +1,64 @@
+---
+name: verify-reentrancy
+description: "Check NESPCore reentrancy on deposit, createAndDeposit, withdraw, withdrawForfeit, and the fee validator. Use when a change touches nonReentrant, an external call, or receive()."
+---
+
+# Verify NESP reentrancy
+
+Property: while `depositEscrow`, `withdraw`, or `withdrawForfeit` is inside its external call, another guarded entry cannot commit. A token callback during deposit cannot `cancelOrder` and cannot `acceptOrder`. An ETH receiver cannot be paid twice and cannot `depositEscrow` a second order during `withdraw`. `validate` is declared `view` on `IFeeValidator`, so the call is static. A validator that attempts `cancelOrder` cannot commit that cancel. On this compiler the static call reverts the create instead of letting the validator swallow the failure. Either way the existing order is unchanged.
+
+Harm: the second pull pays the same credit twice, or a deposit lands on an order while withdraw is still sending ETH.
+
+`verify-deposit-reentrancy` is the TLC model of cancel-then-`escrow += amount`. This skill is the rest of the external calls. TLC checks the shared lock: a withdraw callback completes `depositEscrow` only if one of those two functions lost `nonReentrant`. The bytecode harness uses contracts that call back. No Solidity verifier is installed.
+
+## When a change touches this check
+
+Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `70b40fa2628fca65c0817122b6eba981bd31559e`.
+
+Guarded on this commit: `createAndDeposit`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawForfeit`.
+
+Not guarded: `createOrder`, `extendDue`, `extendReview`, `setGovernance`, `setFeeValidator`, and `receive`. `extendDue` from the client during that client's `withdraw` callback is allowed by this source. `test_client_can_extend_due_from_withdraw_callback` locks that observation in. It is not a failed property. SPEC/zh §5.3 requires the lock and CEI on withdrawals, which the other tests check.
+
+`withdraw` writes `_balances[token][msg.sender] = 0` before `.call` and before `safeTransfer`. `withdrawForfeit` decreases `forfeitBalance` before its external calls.
+
+```bash
+git diff 70b40fa2628fca65c0817122b6eba981bd31559e -- CONTRACTS/core/NESPCore.sol
+```
+
+Move the sync commit only after the guard list still matches and the check has been run.
+
+## Run
+
+From the repo root, with `forge` and `java` on `PATH` and the committed `lib/` submodules present:
+
+```bash
+python3 .cursor/skills/verify-reentrancy/scripts/check.py
+```
+
+Logs: `.cursor/skills/verify-reentrancy/results/forge.txt` and `results/tlc.txt`. The script rewrites `results/Reentrancy.cfg`.
+
+Exit `0` and `verdict=pass`: the harness passed, every function in the guard list still has `nonReentrant`, both CEI orderings hold, and TLC found no nested deposit or nested forfeit.
+
+Exit `1` and `verdict=fail property`: read `results/forge.txt` and `results/tlc.txt`. Read the TLC log with the pstack `/statechart` skill. Do not change `CONTRACTS/` unless the user asked.
+
+Exit `2`: a named function is missing, or TLC did not finish.
+
+Removing `nonReentrant` from `withdraw` makes `NestedDepositFromWithdraw` enabled and fails `NoNestedDeposit`. The harness test `test_withdraw_callback_cannot_deposit_another_order` then sees `deposited == true`.
+
+Action names:
+
+- `StartWithdraw` — `withdraw` has zeroed the credit or not, and is inside the ETH call.
+- `NestedDepositFromWithdraw` — the receiver calls `depositEscrow`.
+- `FinishWithdraw` — the ETH call returns.
+- `StartForfeit` — `withdrawForfeit` is inside its ETH call.
+- `NestedForfeitFromForfeit` — the receiver calls `withdrawForfeit` again. Enabled only when that function lost the lock.
+- `FinishForfeit` — the call returns.
+- `Done` — a step that changes nothing.
+
+## Bounds
+
+One callback, one extra order, one unit of value. The fee validator is called through the `view` interface, so the call is static. The model does not include `createOrder`. A pass does not cover a new external call added later until the guard list and the model name it.
+
+## Updating the model on purpose
+
+If a new external call is added, add it to `MUST_GUARD` in `scripts/check.py` when it must take the lock, and add an action that is enabled only when that guard is missing. Keep `NoNestedDeposit` and `NoNestedForfeit` unless the whitepaper allows the nesting. Rerun, then move the sync commit.
