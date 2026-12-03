@@ -17,14 +17,16 @@ Two runs can exist together. Each `NESP_VERIFY_RUN_ID` gets its own Anvil port, 
 
 From the repo root, with `forge`, `anvil`, `cast`, `python3`, `lsof`, and `nohup` on `PATH`.
 
-`lib/` is gitignored. If either file below is missing, clone the pinned libraries and do not use `forge install` (it rewrites `.gitmodules` and `foundry.lock`):
+`lib/` is gitignored, but this branch commits the two Foundry dependencies as gitlinks anyway, the same way `main` does. They are `lib/forge-std` at `0844d7e1fc5e60d77b68e469bff60265f236c398` (v1.15.0) and `lib/openzeppelin-contracts` at `5fd1781b1454fd1ef8e722282f86f9293cacf256` (v5.6.1). Check them out with `git submodule update --init --recursive`. Do not use `forge install`. If the gitlinks are absent, clone those exact commits:
 
 ```bash
-git clone --branch v1.11.0 --depth 1 https://github.com/foundry-rs/forge-std.git lib/forge-std
-git clone --branch v5.0.2 --depth 1 https://github.com/OpenZeppelin/openzeppelin-contracts.git lib/openzeppelin-contracts
+git clone https://github.com/foundry-rs/forge-std.git lib/forge-std
+git -C lib/forge-std checkout 0844d7e1fc5e60d77b68e469bff60265f236c398
+git clone https://github.com/openzeppelin/openzeppelin-contracts.git lib/openzeppelin-contracts
+git -C lib/openzeppelin-contracts checkout 5fd1781b1454fd1ef8e722282f86f9293cacf256
 ```
 
-Those clones are the compile dependencies from `foundry.toml` (`solc_version = "0.8.24"`) and `foundry.lock` (forge-std `v1.11.0`). OpenZeppelin `v5.0.2` is the import target of `CONTRACTS/core/NESPCore.sol`.
+`foundry.toml` compiles with `solc_version = "0.8.24"`. CI sets `FOUNDRY_DISABLE_REMOTE_LOOKUPS=1`, so the solc binary has to already be installed and these two checkouts have to be present.
 
 Start one fresh chain. The run id must match `[A-Za-z0-9._-]+`. Pick a new id when `/tmp/nesp-verify/$NESP_VERIFY_RUN_ID` already exists.
 
