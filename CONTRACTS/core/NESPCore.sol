@@ -287,7 +287,9 @@ contract NESPCore is INESPEvents {
     ) external nonReentrant {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Disputing) revert ErrInvalidState();
-        // WP §3.3: Non-timeout path requires now < deadline (complement: check now >= deadline)
+        // WP §3.3: when now >= disputeStart + D_dis, only timeoutForfeit is allowed.
+        if (block.timestamp >= order.disputeStart + order.disSec) revert ErrExpired();
+        // Signature deadline still applies independently.
         if (block.timestamp >= deadline) revert ErrExpired();
         if (amountToSeller > order.escrow) revert ErrOverEscrow();
 
