@@ -1,0 +1,50 @@
+TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
+Running breadth-first search Model-Checking with fp 42 and seed -513766440700326054 with 1 worker on 4 cores with 3330MB heap and 64MB offheap memory [pid: 4993] (Linux 6.12.113+ amd64, Ubuntu 21.0.13.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /workspace/.cursor/skills/verify-deposit-reentrancy/model/DepositReentrancy.tla
+Parsing file /tmp/Integers.tla
+Parsing file /tmp/Naturals.tla
+Semantic processing of module Naturals
+Semantic processing of module Integers
+Semantic processing of module DepositReentrancy
+Starting... (2026-12-03 07:40:25)
+Computing initial states...
+Finished computing initial states: 1 distinct state generated at 2026-12-03 07:40:25.
+Error: Invariant DepositAtomic is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ lockHeld = FALSE
+/\ orderState = "Initialized"
+/\ escrow = 0
+/\ callbackDone = FALSE
+/\ phase = "idle"
+/\ entry = "none"
+
+State 2: <StartDepositEscrow line 63, col 3 to line 70, col 43 of module DepositReentrancy>
+/\ lockHeld = FALSE
+/\ orderState = "Initialized"
+/\ escrow = 0
+/\ callbackDone = FALSE
+/\ phase = "inTransfer"
+/\ entry = "depositEscrow"
+
+State 3: <CallbackCancel line 85, col 3 to line 90, col 41 of module DepositReentrancy>
+/\ lockHeld = FALSE
+/\ orderState = "Cancelled"
+/\ escrow = 0
+/\ callbackDone = TRUE
+/\ phase = "inTransfer"
+/\ entry = "depositEscrow"
+
+State 4: <TransferReturn line 96, col 3 to line 100, col 50 of module DepositReentrancy>
+/\ lockHeld = FALSE
+/\ orderState = "Cancelled"
+/\ escrow = 1
+/\ callbackDone = TRUE
+/\ phase = "done"
+/\ entry = "depositEscrow"
+
+9 states generated, 8 distinct states found, 3 states left on queue.
+The depth of the complete state graph search is 4.
+The average outdegree of the complete state graph is 2 (minimum is 2, the maximum 2 and the 95th percentile is 2).
+Finished in 00s at (2026-12-03 07:40:25)
+
