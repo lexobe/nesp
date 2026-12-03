@@ -400,7 +400,8 @@ cmd_send() {
   if [[ "$rc" -ne 0 ]]; then
     echo "status=revert" | tee -a "$RUN_DIR/actions.log"
     echo "sig=$sig" | tee -a "$RUN_DIR/actions.log"
-    cat "$errf" | tee -a "$RUN_DIR/actions.log" >&2
+    # cast 1.10 writes the revert, including ErrZeroAmount, to stdout under --json.
+    cat "$errf" "$receiptf" | tee -a "$RUN_DIR/actions.log" >&2
     rm -f "$receiptf" "$errf"
     exit "$rc"
   fi

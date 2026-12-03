@@ -1,5 +1,5 @@
 run=prove-deposit-escrow
-rpc=http://127.0.0.1:51043
+rpc=http://127.0.0.1:34229
 core=0x5FbDB2315678afecb367f032d93F642f64180aa3
 label=after-deposit
 orderId=1

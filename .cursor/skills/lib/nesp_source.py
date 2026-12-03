@@ -111,4 +111,5 @@ def guarded(header: str) -> bool:
 
 
 def assignment_count(src: str, field: str) -> int:
-    return len(re.findall(rf"order\.{re.escape(field)}\s*=", src))
+    # A comparison (`==`) is not a write. The second `=` must not be part of `==`.
+    return len(re.findall(rf"order\.{re.escape(field)}\s*=(?!=)", src))
