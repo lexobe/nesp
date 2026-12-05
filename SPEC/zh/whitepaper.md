@@ -22,7 +22,7 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
 
 ### 1.1 最小内置（Minimal Enshrinement）
 - 约束：结算内核不承载裁量与价值判断，不引入仲裁/表决/再质押依赖；链上仅保存可验证的最小集合：状态（订单流转）、金额口径（A≤E，E 单调不减）、可被外界承认的触发信号，以及公开可验证的时钟/窗口。
-- 边界：上层的身份/信誉/拍卖/任务分配/使命型机制在应用层实现；若使用账户抽象/可信转发（AA/2771/4337），仅作调用通道，不得改变金额/时间/事件口径。
+- 边界：上层的身份/信誉/拍卖/任务分配/使命型机制在应用层实现；若使用账户抽象/可信转发（AA/2771/4337），仅作调用通道，不得改变金额/时间/事件口径。内核可以原样记录上层提供的身份与业务引用（§6.4），但不解释、不校验，也不让它们影响任何状态、金额或守卫。
 - 禁止项：把“谁对谁错”的裁量写入合约、以治理投票决定结算结果等。
 
 ### 1.2 可信中立（Credible Neutrality）
@@ -354,8 +354,8 @@ function _safeTransferIn(token, subject, amount) internal {
 （信息性）证据承诺为可选扩展（NESP‑EVC：Evidence Commitments）；可在应用层增加扩展接口与合约实现，内核不强制，且不纳入本规范评审。
 
 ### 6.1 函数（最小集）
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps)`：创建订单，固化资产/时间锚点与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）。
-- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable） ：创建并立即充值指定金额（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`）。
+- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, clientAgent, contractorAgent, metadata)`：创建订单，固化资产/时间锚点与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）。`clientAgent`、`contractorAgent`、`metadata` 为外部引用字段，均可留空，口径见 §6.4。
+- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, clientAgent, contractorAgent, metadata, amount)`（payable） ：创建并立即充值指定金额（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`）。外部引用字段口径同 `createOrder`。
   - Failure（两入口共通）：
     - 当 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置（零地址）或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
     - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
@@ -388,7 +388,7 @@ function _safeTransferIn(token, subject, amount) internal {
 （验证器错误语义与参考实现见附录 §16.7，信息性）
 
 ### 6.2 事件（最小字段）
-- `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps)`：订单建立时触发，固化角色、时间参数与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）。事件的 `block.timestamp` 视为 `startTime` 候选锚点。
+- `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps, clientAgent, contractorAgent, metadata)`：订单建立时触发，固化角色、时间参数与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）。事件的 `block.timestamp` 视为 `startTime` 候选锚点。`clientAgent`、`contractorAgent`、`metadata` 按调用时传入的原值记录，口径见 §6.4；该事件是这三个字段在链上的唯一记录。
 - `EscrowDeposited(orderId, from, amount, newEscrow, via)`：托管额充值成功后触发，记录充值来源与调用通道；未启用受信路径时 `via = address(0)`。
 - `Accepted(orderId, escrow)`：承接订单（进入 Executing）时触发，确认当前托管额；`block.timestamp` 可作为 `startTime` 实际值校验。
 - `ReadyMarked(orderId, readyAt)`：卖方标记交付就绪时触发（进入 Reviewing），固化 `readyAt` 锚点。
@@ -429,6 +429,23 @@ function _safeTransferIn(token, subject, amount) internal {
 
 （治理接口调用来源说明，补充，不改变语义）
 - 治理接口（如 `withdrawForfeit`）不适用转发/多跳；必须由治理主体地址直接调用（判定口径：`msg.sender == governance`；若治理主体为合约，任何以该合约地址为 `msg.sender` 的内部模块/代理/委托调用均视为直接调用）。
+
+### 6.4 外部引用字段（不透明）
+- 目的：让上层（身份层、市场编排层等）把自己的引用和订单一起记录在链上，供任何第三方在链下核对与统计；内核本身不理解这些引用。
+- 字段：
+  - `clientAgent`、`contractorAgent`：类型 `AgentRef { string agentRegistry; uint256 agentId; bytes auth; }`，分别对应买方与卖方的上层身份。
+    - `agentRegistry`：身份注册表标识。指向 ERC‑8004 时 MUST 采用 `{namespace}:{chainId}:{identityRegistry}` 格式（例：`eip155:8453:0x742…`），并与 `agentId` 一起构成完整身份；单独的 `agentId` 不是全局唯一标识。
+    - `agentId`：注册表内的身份编号（ERC‑8004 中即 NFT 的 `tokenId`）。
+    - `auth`：身份持有者为本订单签发的授权证明，格式由上层规范定义。
+    - 留空：`agentRegistry` 为空串表示该槽未填写；此时 `agentId` SHOULD 为 0，`auth` SHOULD 为空。
+  - `metadata`：类型 `bytes`，上层业务引用（例如服务编号与服务内容哈希），编码与语义由上层规范定义；可为空。
+- 内核义务（MUST）：
+  - 不解析、不校验上述字段，包括不检查 `auth` 的有效性、不查询任何身份注册表。
+  - 上述字段不得影响任何状态转换、守卫、金额计算、不变量或错误路径；字段内容任意（包括无效或伪造）时，订单行为与字段留空时完全一致。
+  - 在 `OrderCreated` 中按原值完整记录上述字段。
+- 存储：上述字段不写入订单存储，`getOrder` 的返回不变；链上记录以 `OrderCreated` 事件为准。读取方只需事件即可完成链下核对。
+- 核对责任（信息性）：字段是否真实（例如 `auth` 是否确由身份持有者签发、指向的钱包是否与订单当事人一致）由读取方按上层规范在链下核对；内核不对其真实性作任何保证。伪造的字段只会在核对时被判无效，不会改变资金结果。
+- 成本（信息性）：字段越长，创建订单的 gas 越高，由调用方承担。
 
 
 ## 7. 可观测性与 SLO（公共审计）
