@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- SPEC/zh: Chinese SSOT (canonical) — whitepaper.md, spec-full.md, game-theory.md, api.md, invariants.md, glossary.md
+- SPEC/zh: Chinese SSOT (canonical) — whitepaper.md, spec-full.md, game-theory.md, api.md, ops.md, invariants.md, glossary.md
 - SPEC/en: English publication mirrors (keep semantics equivalent to zh)
 - SPEC/commons: shared diagrams/tables/snippets for both languages
 - EIP-DRAFT/eip-nesp.md: English ERC draft (EIP-1 style) mapped from SPEC/en

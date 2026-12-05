@@ -18,7 +18,9 @@
 nesp/
 ├─ SPEC/
 │  ├─ zh/                      # 中文创作（SSOT）
-│  │  ├─ whitepaper.md
+│  │  ├─ whitepaper.md         # 统领文档：原则/模型/状态机/不变量/安全
+│  │  ├─ api.md                # 第 6 章 API 与事件（规范性）
+│  │  ├─ ops.md                # 第 7/10/11/15 章 可观测性与有效性（规范性）
 │  │  ├─ spec-full.md
 │  │  ├─ game-theory.md
 │  │  ├─ nespay-spec.md

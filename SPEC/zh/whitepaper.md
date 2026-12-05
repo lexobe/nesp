@@ -2,8 +2,13 @@
 副题：无信任 · 限时争议 · 对称没收威慑
 
 ## 版本说明
-- 本白皮书为独立、可判定、可复现的完整文档；正文内自洽给出全部定义、判据与口径，不依赖外部引用。
-- 本白皮书即为唯一规范性文档（唯一语义源），包含完整的规则、接口与指标口径。
+- 本白皮书与下列组成文档一起，构成独立、可判定、可复现的完整规范；全部定义、判据与口径在其中自洽给出，不依赖外部引用。
+- 本白皮书与 api.md、ops.md 共同构成唯一规范性来源（唯一语义源）。本白皮书统领全局：原则、模型、状态机、不变量、安全口径与工程护栏在此定义，并约束各组成文档。
+- 文档组成：
+  - [api.md](./api.md)：第 6 章 API 与事件（含 §6.4 外部引用字段）与附录 §16.6–§16.7 参考配置；规范性。
+  - [ops.md](./ops.md)：第 7 章可观测性与 SLO、第 10 章有效性判据、第 11 章基线对照、第 15 章变更卡绑定与附录 §16.2；规范性。
+  - [game-theory.md](./game-theory.md)：博弈分析，含附录 §16.3 立即妥协的唯一 SPE；信息性。
+- 组成文档沿用本白皮书的章节编号；其中出现的、不属于该文档的章节编号（如 §3.3、§5.1、INV.x）均指本白皮书。
 ## 1. 摘要
 就像互联网的演化一样，唯有“自由创建（无审计）、自由发布（无预审）、自由交易（无许可）”，生态才会自发涌现并持续扩张。然而完全自由也可能滑向“劣币驱逐良币”的黑暗森林。为避免从自由坠入无序，需要设计一套A2A（Agent‑to‑Agent）的代理结算底座，其核心要求是：无仲裁，且能协作自促进。所谓无仲裁，是指结算层不设中心化裁判，不做价值判断与平台裁量，保持可信中立的制度承诺；所谓协作自促进，是指在不引入裁量的前提下，使理性的合作与妥协成为参与者自己的最优选择，从博弈结构上使得拖延、敲诈和欺骗的边际收益为零，甚至是亏损。
 
@@ -15,14 +20,14 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
 - Step 3 验收放款（无争议）：买方验收通过，托管款一次性全额打给卖方（E）。
 - Step 4 发起争议（如有）：在限定时间内提出分歧。
 - Step 5 限时协商：双方在争议期内商定付款数额 A（A≤E）→ 按 A 付款，剩余返还买方。
-- Step 6 超时威慑：若超时仍未达成一致，则对称没收这笔托管款（双方都拿不到，划入 ForfeitPool，罚没资产默认沉淀于协议，可由治理模块提取用于协议费用；其他用途须经社区决议授权）。详见第 6 章“治理接口”。
+- Step 6 超时威慑：若超时仍未达成一致，则对称没收这笔托管款（双方都拿不到，划入 ForfeitPool，罚没资产默认沉淀于协议，可由治理模块提取用于协议费用；其他用途须经社区决议授权）。详见 [api.md](./api.md) 第 6 章“治理接口”。
 说明：本小节为导览，规范性口径以第 3–6 章（状态机/不变量/安全/接口与事件）为准；本节中的“口径锚点”仅为阅读帮助，不构成规范条文。
 
 ## 1. 设计原则（Principles）
 
 ### 1.1 最小内置（Minimal Enshrinement）
 - 约束：结算内核不承载裁量与价值判断，不引入仲裁/表决/再质押依赖；链上仅保存可验证的最小集合：状态（订单流转）、金额口径（A≤E，E 单调不减）、可被外界承认的触发信号，以及公开可验证的时钟/窗口。
-- 边界：上层的身份/信誉/拍卖/任务分配/使命型机制在应用层实现；若使用账户抽象/可信转发（AA/2771/4337），仅作调用通道，不得改变金额/时间/事件口径。内核可以原样记录上层提供的身份与业务引用（§6.4），但不解释、不校验，也不让它们影响任何状态、金额或守卫。
+- 边界：上层的身份/信誉/拍卖/任务分配/使命型机制在应用层实现；若使用账户抽象/可信转发（AA/2771/4337），仅作调用通道，不得改变金额/时间/事件口径。内核可以原样记录上层提供的身份与业务引用（[api.md](./api.md) §6.4），但不解释、不校验，也不让它们影响任何状态、金额或守卫。
 - 禁止项：把“谁对谁错”的裁量写入合约、以治理投票决定结算结果等。
 
 ### 1.2 可信中立（Credible Neutrality）
@@ -92,13 +97,13 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
   强提醒：上述信息性触发器仅用于分析/诊断，不进入任何合约守卫或状态转换判据。
 
 -### 2.8 资产策略与适配层（MAY）
-- 内核最小化（默认）：NESP 内核不内置资产白名单/黑名单策略；仅以统一口径校验资产与转账恒等（见 §3.3 与 INV.7；资产软失败事件见 §6.2）。命中“非标准/不支持资产”（如 fee‑on‑transfer、rebase、返回值不标准导致恒等校验失败）时，主流程 MUST `revert`（`ErrAssetUnsupported`）。
+- 内核最小化（默认）：NESP 内核不内置资产白名单/黑名单策略；仅以统一口径校验资产与转账恒等（见 §3.3 与 INV.7；资产软失败事件见 [api.md](./api.md) §6.2）。命中“非标准/不支持资产”（如 fee‑on‑transfer、rebase、返回值不标准导致恒等校验失败）时，主流程 MUST `revert`（`ErrAssetUnsupported`）。
 - 可选策略钩子：部署方 MAY 挂接只读资产策略（示例：`IAssetPolicy.isSupported(tokenAddr)`，信息性示例，非规范），用于提前拒绝不支持资产；当策略返回 `false` 时，相关入口 MUST `revert`（`ErrAssetUnsupported`）。未配置该钩子时，按默认路径仅依赖恒等校验。
-- 适配层/预检（软失败）：为不影响批处理或提高用户体验，部署方 MAY 提供“适配层/聚合器”在调用主流程前做资产预检；若判定不受支持且选择“成功返回”而非回滚，则应发射 `AssetUnsupported(orderId, tokenAddr)` 事件作为可观测信号；软失败事件要求 `orderId` 已存在（创建前的预检不产生链上事件）。一旦进入主流程并命中不支持资产，则为回滚路径且不发该事件（见 §6.2）。
+- 适配层/预检（软失败）：为不影响批处理或提高用户体验，部署方 MAY 提供“适配层/聚合器”在调用主流程前做资产预检；若判定不受支持且选择“成功返回”而非回滚，则应发射 `AssetUnsupported(orderId, tokenAddr)` 事件作为可观测信号；软失败事件要求 `orderId` 已存在（创建前的预检不产生链上事件）。一旦进入主流程并命中不支持资产，则为回滚路径且不发该事件（见 [api.md](./api.md) §6.2）。
 - 策略边界：
   - 可信中立：资产策略仅应判定“是否支持”，不得引入价格/价值裁量；不改变金额/时间/事件口径。
   - ETH 口径：ETH 默认视为受支持；策略钩子不得常设拒绝 ETH。若因运营需要临时熔断，应在适配层执行 denylist（信息性），不改变内核语义。
-  - 紧急熔断（信息性）：部署方可在适配层实施临时 denylist 作为运营熔断；是否采用与退出条件不构成本规范约束，但应在运行手册中记录（参见 §7）。
+  - 紧急熔断（信息性）：部署方可在适配层实施临时 denylist 作为运营熔断；是否采用与退出条件不构成本规范约束，但应在运行手册中记录（参见 [ops.md](./ops.md) §7）。
   - 包装资产：对 rebase/利息型等不满足恒等对账的资产，建议通过“包装（wrapper）”将其等额化后再入金；否则属于“非支持资产”。
 
 ## 3. 状态机与守卫
@@ -270,7 +275,7 @@ function _safeTransferIn(token, subject, amount) internal {
 ### 4.3 资金去向与兼容
 - INV.8 没收去向与治理提款（规范）：
   - 路径与归集：`escrow → ForfeitPool`；ForfeitPool 为合约内逻辑账户，罚没资产默认留存于合约余额。
-  - 治理外流（唯一）：罚没资产仅能在满足治理授权（协议运营费用或经社区决议批准的其他用途）时，由治理模块通过治理提款入口转出（见第 6 章）。
+  - 治理外流（唯一）：罚没资产仅能在满足治理授权（协议运营费用或经社区决议批准的其他用途）时，由治理模块通过治理提款入口转出（见 [api.md](./api.md) 第 6 章）。
   - 记账不变量：维护 `forfeitBalance[tokenAddr]`；Forfeited 时按 `tokenAddr` 与金额增加；治理提款时相应减少；MUST 满足 `forfeitBalance[tokenAddr] ≥ 0`。
   - 分离与隔离：治理提款不影响任何订单维度的 `owed/refund` 与聚合可提余额，不触发 `Balance{Credited,Withdrawn}`。
   - 资产一致性：ETH 与 ERC‑20 采用一致语义与余额差核验。
@@ -279,7 +284,7 @@ function _safeTransferIn(token, subject, amount) internal {
     其中“未终态订单”指 `state ∈ {Initialized, Executing, Reviewing, Disputing}` 的订单集合；
     对治理提款，验证“`forfeitBalance` 减少量 == 实际转出量”，且无用户余额外流事件。
 - INV.9 比例路径兼容（可选）：`amountToSeller = floor(escrow * num / den)`；余数全部计入买方退款。实现需使用安全“mulDiv 向下取整”或等效无溢出实现；任何溢出/下溢必须回滚；禁止四舍五入与提精度。
-- INV.10 Pull 语义：状态变更仅“记账可领额”（聚合到 `balance[token][addr]`），实际转账仅在 `withdraw(token)` 发生；禁止在状态变更入口直接 `transfer`。适用范围：仅针对订单参与者路径（创建/受理/交付/争议/结清/取消/用户提现）；治理提款为系统级外流，不属于用户 `withdraw(token)`，不受本条限制，但须同时满足 §4.3 INV.8 与 §6（治理接口/授权/CEI/重入防护）的约束。
+- INV.10 Pull 语义：状态变更仅“记账可领额”（聚合到 `balance[token][addr]`），实际转账仅在 `withdraw(token)` 发生；禁止在状态变更入口直接 `transfer`。适用范围：仅针对订单参与者路径（创建/受理/交付/争议/结清/取消/用户提现）；治理提款为系统级外流，不属于用户 `withdraw(token)`，不受本条限制，但须同时满足 §4.3 INV.8 与 [api.md](./api.md) §6（治理接口/授权/CEI/重入防护）的约束。
 - INV.11 锚点一次性：`startTime/readyAt/disputeStart` 一旦设置，MUST NOT 修改或回拨。
 - INV.12 计时器规则：`D_due/D_rev` 仅允许延后（单调增加，且在进入 Disputing 前）；`D_dis` 固定且不可延长。
 - INV.13 唯一机制：无争议路径必须全额结清；争议路径采用签名金额结清；金额口径始终满足 `A ≤ E`，链上仅记录托管与结清。
@@ -288,7 +293,7 @@ function _safeTransferIn(token, subject, amount) internal {
   1) 对没收路径：按 `tokenAddr` 分组比对“`forfeitBalance` 增量 = Σ(Forfeited.amount)”且对应订单 `escrow` 清零；该订单维度随后无 `BalanceCredited/BalanceWithdrawn` 外流；
   2) 核对订单维度的 `owed/refund` 清零；
   3) 对 ETH 与 ERC‑20 采用一致口径（余额差 + 事件）。
-- WHAT：罚没资产默认留存于合约，通过治理提款为唯一外流路径（见 §6 治理接口）；不允许除治理提款外的任何外部分配或销毁。
+- WHAT：罚没资产默认留存于合约，通过治理提款为唯一外流路径（见 [api.md](./api.md) §6 治理接口）；不允许除治理提款外的任何外部分配或销毁。
 
 ## 5. 安全与威胁模型
 
@@ -346,166 +351,13 @@ function _safeTransferIn(token, subject, amount) internal {
 ### 5.4 时间边界与残余风险
 - 统一区块时间；`D_due/D_rev` 仅允许延后（单调），`D_dis` 固定且不可延长。
 - 残余风险：破坏型对手导致的没收外部性 → 由社会层资质/信誉/稽核约束与运营护栏缓解。
- - 绑定（观测→动作）：当观测到异常模式（如没收率异常升高、协商接受率显著下降）时，按 §7.2 的 `SLO_T(W)` 判据与 CHG:SLO-Runbook 执行停写/白名单/回滚等动作。
+ - 绑定（观测→动作）：当观测到异常模式（如没收率异常升高、协商接受率显著下降）时，按 [ops.md](./ops.md) §7.2 的 `SLO_T(W)` 判据与 CHG:SLO-Runbook 执行停写/白名单/回滚等动作。
 
 ## 6. API 与事件（最小充分集）
-（统一说明）错误命名在本章为“示例化”（如 `ErrXxx`），部署可采用等价错误名，但须保持语义、守卫与回滚路径一致。
-
-（信息性）证据承诺为可选扩展（NESP‑EVC：Evidence Commitments）；可在应用层增加扩展接口与合约实现，内核不强制，且不纳入本规范评审。
-
-### 6.1 函数（最小集）
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, clientAgent, contractorAgent, metadata)`：创建订单，固化资产/时间锚点与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）。`clientAgent`、`contractorAgent`、`metadata` 为外部引用字段，均可留空，口径见 §6.4。
-- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, clientAgent, contractorAgent, metadata, amount)`（payable） ：创建并立即充值指定金额（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`）。外部引用字段口径同 `createOrder`。
-  - Failure（两入口共通）：
-    - 当 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置（零地址）或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
-    - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
-- `depositEscrow(orderId, amount)`（payable）：补充托管额，允许 client 或第三方赠与；入口遵守资产与冻结守卫。触发事件：`EscrowDeposited`。
-- `acceptOrder(orderId)`：承接订单，需 `subject == contractor`，并设置 `startTime`。触发事件：`Accepted`。
-- `markReady(orderId)`：卖方声明交付就绪，仅 `subject == contractor`，设置 `readyAt` 并启动评审窗口。触发事件：`ReadyMarked`。
-- `approveReceipt(orderId)`：买方验证交付并触发结清（`subject == client`）。触发事件：`Settled(actor=Client)` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账；手续费按已固化 `feeRecipient, feeBps` 内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
-- `timeoutSettle(orderId)`：在评审超时后由任意主体触发全额结清。触发事件：`Settled(actor=Timeout)` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账；手续费按已固化参数内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
-- `raiseDispute(orderId)`：进入争议状态，`subject ∈ {client, contractor}`，记录 `disputeStart`。触发事件：`DisputeRaised`。
-- `settleWithSigs(orderId, payload, sig1, sig2)`：争议期内按签名报文结清金额 A（守卫 `A ≤ escrow`）。触发事件：`AmountSettled` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（终态为 `Settled`）；手续费按已固化参数内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
-  - 说明：`payload` 为 EIP‑712 TypedData（见 §5.1）；消息体至少包含 `{orderId, tokenAddr, amountToSeller(=A), proposer, acceptor, nonce, deadline}`，Domain 至少包含 `{chainId, verifyingContract}`；签名校验与防重放口径同 §5.1。
-- `timeoutForfeit(orderId)`：争议超时由任意主体触发对称没收。触发事件：`Forfeited(orderId, tokenAddr, amount)`。
-- `cancelOrder(orderId)`：根据守卫（G.E6/G.E7/G.E11）由 client 或 contractor 取消订单。触发事件：`Cancelled`，与后续 `BalanceCredited（kind=Refund）` 记账。
-- `withdraw(tokenAddr)`：提取累计收益或退款（Pull 语义，`nonReentrant`）；成功时触发 `BalanceWithdrawn` 事件。
- - （治理接口）`withdrawForfeit(tokenAddr, to, amount)`：治理提款，将 ForfeitPool 中的罚没资产转出用于协议费用或经社区决议授权的其他用途。
-   - Condition：`onlyGovernance`；`amount > 0`；`forfeitBalance[tokenAddr] ≥ amount`。
-   - Subject：治理模块地址。
-   - Effects：`forfeitBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`。
-   - Failure：MUST `revert`（`ErrUnauthorized/ErrAmountZero/ErrInsufficientForfeit` 等）。上述错误命名为示例，实施可采用等价错误名，但语义与守卫必须一致。
-- （治理接口）`setFeeValidator(validator)`：设置全局费用验证器地址（仅影响新创建订单）。
-  - Condition：`onlyGovernance` 且 `validator != address(0)`。
-  - Subject：治理模块地址。
-  - Effects：更新全局验证器地址；对已存在订单无影响（仅影响新订单，不回溯）；验证器必须为只读合约（见 §12.1）。调用成功 MUST 触发事件 `FeeValidatorUpdated(prev, next)`。
-  - Failure：MUST `revert`（`ErrUnauthorized/ErrZeroAddress` 等）。
-- `getOrder(orderId) view`：只读查询并返回 `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart, feeRecipient, feeBps}`。
-- `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 Payout/Refund/Fee），便于钱包等组件展示与核对。
-- `extendDue(orderId, newDueSec)`：client 单调延长履约窗口。触发事件：`DueExtended`（记录 old/new）。
-- `extendReview(orderId, newRevSec)`：contractor 单调延长评审窗口。触发事件：`ReviewExtended`（记录 old/new）。
-
-（验证器错误语义与参考实现见附录 §16.7，信息性）
-
-### 6.2 事件（最小字段）
-- `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps, clientAgent, contractorAgent, metadata)`：订单建立时触发，固化角色、时间参数与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）。事件的 `block.timestamp` 视为 `startTime` 候选锚点。`clientAgent`、`contractorAgent`、`metadata` 按调用时传入的原值记录，口径见 §6.4；该事件是这三个字段在链上的唯一记录。
-- `EscrowDeposited(orderId, from, amount, newEscrow, via)`：托管额充值成功后触发，记录充值来源与调用通道；未启用受信路径时 `via = address(0)`。
-- `Accepted(orderId, escrow)`：承接订单（进入 Executing）时触发，确认当前托管额；`block.timestamp` 可作为 `startTime` 实际值校验。
-- `ReadyMarked(orderId, readyAt)`：卖方标记交付就绪时触发（进入 Reviewing），固化 `readyAt` 锚点。
-- `DisputeRaised(orderId, by)`：进入争议状态时触发，记录争议发起方。
-- `DueExtended(orderId, oldDueSec, newDueSec, actor)`：买方延长履约窗口时触发（单调增加，`actor == client`）。
-- `ReviewExtended(orderId, oldRevSec, newRevSec, actor)`：卖方延长评审窗口时触发（单调增加，`actor == contractor`）。
-- `Settled(orderId, amountToSeller, escrow, actor)`（`actor ∈ {Client, Timeout}`）：无争议或评审超时结清时触发；其中 `escrow` 指结清时刻的 E（订单变更前的托管额，用于计算 `Refund = escrow − amountToSeller`）；与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（`kind=Fee` 金额为 0 时可不发事件）。
-- `AmountSettled(orderId, proposer, acceptor, amountToSeller, nonce)`：双方签名协商金额 A 后触发；与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（终态为 `Settled`）。
- - `AssetUnsupported(orderId, tokenAddr)`（可选）：适配层或预检流程判定资产不受支持且事务成功返回时触发；若主流程以 `ErrAssetUnsupported` 回滚则不发该事件。唯一性：同一 `orderId`/`tokenAddr` 在同一版本配置周期（见 §15）内最多发射一次，重复预检不得重复发射。
-- `Forfeited(orderId, tokenAddr, amount)`：争议期超时被没收时触发；记录资产与没收金额（用于分资产对账与统计）。其中 `amount` 指没收时刻订单托管额（订单变更前的 E）。
-- `Cancelled(orderId, cancelledBy)`（`cancelledBy ∈ {Client, Contractor}`）：订单被取消时触发；与后续 `BalanceCredited（kind=Refund）` 记账。
- - `BalanceCredited(orderId, to, tokenAddr, amount, kind)`（`kind ∈ {Payout, Refund, Fee}`）：结清/退款/手续费记账到可提余额时触发（`kind=Fee` 的金额为 0 时可不发事件）。
- - `BalanceWithdrawn(to, tokenAddr, amount)`：用户提现成功时触发。
- - `ProtocolFeeWithdrawn(tokenAddr, to, amount, actor)`：治理提款成功时触发；`actor` 为治理调用者。
-- `FeeValidatorUpdated(prev, next)`：全局费用验证器更新时触发，仅影响后续新订单的创建期校验；不改变任何既有订单。
-- 说明：事件不携带显式 `ts` 字段，默认以日志对应区块的 `block.timestamp` 作为时间锚点。
- - 事件 `via` 覆盖说明：最小事件集中仅 `EscrowDeposited` 携带 `via` 字段；其他状态变更事件不包含 `via`。实现者 MAY 增加审计型事件或扩展字段，但不得改变事件的最小充分语义与可重放性。
-
-### 6.3 授权与来源（主体解析与审计）
-- 规范目的（信息性）：本节仅定义“如何解析动作主体 subject 与记录来源 via”，用于审计与重放；是否信任第三方合约由用户自行授权，NESP 内核不对白名单/provider 做裁量或限制。
-- MUST 支持的主体解析：
-  - 直连/合约钱包：`subject = msg.sender`，`via = address(0)`。
-  - ERC‑4337：若 `msg.sender == EntryPoint`，`subject = userOp.sender`，`via = EntryPoint`。
-- MAY 支持的主体解析：
-  - EIP‑2771（受信转发）：若实现选择支持，`subject = _msgSender()`，`via = forwarder`。是否登记 forwarder 属部署/实现细则，不构成规范性限制；实现应保证可重放与可审计。
-  - 元交易签名：对需主体守卫的入口可提供 EIP‑712/1271 签名变体，任何地址可提交；核心仅验签与防重放；实现 MAY 记录 `via` 以便审计（最小事件集不要求在除 `EscrowDeposited` 外的事件中携带 `via`）。
-- `depositEscrow` 始终为 permissionless；`via` 仅用于审计与归因，不作为授权判据。
-- 当无法按上述规则确定 `subject` 时，所有需主体守卫的入口 MUST `revert`（`ErrUnauthorized`）；授权失败为回滚路径，不触发对应事件。
-
-（需主体守卫的入口与签名变体覆盖，信息性）
-- 需主体守卫的入口（最小集）：`acceptOrder`（contractor）、`markReady`（contractor）、`approveReceipt`（client）、`raiseDispute`（client/contractor）、`extendDue`（client）、`extendReview`（contractor）、`cancelOrder`（client/contractor）。
-- 签名路径：除已提供的 `settleWithSigs` 外，其余入口的签名变体为实现选项（MAY）；实现如提供签名版，MUST 满足 §5.1 的签名域与防重放口径，并记录 `via` 以便审计。
-
-#### 审计建议（信息性）
-- 可选工件：
-  - 自定义错误签名：`ErrUnauthorized()`（或 `ErrUnauthorized(address caller, address via)`）。
-  - 事件主题示例：`EscrowDeposited(uint256 orderId, address from, uint256 amount, uint256 newEscrow, address via)` 的主题 `keccak256` 值，供外部审计核对“未发事件”。
-
-（治理接口调用来源说明，补充，不改变语义）
-- 治理接口（如 `withdrawForfeit`）不适用转发/多跳；必须由治理主体地址直接调用（判定口径：`msg.sender == governance`；若治理主体为合约，任何以该合约地址为 `msg.sender` 的内部模块/代理/委托调用均视为直接调用）。
-
-### 6.4 外部引用字段（不透明）
-- 目的：让上层（身份层、市场编排层等）把自己的引用和订单一起记录在链上，供任何第三方在链下核对与统计；内核本身不理解这些引用。
-- 字段：
-  - `clientAgent`、`contractorAgent`：类型 `AgentRef { string agentRegistry; uint256 agentId; bytes auth; }`，分别对应买方与卖方的上层身份。
-    - `agentRegistry`：身份注册表标识。指向 ERC‑8004 时 MUST 采用 `{namespace}:{chainId}:{identityRegistry}` 格式（例：`eip155:8453:0x742…`），并与 `agentId` 一起构成完整身份；单独的 `agentId` 不是全局唯一标识。
-    - `agentId`：注册表内的身份编号（ERC‑8004 中即 NFT 的 `tokenId`）。
-    - `auth`：身份持有者为本订单签发的授权证明，格式由上层规范定义。
-    - 留空：`agentRegistry` 为空串表示该槽未填写；此时 `agentId` SHOULD 为 0，`auth` SHOULD 为空。
-  - `metadata`：类型 `bytes`，上层业务引用（例如服务编号与服务内容哈希），编码与语义由上层规范定义；可为空。
-- 内核义务（MUST）：
-  - 不解析、不校验上述字段，包括不检查 `auth` 的有效性、不查询任何身份注册表。
-  - 上述字段不得影响任何状态转换、守卫、金额计算、不变量或错误路径；字段内容任意（包括无效或伪造）时，订单行为与字段留空时完全一致。
-  - 在 `OrderCreated` 中按原值完整记录上述字段。
-- 存储：上述字段不写入订单存储，`getOrder` 的返回不变；链上记录以 `OrderCreated` 事件为准。读取方只需事件即可完成链下核对。
-- 核对责任（信息性）：字段是否真实（例如 `auth` 是否确由身份持有者签发、指向的钱包是否与订单当事人一致）由读取方按上层规范在链下核对；内核不对其真实性作任何保证。伪造的字段只会在核对时被判无效，不会改变资金结果。
-- 成本（信息性）：字段越长，创建订单的 gas 越高，由调用方承担。
-
+本章（§6.1–§6.4：函数、事件、授权与来源、外部引用字段）见 [api.md](./api.md)。
 
 ## 7. 可观测性与 SLO（公共审计）
-
-### 7.1 指标（定义/单位/窗口）
-- MET.1 结清延迟 P95、超时触发率。
-- MET.2 提现失败率、重试率。
-- MET.3 资金滞留余额。
-- MET.4 协商接受率 = `#AmountSettled / #DisputeRaised`（每单仅计首个 `AmountSettled`）。
-  - 去重规则：`AmountSettled` 为每单仅一次事件（终态 Settled 的子事件）；因此“每单仅计首个”属于等价表述，实施时可按“每单最多一次”直接计数。
-- MET.5 状态转换延迟/吞吐（E1/E3/E5/E10 等非终态转换的时延与速率）。
-- GOV.1 终态分布（成功/没收/取消）。
-- GOV.2 `A/E` 基线分布（以进入 Reviewing/Disputing 时的 E 为基线）。
-- GOV.3 争议时长分布：`DisputeRaised` 与 `Settled/Forfeited` 事件区块时间之间的持续时间（仅对进入 Disputing 的订单），按窗口统计 P50/P95/直方。
-
-（ForfeitPool 可观测性，信息性）
-- MET.FP1 ForfeitPool 流入量（系统级，非订单维度去重）：窗口内按 `tokenAddr` 聚合 `Σ(Forfeited.amount)`。
-- MET.FP2 ForfeitPool 流出量（系统级，非订单维度去重）：窗口内按 `tokenAddr` 聚合 `Σ(ProtocolFeeWithdrawn.amount)`。
-- MET.FP3 ForfeitPool 未提余额（outstanding，系统级，非订单维度去重）：`FP3 = FP1 累计 − FP2 累计`，需与链上 `forfeitBalance[tokenAddr]` 对照一致。
-
-#### 计数与去重规则（口径约束）
-- 每单仅一次：`OrderCreated/Accepted/ReadyMarked/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled`。
-
-### 7.2 治理提款回退（信息性）
-- 观测：订阅 `ProtocolFeeWithdrawn` 事件并对比 `forfeitBalance[tokenAddr]` 变动，若在预期窗口内无成功提款或出现失败重试，触发告警。
-- 触发：当治理提款交易 `revert` 或 Gas 耗尽、或因 `to` 地址不可达导致失败时，进入回退流程。
-- 步骤：
-  1) 若因 `to` 地址问题：治理模块更换 `to` 地址后重试；
-  2) 若因 `amount > forfeitBalance`：重算可用余额后重试；
-  3) 按需分批提款以降低失败概率。
-- 恢复：提款成功后，核对 `forfeitBalance` 的减少量与事件中 `amount` 一致；更新外部台账/治理参考号以完成闭环。
-- `BalanceCredited`：按 `kind ∈ {Payout, Refund, Fee}` 去重——每单每种 kind 至多 1 次（因此每单最多 3 次：一次给卖方 Payout，一次给买方 Refund，一次手续费 Fee；`kind=Fee` 金额为 0 时可不发事件）。
-- 可重复事件（订单维度）：
-  - `EscrowDeposited`（允许多次充值或第三方赠与）
-  - `BalanceWithdrawn`（余额领取可多次提取）
-  - `DueExtended`、`ReviewExtended`（窗口仅允许单调延长，重复记录前后值轨迹）
- - 系统级事件（非订单维度）：
-   - `ProtocolFeeWithdrawn`（治理提款），不计入订单维度的计数与去重。
-
-#### GOV.1 终态分布
-- 定义：统计观察窗口内 `Settled/Forfeited/Cancelled` 三类终态的占比。
-- 单位/窗口：归一化比例；按 7/30 天滚动窗口或运营指定窗口输出。
-- 说明：每笔订单仅记录其首个终态；重复取消/再结清视为异常，应在治理流程中单独标注。
-
-#### GOV.2 `A/E` 基线分布
-- 定义：对进入 Reviewing 或 Disputing 时刻的托管额 `E`，记录最终结清额 `A` 与 `E` 之比（`A/E`）。
-- 单位/窗口：比例；按 P50/P95/直方等方式统计。
-- 说明：当订单被没收时记 `A = 0`；取消订单不计入该指标。
-
-#### GOV.3 争议时长
-- 定义：从 `DisputeRaised` 事件区块时间到终态 `Settled/Forfeited` 事件区块时间的持续时间。
-- 单位/窗口：秒；按窗口聚合（P50/P95/直方）。
-- 说明：Forfeited 与 Settled 均纳入；取消不计。
-
-### 7.2 SLO 与回滚剧本
-- 判据：`SLO_T(W) := (forfeit_rate ≤ θ) ∧ (acceptance_rate ≥ β) ∧ (p95_settle ≤ τ)`；`θ/β/τ` 与窗口 `W` 由部署侧在 CHG 定义。
-- 动作：超阈触发“切换白名单/停写/回滚”剧本；退出条件模板：若【唯一判据】在窗口 `W` 内持续满足，则执行【停止/退出/回滚】（默认 UTC）。
-
-#### 分析方法（信息性，不进入守卫）
-- 单调性检验、分位/秩回归、断点/DiD、离群点告警；用于分析与告警，不改变合约语义。
+本章（§7.1–§7.2）见 [ops.md](./ops.md)。
 
 ## 8. 版本化与变更管理
 
@@ -534,49 +386,26 @@ function _safeTransferIn(token, subject, amount) internal {
 - Ex‑1 → R1；Ex‑2 → R3；Ex‑3 → R4。
 
 ## 10. 有效性判据与参数（Effectiveness）
-
-### 10.1 判定谓词
-- `Effectiveness(W) := (R1 ∧ R2 ∧ R3 ∧ R4) ∧ SLO_T(W) ∧ Δ_BASELINE(W) ≥ 0`。
-
-### 10.2 统一参数表
-- `W`：观测窗口（如 7/14/30 天）
-- `θ`：没收率上限（`forfeit_rate ≤ θ`）
-- `β`：协商接受率下限（`acceptance_rate ≥ β`）
-- `τ`：结清 P95 延迟上限（`p95_settle ≤ τ`）
-- `f`：对照加权函数（对 succ/forf/p95/acc 的加权）；上述参数/数据源应记录在 CHG 工件（例如 CHG:SLO-Runbook 或 Effective-Params）中便于版本化。
-
-### 10.3 判定流程
-- 先验收 `SLO_T(W)`，再计算 `Δ_BASELINE(W)`，最后核对 R1–R4 的观测证据。
+本章见 [ops.md](./ops.md)。
 ## 11. 基线对照与适用性（Baselines & Applicability）
-
-### 11.1 对照口径（相同窗口/来源/字段）
-- `succ = #Settled / (#Settled + #Forfeited + #Cancelled)`
-- `forf = #Forfeited / (#Settled + #Forfeited + #Cancelled)`
-- `p95_settle`（按指标定义）
-- `acc`（按指标定义）
-- `Δ_BASELINE(W) = f(succ, forf, p95_settle, acc)_NESP − f(…)_Baseline`
-
-### 11.2 选择指引
-- 倾向 NESP：主观性交付/一次性交换，需最小内核/公共审计能力；需要 `A∈[0,E]` 的部分结清与对称威慑；可接受“限时协商 + 对称没收”。
-- 倾向中心化托管/仲裁（类外）：复杂证据/强监管/KYC、可接受平台费与裁量。
-- 其他：原子交换/客观条件 → HTLC；高频低争议 → 状态通道；投票裁决可接受 → 去中心化仲裁（类外）。
+本章见 [ops.md](./ops.md)。
 ## 12. 工程实现与安全护栏（Engineering & Safety）
 
 ### 12.1 最小工程实现清单
-- 接口/事件/错误：采用第 6 章最小充分集。
+- 接口/事件/错误：采用 [api.md](./api.md) 第 6 章最小充分集。
 - 签名域绑定：订单/资产/数额/截止/链标识/随机数；跨单/跨链/过期/域错路径测试。
   - Nonce 存储与消费（MUST）：
     - 存储结构：`mapping(uint256 => mapping(address => uint256)) nonces`（作用域：`{orderId, proposer}`）。
     - 校验与消费：在签名入口（如 `settleWithSigs`）校验 `nonce == nonces[orderId][proposer]` 成立后，消费一次 `nonces[orderId][proposer]++`；旧签名在消费后失效。实现 MAY 额外维护 `acceptor` 侧的 nonce，但非必须。
 - Pull/CEI/授权/重入：提现前清零、`nonReentrant`、授权校验与来源记录。
-- 非标资产：由适配层与白名单策略（信息性，MAY）处理；异常资产路径显式失败。资产策略钩子的参考配置见附录 §16.6（信息性）。
+- 非标资产：由适配层与白名单策略（信息性，MAY）处理；异常资产路径显式失败。资产策略钩子的参考配置见 [api.md](./api.md) 附录 §16.6（信息性）。
 - 治理提款：实现 `forfeitBalance` 记账、`onlyGovernance` 守卫、CEI 顺序与 `nonReentrant`、ETH/ERC‑20 余额差核验；失败路径返回自定义错误（如 `ErrUnauthorized/ErrInsufficientForfeit`）。
  - 手续费参数（创建期校验 + 结清内联计算）：
   - 存储：订单在创建时固化 `feeRecipient` 与 `feeBps`（`feeRecipient=0` 或 `feeBps=0` 表示不计费）。
-  - 校验：当 `feeRecipient != 0 ∧ feeBps > 0` 时，创建期 MUST 通过“唯一全局验证器”的只读有效性校验；已固化订单在运行期不再依赖验证器。参考实现见附录 §16.7（信息性）。
+  - 校验：当 `feeRecipient != 0 ∧ feeBps > 0` 时，创建期 MUST 通过“唯一全局验证器”的只读有效性校验；已固化订单在运行期不再依赖验证器。参考实现见 [api.md](./api.md) 附录 §16.7（信息性）。
   - 计算：结清时按 `fee = floor(A * feeBps / 10_000)` 内联计算并记账三笔 `Payout/Refund/Fee`；`fee=0` 的 `Fee` 事件可省略；Cancelled/Forfeited 不计费。
 
-（费用验证器的参考配置见附录 §16.7，信息性。）
+（费用验证器的参考配置见 [api.md](./api.md) 附录 §16.7，信息性。）
 
 ### 12.2 测试与验证（代表性）
 - 代表性用例：
@@ -603,9 +432,7 @@ function _safeTransferIn(token, subject, amount) internal {
 
 ## 15. 运行与对照的变更卡绑定（CHG 必须项）
 
-- Effective-Params：`{ W, θ, β, τ, f, version, updated_at }`
-- Baseline-Data：`{ source, fields_map, window=W, version }`
-- SLO-Runbook：`{ thresholds_ref, runbook_uri, rollback_steps, contacts }`
+本章见 [ops.md](./ops.md)。
 
 ## 16. 附录（Appendices）
 
@@ -616,45 +443,10 @@ function _safeTransferIn(token, subject, amount) internal {
 - `feeRecipient/feeBps` 手续费参数（创建期固化；`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）；费用验证器（FeeValidator，MAY，仅创建期只读校验）；`payoutToSeller = A − fee`。
 
 ### 16.2 指标与事件口径表（简）
-- 事件：`OrderCreated/EscrowDeposited/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/ProtocolFeeWithdrawn`。
+见 [ops.md](./ops.md)。
 
 ### 16.3 博弈附录：立即妥协的唯一 SPE（信息性）
-模型与前提（可检验）
-- 争议期有限：存在 `D_dis`；超时未达成一致则进入没收 `Forfeited`，外部选项为买方 `U_b^D = −E`、卖方 `U_s^D = −C`（均严格更差）。
-- 出价与可行集：在争议期内交替出价结清额 `A ∈ [0, E]`；买方效用 `U_b(A) = V − A`、卖方效用 `U_s(A) = A − C`，其中 `E ≥ C`、`V ≥ 0`。
-- 等待代价（至少其一成立）：
-  - 贴现：每期贴现因子 `δ_b, δ_s ∈ (0, 1)`；或
-  - 硬截止：有限轮交替出价（最后一轮后即没收）。
-- 可用性门控：在达成和解/结清前，买方不能完全、不可逆地实现全部 `V`（例如采用密钥后置/承诺‑揭示/访问令牌等工程手段），避免“先得 V 再谈价”破坏外部选项结构。
-
-命题（唯一 SPE：立即妥协）
-- 在上述前提下，交替出价博弈的子博弈完美均衡（SPE）唯一，并在最早可成约时刻达成（“立即妥协”）。
-
-二期模型（逆推示例，显式解）
-- 两轮模型：买方先出价（t=0），若拒绝则卖方最后一轮出价（t=1），若仍拒绝则没收（t=2）。
-  1) 末轮（t=1）：卖方出价 `A = E`，买方接受（因 `−E < V − E` 对任何 `V ≥ 0` 成立）。卖方的贴现续期价值为 `δ_s · (E − C)`。
-  2) 首轮（t=0）：为让卖方“现在接受”而非“等待一轮再提 E”，买方提出使卖方无差异的最小可接受报价：
-     `A* = C + δ_s · (E − C)`，且满足 `C < A* < E`（贴现使解落在内点，体现“妥协”）。
-  —— 由逆推法可唯一确定每个子博弈的接受阈值，因而均衡路径与 `A*` 唯一，且在 t=0 即达成。
-
-一般情形（有限期/贴现 ⇒ 唯一与即时）
-- 有限期限的多轮交替出价：自末轮起逆推得到唯一的接受阈值序列，均衡唯一并在最早可成约时刻达成（即时）。
-- 无限期但存在贴现 `δ_b, δ_s ∈ (0, 1)`：Rubinstein 范式给出唯一 SPE，亦为即时达成；NESP 的没收仅改变外部选项值，不破坏“唯一与即时”的结构（参数不同，均衡分配不同）。
-
-何时“不成立”（边界与反例）
-- 无贴现且无限期（`δ_b=δ_s=1` 且无截止）：存在多重 SPE，拖延不吃亏，既无唯一性，也无法保证妥协出现在内点。
-- 仅有硬截止、无贴现：虽可唯一，但常呈“一边倒”的首轮成交（由最后一轮提案方的威胁值主导），不一定是“妥协”的内点解。
-- 买方先得全部 `V`：若在和解前买方已不可逆获得全部价值，其外部选项可能不劣于部分和解，破坏上述不等式与唯一性；工程上需通过可用性门控抑制该情形。
-
-工程映射与参数校准（可操作）
-- 有效贴现的现实来源：资本占用机会成本 `r` 与临近到期的失败/审查/拥堵风险 `λ`。可近似 `δ_eff ≈ exp(−(r+λ)·Δt)`（`Δt` 为一轮或决策间隔）。
-- 窗口建议：选取 `D_dis` 与通知/缓冲策略，使 `δ_eff < 1` 在观察期内显著成立；避免“无限轮/无等待代价”的交互设计（例如禁止无限频率报价）。
-- 可用性门控：采用密钥后置/加密交付/承诺‑揭示等手段，保持未结清前的买方有效收益不至于大于“没收”外部选项。
-
-注与参考（信息性）
-- 本附录与 §9“结果与性质（信息性）”一致：当窗口有界且可用性系数 `κ=1` 时，均衡路径有限步终止并偏向迅速达成一致。
-- 经典交替出价均衡结构参考 Rubinstein（1982，AER）等；本附录仅给直观骨架，详证可见标准博弈论教材与论文。
-- 指标：MET.1/2/3/4/5 与 GOV.1/2/3；窗口/来源版本化（CHG）。
+见 [game-theory.md](./game-theory.md)（信息性）。
 
 ### 16.4 Trace 示意（状态→接口/事件→不变量→指标）
 - 示例 0：E3（Executing→Reviewing，markReady） → `ReadyMarked` →（锚点固化）→ GOV.3/时间路径重放。
@@ -664,29 +456,18 @@ function _safeTransferIn(token, subject, amount) internal {
 
 ### 16.5 目标与条款对照（WHY→WHAT）
 
-* **无仲裁（最小内置）** → §1.1 禁止裁量清单、§3.1 允许转换清单、§3.3 守卫（Condition/Subject/Effects/Failure）、§6.1 最小函数集
-* **协作自促进（对称没收威慑）** → §2.7 "不可达一致"触发器（限时到期）、§4.3 INV.8（罚没资产留存合约）、§9.1 性质 R1–R4、§16.3 唯一 SPE（立即妥协）
-* **可信中立** → §1.2 确定性时间窗/对称规则/开放事件、§2.2 时间与计时器、§5.1 签名与重放、§7.1 指标（公共审计）
-* **可验证与可重放** → §1.3 最小证据集、§2.3 金额口径（A≤E）、§4.2 不变量 INV.1–13、§6.2 事件（最小字段）
-* **A2A 生命周期对接** → §1.4 调用路径、§6.3 授权与来源
-* **分阶段开放与门槛治理** → §1.5 统一参数表 {W,θ,β,τ}、§10.2 有效性判据、§13 渗透度三档、§15 CHG 绑定（Effective-Params/Baseline-Data/SLO-Runbook）
+* **无仲裁（最小内置）** → §1.1 禁止裁量清单、§3.1 允许转换清单、§3.3 守卫（Condition/Subject/Effects/Failure）、[api.md](./api.md) §6.1 最小函数集
+* **协作自促进（对称没收威慑）** → §2.7 "不可达一致"触发器（限时到期）、§4.3 INV.8（罚没资产留存合约）、§9.1 性质 R1–R4、[game-theory.md](./game-theory.md) §16.3 唯一 SPE（立即妥协）
+* **可信中立** → §1.2 确定性时间窗/对称规则/开放事件、§2.2 时间与计时器、§5.1 签名与重放、[ops.md](./ops.md) §7.1 指标（公共审计）
+* **可验证与可重放** → §1.3 最小证据集、§2.3 金额口径（A≤E）、§4.2 不变量 INV.1–13、[api.md](./api.md) §6.2 事件（最小字段）
+* **A2A 生命周期对接** → §1.4 调用路径、[api.md](./api.md) §6.3 授权与来源
+* **分阶段开放与门槛治理** → §1.5 统一参数表 {W,θ,β,τ}、[ops.md](./ops.md) §10.2 有效性判据、§13 渗透度三档、[ops.md](./ops.md) §15 CHG 绑定（Effective-Params/Baseline-Data/SLO-Runbook）
 
 ### 16.6 参考配置 A：资产策略钩子（信息性）
-- 说明：本附录与 §2.8“资产策略与适配层（MAY）”中的信息性示例相对应，仅提供参考 ABI/治理入口/事件，不构成规范性要求。
-- 接口占位：`interface IAssetPolicy { function isSupported(address token) external view returns (bool); }`
-- 语义：仅用于只读判定 `tokenAddr` 是否受支持；返回 `false` 时，相关主流程入口应回滚（`ErrAssetUnsupported`）。
-- 治理入口（示例）：`setAssetPolicy(policy)`，更新事件 `AssetPolicyUpdated(prev, next)`；可设置为 `address(0)` 表示关闭策略钩子。此类 setter/事件不属于内核最小集，部署方可按需采用。
-- 边界：
-  - ETH 口径：ETH 默认视为受支持；若因运营需要临时熔断，建议在适配层以 denylist 实施（不改变内核语义）。
-  - 可信中立：策略不得引入价格/价值裁量；不得改变金额/时间/事件口径。
-  - 安全：只读、无外部状态变更与复杂回调；失败路径清晰可诊断。
+见 [api.md](./api.md)。
 
 ### 16.7 参考配置 B：费用验证器（信息性）
-- 说明：本附录与 §2.6/§6.1 的描述相对应，仅提供参考 ABI/治理入口/事件，不构成规范性要求。
-- 接口占位：`interface IFeeValidator { function validate(address feeRecipient, uint16 feeBps) external view returns (bool ok); }`
-- 语义：当且仅当 `feeRecipient != 0 ∧ feeBps > 0` 时参与创建期只读校验；若部署启用且返回 `false`，创建入口应回滚。`feeBps ≤ 10_000` 的硬上限仍在正文（INV.14 所在章节）。
-- 治理入口（示例）：`setFeeValidator(validator)`，更新事件 `FeeValidatorUpdated(prev, next)`；更换仅影响新订单，不改变既有订单。
-- 安全：只读、无状态变更；建议将 Gas 上限控制在合理范围（信息性）；错误命名可实现自定，但语义须可审计复现。
+见 [api.md](./api.md)。
 
 ## 版权与许可
 - 本白皮书遵循 `LICENSES/CC0.txt` 所载许可条款。
