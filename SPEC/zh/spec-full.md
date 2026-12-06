@@ -63,8 +63,8 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 
 - 资产与代币（MUST）：
   - `tokenAddr` 表示资产标识（ERC‑20 合约地址或“原生 ETH”哨兵标识）。
-  - 原生 ETH 支持：当订单资产为 ETH 时，`depositEscrow`/`createAndDeposit` 为 `payable`，要求 `msg.value == amount`；提现使用 `call` 且 `nonReentrant`。
-  - ERC‑20 资产：要求 `msg.value == 0`，并使用 SafeERC20 `transferFrom` 扣划 `amount`（或在 `createAndDeposit` 中一并完成）。
+  - 原生 ETH 支持：当订单资产为 ETH 时，`depositEscrow`/`createAndDeposit`/`createAndDepositFor` 为 `payable`，要求 `msg.value == amount`；提现使用 `call` 且 `nonReentrant`。
+  - ERC‑20 资产：要求 `msg.value == 0`，并使用 SafeERC20 `transferFrom` 扣划 `amount`（或在 `createAndDeposit`/`createAndDepositFor` 中一并完成）。
   - 建议（SHOULD）：部署方可提供“封装 ETH（WETH）适配层”作为工程选项，但规范层面必须支持原生 ETH。
   - ETH 口径：ETH 默认视为受支持资产；若部署方需要临时熔断，应在适配层执行 denylist（信息性），不得通过常设策略钩子长期拒绝 ETH（保持“ETH 一等公民”）。
   - 可选策略钩子（MAY）：部署方可挂接只读资产策略 `IAssetPolicy`；当配置的 `policy.isSupported(tokenAddr) == false` 时，相关入口 MUST `revert`（`ErrAssetUnsupported`）。未配置该钩子时，默认仅依赖恒等对账（见 INV.7）。
@@ -77,7 +77,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `D_due` 与 `D_rev` 仅允许在争议发生前“单调延后”（见 SIA1/SIA2），不得缩短；
   - `D_dis` 自设置后固定，协议层不提供延长入口（禁止 `extendDispute`）。
 - 有界性（MUST）：存储口径下，三者必须为有限值且大于 0；为抵御链上重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出 `T_reorg` 估计）。
-- 零值约定（MUST）：允许在 `createOrder/createAndDeposit` 时传入 `dueSec/revSec/disSec = 0` 表示“采用协议默认值”；实现收到零值时必须以内置默认替换后再存储与发事件。除上述入口的零值语义外，其他接口与持久化字段不得为 0。
+- 零值约定（MUST）：允许在 `createOrder/createAndDeposit/createOrderFor/createAndDepositFor` 时传入 `dueSec/revSec/disSec = 0` 表示“采用协议默认值”；实现收到零值时必须以内置默认替换后再存储与发事件。除上述入口的零值语义外，其他接口与持久化字段不得为 0。
 - 建议（SHOULD）：产品/客户端可根据场景提供“参数模板/推荐区间”，默认可预填为 `1d/1d/7d`，但应允许用户覆盖。
 
 ## 3) 状态机与守卫（规范性，SSOT）
@@ -243,6 +243,12 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
     - Failure（两入口共通）：
       - 当启用费用验证器且 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
       - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
+  - `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps) -> orderId`；`createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable）→ 代下单（及充值）
+    - 买方（MUST）：订单 `client` 取参数而非调用方；其余参数、零值默认与费参校验同上两入口；任何地址均可调用（不设白名单）。
+    - 出资（MUST）：托管款由调用方 subject 支付（ETH：`msg.value==amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`），MUST NOT 从 `client` 扣款。
+    - 权限（MUST）：调用方（`creator`）不获得任何订单权限；退款记入 `client`。
+    - Failure：除上述共通失败外，`client == address(0)` MUST `revert`（`ErrZeroAddress`）；四个创建入口在 `contractor == client` 时均 MUST `revert`（`ErrSelfDealing`）。
+    - 事件：依次 `OrderCreated`、`OrderCreatedFor(orderId, creator)`；`createAndDepositFor` 随后 `EscrowDeposited`（`from` 为调用方）。口径见白皮书 §6.1–§6.3。
   - `depositEscrow(orderId, amount)`（payable；同上资产规则）
     - 权限（MUST）：permissionless。允许任意 EOA 或合约调用，不得因为调用通道（`via`）而拒绝入金。
     - 资产策略钩子（MAY）：当已配置 `IAssetPolicy` 且 `policy.isSupported(order.tokenAddr) == false` 时，MUST `revert`（`ErrAssetUnsupported`）。
@@ -260,6 +266,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 `Payout/Refund/Fee`）。
 - 事件（建议的最小充分字段；单一清单）：
   - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps)`
+  - `OrderCreatedFor(orderId, creator)`：仅代下单入口触发，紧随同一订单的 `OrderCreated`；`creator` 为调用方（白皮书 §6.2）。
   - `EscrowDeposited(orderId, from, amount, newEscrow, via)`；`Accepted(orderId, escrow)`；`ReadyMarked(orderId, readyAt)`；`DisputeRaised(orderId, by)`
     - 字段口径（更新）：
       - `via` 表示调用通道来源：`address(0)` 为直连（`msg.sender == tx.origin`）；否则等于本次调用的 `msg.sender`（任意合约，包括 2771/4337/Router 等）。`via` 仅用于审计溯源，不作为授权判据。

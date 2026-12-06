@@ -202,6 +202,20 @@ contract InvariantTest is StdInvariant, Test {
         }
     }
 
+    function invariant_CreatorHasNoClaims() public view {
+        address creator = handler.creator();
+
+        assertEq(core.withdrawableOf(address(0), creator), 0, "creator credited ETH");
+        assertEq(core.withdrawableOf(address(token), creator), 0, "creator credited ERC-20");
+
+        uint256 nextId = core.nextOrderId();
+        for (uint256 i = 1; i < nextId; i++) {
+            Order memory order = core.getOrder(i);
+            assertTrue(order.client != creator, "creator became client");
+            assertTrue(order.contractor != creator, "creator became contractor");
+        }
+    }
+
     /*//////////////////////////////////////////////////////////////
                     INV.12: NON-NEGATIVE BALANCES
     //////////////////////////////////////////////////////////////*/
@@ -254,8 +268,8 @@ contract InvariantTest is StdInvariant, Test {
             address actor = handler.actors(i);
             total += core.withdrawableOf(tokenAddr, actor);
         }
-        // Also check governance
         total += core.withdrawableOf(tokenAddr, governance);
+        total += core.withdrawableOf(tokenAddr, handler.creator());
     }
 
     /**
@@ -291,6 +305,8 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("\n=== Invariant Test Statistics ===");
         console2.log("Orders created (ETH):", handler.callCount_createAndDepositETH());
         console2.log("Orders created (ERC20):", handler.callCount_createAndDepositERC20());
+        console2.log("Orders created for (ETH):", handler.callCount_createAndDepositForETH());
+        console2.log("Orders created for (ERC20):", handler.callCount_createAndDepositForERC20());
         console2.log("acceptOrder calls:", handler.callCount_acceptOrder());
         console2.log("markReady calls:", handler.callCount_markReady());
         console2.log("approveReceipt calls:", handler.callCount_approveReceipt());

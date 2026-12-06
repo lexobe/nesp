@@ -39,6 +39,8 @@ contract Handler is Test {
     address public governance;
     uint256 public constant NUM_ACTORS = 5;
 
+    address public creator;
+
     /*//////////////////////////////////////////////////////////////
                             GHOST VARIABLES
     //////////////////////////////////////////////////////////////*/
@@ -56,6 +58,8 @@ contract Handler is Test {
     // Track action counts for statistics
     uint256 public callCount_createAndDepositETH;
     uint256 public callCount_createAndDepositERC20;
+    uint256 public callCount_createAndDepositForETH;
+    uint256 public callCount_createAndDepositForERC20;
     uint256 public callCount_acceptOrder;
     uint256 public callCount_markReady;
     uint256 public callCount_approveReceipt;
@@ -84,6 +88,10 @@ contract Handler is Test {
             vm.deal(actor, 1000 ether);
             token.mint(actor, 1000000e18);
         }
+
+        creator = makeAddr("creator");
+        vm.deal(creator, 1_000_000 ether);
+        token.mint(creator, 1_000_000_000e18);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -208,6 +216,68 @@ contract Handler is Test {
         } catch {
             // Expected failures
         }
+    }
+
+    function createAndDepositForETH(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
+        external
+    {
+        address client = _randomActor(clientSeed);
+        address contractor = _randomActor(contractorSeed);
+        if (client == contractor) return;
+
+        amount = _boundAmount(amount);
+        (bool ok, uint256 orderId) = _createFor(client, contractor, address(0), amount, packedWindows);
+        if (ok) {
+            orderIds.push(orderId);
+            orderExists[orderId] = true;
+            ghost_ethDeposited += amount;
+            callCount_createAndDepositForETH++;
+        }
+    }
+
+    function createAndDepositForERC20(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
+        external
+    {
+        address client = _randomActor(clientSeed);
+        address contractor = _randomActor(contractorSeed);
+        if (client == contractor) return;
+
+        amount = bound(amount, 1e18, 1000e18);
+        vm.prank(creator);
+        token.approve(address(core), amount);
+
+        (bool ok, uint256 orderId) = _createFor(client, contractor, address(token), amount, packedWindows);
+        if (ok) {
+            orderIds.push(orderId);
+            orderExists[orderId] = true;
+            ghost_tokenDeposited += amount;
+            callCount_createAndDepositForERC20++;
+        }
+    }
+
+    function _createFor(address client, address contractor, address tokenAddr, uint256 amount, uint256 packedWindows)
+        internal
+        returns (bool ok, uint256 orderId)
+    {
+        uint256 value = tokenAddr == address(0) ? amount : 0;
+        bytes memory callData = abi.encodeCall(
+            core.createAndDepositFor,
+            (
+                client,
+                tokenAddr,
+                contractor,
+                _boundTime(uint48(packedWindows)),
+                _boundTime(uint48(packedWindows >> 48)),
+                _boundTime(uint48(packedWindows >> 96)),
+                address(0),
+                0,
+                amount
+            )
+        );
+        vm.prank(creator);
+        bytes memory ret;
+        (ok, ret) = address(core).call{value: value}(callData);
+        if (ok) orderId = abi.decode(ret, (uint256));
     }
 
     /**

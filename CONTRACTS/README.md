@@ -34,6 +34,8 @@ TESTS/
 **✅ 订单管理**
 - `createOrder()` - 创建订单（E0: → Initialized）
 - `createAndDeposit()` - 创建并充值（Gas 优化）
+- `createOrderFor()` - 代下单：`client` 取参数，调用方不获得订单权限（WP §6.1/§6.3）
+- `createAndDepositFor()` - 代下单并充值：托管款由调用方支付，不从 `client` 扣款
 - `depositEscrow()` - 补充托管额（Permissionless，SIA3）
 
 **✅ 状态转换（E1-E13，完整覆盖）**

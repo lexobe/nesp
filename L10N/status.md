@@ -5,3 +5,7 @@
   - 受影响章节：§2.6（feeRecipient/feeBps + 全局验证器）、§4.1（BPS 取整与守恒引用 §2.3）、§5.1（EIP‑712 Domain/消息字段命名）、§6.1（API 与 payload 锚点、setFeeValidator）、§6.2（事件最小集与 via 说明）、§6.3（主体解析与审计：4337 MUST/2771/签名 MAY）、§12.1（验证器约束 MUST/SHOULD）
   - 动作：更新 `SPEC/en/whitepaper.md` 以保持语义等价；完成后将本项改为 true 并记录对应 commit。
 - nespay-spec: 已更新 `SPEC/zh/nespay-spec.md`（P1/P2 修正）；`SPEC/en` 暂无对应文件，后续需新增并对齐（待办）
+- issue #4（代下单 `createOrderFor/createAndDepositFor`，2026‑12‑06，分支 feat/create-order-for）：
+  - zh 已更新：白皮书 §2.6 HOW、§6.1、§6.2、§6.3、§7.1 计数规则、§12.2、§16.2；`spec-full.md` 资产/零值约定与 §7 API/事件；`game-theory.md` 参考最小集。
+  - en 已同步上述 #4 条目（§6.1、§6.2、§6.3、§7.1、§12.2、§16.2）；en 白皮书没有 §2.6 HOW 步骤，故无对应项。
+  - 上面列出的既有 en 差异不受本项影响，`en equivalence` 仍为 false。

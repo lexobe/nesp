@@ -4,6 +4,8 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节。当前 11 个套件、203 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+
 ---
 
 ## 📊 测试统计
@@ -248,6 +250,27 @@
 
 **测试**：
 - `testToken()` - 验证部署脚本可编译
+
+---
+
+### 11. CreateOrderForTest（47 测试）— issue #4 代下单（2026‑12‑06 增量）
+**文件**：`TESTS/unit/CreateOrderFor.t.sol`
+
+**覆盖**：
+- 买方取参数：存储字段、默认窗口、与直接下单共用订单号序列；fuzz：任意 `client` 都按参数存储，结果与 `createOrder` 逐字段一致。
+- 事件：`OrderCreated → OrderCreatedFor → EscrowDeposited`（ETH/ERC‑20）；直接下单入口不发 `OrderCreatedFor`；`client == 调用方` 时代下单入口仍会发。
+- 回滚：零 `client`、自成交、零 `contractor`、暂停、费用验证器、ETH 金额不符、零金额、ERC‑20 附带 ETH。
+- 出资：ETH 与 ERC‑20 都由调用方支付；`client` 的余额与授权不变；"用他人授权扣款"的攻击路径回滚（`ERC20InsufficientAllowance`）。
+- 权限与资金去向：`creator` 在 Initialized/Executing/Reviewing 均无权限，也不能参与 `settleWithSigs`；`client` 可取消、验收、延期、发起争议；取消、超时结清、签名结清的退款都记给 `client`。
+- 重入：`createAndDepositFor` 重入被 `nonReentrant` 拦截。
+
+**同期修改**：InvariantTest 的 Handler 新增 `createAndDepositForETH/ERC20`（由固定的 `creator` 代下单），并新增 `invariant_CreatorHasNoClaims`，invariant 总数变为 11。
+
+**本次运行**（forge 1.10.1，solc 0.8.24）：11 个套件，203 个测试全部通过（含本节 47 个）；InvariantTest 的 11 个 invariant：256 runs，3840 次调用，0 revert。
+
+**变异检验（单元测试）**：对 `NESPCore.sol` 逐个注入 7 个缺陷，全部被本节用例捕获：从 `client` 扣款、自成交检查改比调用方、把调用方记为 `client`、删除零 `client` 检查、不发 `OrderCreatedFor`、去掉 `nonReentrant`、颠倒事件顺序。
+
+**形式化验证**：见 `TESTS/formal/README.md`。solc SMTChecker（CHC）：36 个断言中 34 个证明、2 个 unknown、0 个反例；6 个变异体全部得到反例。
 
 ---
 

@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {NESPCoreModel} from "./generated/NESPCoreModel.sol";
+import {OrderState} from "../../CONTRACTS/core/Types.sol";
+
+abstract contract AnyStateHarness is NESPCoreModel {
+    function envSetParties(uint256 id, address client, address contractor, address tokenAddr, address fr, uint16 fb)
+        external
+    {
+        _orders[id].client = client;
+        _orders[id].contractor = contractor;
+        _orders[id].tokenAddr = tokenAddr;
+        _orders[id].feeRecipient = fr;
+        _orders[id].feeBps = fb;
+    }
+
+    function envSetProgress(
+        uint256 id,
+        uint8 state,
+        uint256 escrow,
+        uint48 dueSec,
+        uint48 revSec,
+        uint48 disSec,
+        uint48 startTime,
+        uint48 readyAt,
+        uint48 disputeStart
+    ) external {
+        require(state <= uint8(OrderState.Cancelled));
+        _orders[id].state = OrderState(state);
+        _orders[id].escrow = escrow;
+        _orders[id].dueSec = dueSec;
+        _orders[id].revSec = revSec;
+        _orders[id].disSec = disSec;
+        _orders[id].startTime = startTime;
+        _orders[id].readyAt = readyAt;
+        _orders[id].disputeStart = disputeStart;
+    }
+
+    function envSetNextOrderId(uint256 n) external {
+        nextOrderId = n;
+    }
+
+    function envSetBalance(address token, address who, uint256 a) external {
+        _balances[token][who] = a;
+    }
+
+    function envSetPaused(bool p) external {
+        paused = p;
+    }
+
+    function envSetFeeValidator(address v) external {
+        feeValidator = v;
+    }
+
+    function envSetFeeVerdict(address v, address fr, uint16 fb, bool ok) external {
+        modelFeeVerdict[v][fr][fb] = ok;
+    }
+
+    function _resetGhosts() internal {
+        modelDebitCount = 0;
+        modelLastDebitFrom = address(0);
+        modelLastDebitAmount = 0;
+        modelCreditCount = 0;
+        modelLastCreditTo = address(0);
+        modelLastCreditAmount = 0;
+        modelCreditsOutsideParties = 0;
+    }
+}
+
+contract SpecForCreate is AnyStateHarness {
+    function proveForStoresDesignatedClient(
+        address client,
+        address tokenAddr,
+        address contractor,
+        uint48 dueSec,
+        uint48 revSec,
+        uint48 disSec
+    ) external {
+        uint256 expectedId = nextOrderId;
+        uint256 orderId = createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, address(0), 0);
+        assert(orderId == expectedId);
+        assert(nextOrderId == expectedId + 1);
+        assert(_orders[orderId].client == client);
+        assert(_orders[orderId].contractor == contractor);
+        assert(_orders[orderId].tokenAddr == tokenAddr);
+        assert(_orders[orderId].state == OrderState.Initialized);
+        assert(_orders[orderId].escrow == 0);
+    }
+
+    function proveForRejectsInvalidParties(address client, address contractor) external {
+        createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0);
+        assert(client != address(0));
+        assert(contractor != address(0));
+        assert(contractor != client);
+    }
+
+    function proveDirectEntryClientIsCaller(address tokenAddr, address contractor) external {
+        uint256 orderId = createOrder(tokenAddr, contractor, 0, 0, 0, address(0), 0);
+        assert(_orders[orderId].client == msg.sender);
+    }
+}
+
+contract SpecForFunding is AnyStateHarness {
+    function proveForETHFundedByCaller(address client, address contractor, uint256 amount) external payable {
+        uint256 orderId = createAndDepositFor(client, address(0), contractor, 0, 0, 0, address(0), 0, amount);
+        assert(amount > 0);
+        assert(msg.value == amount);
+        assert(_orders[orderId].escrow == amount);
+        assert(_orders[orderId].client == client);
+        assert(_orders[orderId].state == OrderState.Initialized);
+    }
+
+    function proveForERC20FundedByCaller(address client, address token, address contractor, uint256 amount)
+        external
+    {
+        require(token != address(0));
+        _resetGhosts();
+        uint256 orderId = createAndDepositFor(client, token, contractor, 0, 0, 0, address(0), 0, amount);
+        assert(modelDebitCount == 1);
+        assert(modelLastDebitFrom == msg.sender);
+        assert(modelLastDebitAmount == amount);
+        assert(_orders[orderId].escrow == amount);
+        assert(_orders[orderId].client == client);
+    }
+}
+
+contract SpecForPermissions is AnyStateHarness {
+    function proveAcceptOnlyContractor(uint256 orderId) external {
+        address contractor = _orders[orderId].contractor;
+        acceptOrder(orderId);
+        assert(msg.sender == contractor);
+    }
+
+    function proveMarkReadyOnlyContractor(uint256 orderId) external {
+        address contractor = _orders[orderId].contractor;
+        markReady(orderId);
+        assert(msg.sender == contractor);
+    }
+
+    function proveApproveOnlyClient(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        approveReceipt(orderId);
+        assert(msg.sender == client);
+    }
+
+    function proveExtendDueOnlyClient(uint256 orderId, uint48 newDueSec) external {
+        address client = _orders[orderId].client;
+        extendDue(orderId, newDueSec);
+        assert(msg.sender == client);
+    }
+
+    function proveExtendReviewOnlyContractor(uint256 orderId, uint48 newRevSec) external {
+        address contractor = _orders[orderId].contractor;
+        extendReview(orderId, newRevSec);
+        assert(msg.sender == contractor);
+    }
+
+    function proveDisputeOnlyParties(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        address contractor = _orders[orderId].contractor;
+        raiseDispute(orderId);
+        assert(msg.sender == client || msg.sender == contractor);
+    }
+
+    function proveCancelOnlyParties(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        address contractor = _orders[orderId].contractor;
+        cancelOrder(orderId);
+        assert(msg.sender == client || msg.sender == contractor);
+    }
+}
+
+contract SpecForPayouts is AnyStateHarness {
+    function proveCancelRefundsClient(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        uint256 escrow = _orders[orderId].escrow;
+        _resetGhosts();
+        cancelOrder(orderId);
+        assert(_orders[orderId].state == OrderState.Cancelled);
+        assert(_orders[orderId].escrow == 0);
+        if (escrow == 0) {
+            assert(modelCreditCount == 0);
+        } else {
+            assert(modelCreditCount == 1);
+            assert(modelLastCreditTo == client);
+            assert(modelLastCreditAmount == escrow);
+        }
+    }
+
+    function proveSettleCreditsOnlyParties(uint256 orderId, bool viaTimeout) external {
+        _resetGhosts();
+        if (viaTimeout) timeoutSettle(orderId);
+        else approveReceipt(orderId);
+        assert(modelCreditsOutsideParties == 0);
+        assert(_orders[orderId].escrow == 0);
+    }
+}

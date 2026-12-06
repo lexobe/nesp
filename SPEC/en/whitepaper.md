@@ -243,8 +243,12 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ## 6. API & Events (Minimal Sufficient Set)
 
 ### 6.1 Functions (Minimal Set)
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec) -> orderId`: creates an order and fixes asset and timer anchors. Emits `OrderCreated`.
+- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec) -> orderId`: creates an order whose `client` is the caller (`subject`) and fixes asset and timer anchors. Emits `OrderCreated`.
 - `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, amount)` (payable): creates an order and immediately deposits `amount`. For ETH require `msg.value == amount`; for ERC-20 perform `transferFrom(subject, this, amount)`. Emits `OrderCreated` and `EscrowDeposited` in the same transaction.
+- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps) -> orderId`: creates an order on behalf of `client`. The order's `client` is the argument, not the caller; every other parameter is fixed exactly as in `createOrder`. Any address may call it (no whitelist). Emits `OrderCreated`, then `OrderCreatedFor`. Buyer and payer rules: §6.3.
+- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)` (payable): creates an order on behalf of `client` and immediately deposits `amount`. The caller (`subject`) pays (ETH: `msg.value == amount`; ERC-20: `SafeERC20.safeTransferFrom(subject, this, amount)`); it MUST NOT debit `client`. Emits, in order, `OrderCreated`, `OrderCreatedFor` and `EscrowDeposited` (`from` = caller).
+  - Failure (all four creation entries): `contractor == client` MUST revert (suggested error: `ErrSelfDealing`).
+  - Failure (on-behalf entries only): `client == address(0)` MUST revert (suggested error: `ErrZeroAddress`).
 - `depositEscrow(orderId, amount)` (payable): tops up escrow for the client or third-party gifts. Respects asset and freeze guards. Emits `EscrowDeposited`.
 - `acceptOrder(orderId)`: contractor accepts the order, sets `startTime`, and emits `Accepted`.
 - `markReady(orderId)`: contractor declares readiness, sets `readyAt`, starts the review window, and emits `ReadyMarked`.
@@ -263,6 +267,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 
 ### 6.2 Events (Minimal Fields)
 - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, ts)`: emitted on creation, fixing roles and timing parameters.
+- `OrderCreatedFor(orderId, creator)`: emitted only by the on-behalf entries (`createOrderFor`/`createAndDepositFor`), right after the same order's `OrderCreated`; `creator` is the caller (`subject`). Emission depends only on the entry: the direct entries (`createOrder`/`createAndDeposit`) never emit it, and the on-behalf entries emit it even when `client == creator`. `OrderCreated` is unchanged; its `client` is always the order's buyer.
 - `EscrowDeposited(orderId, from, amount, newEscrow, ts, via)`: emitted after escrow top-up; records funding source and call channel.
 - `Accepted(orderId, escrow, ts)`: emitted when the order enters Executing via acceptance; confirms current escrow and sets `startTime`.
 - `ReadyMarked(orderId, readyAt, ts)`: emitted when the contractor marks readiness, entering Reviewing and persisting `readyAt`.
@@ -281,6 +286,16 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `EscrowDeposited.via` defaults to `address(0)` for direct calls (`msg.sender == tx.origin`). Deployments MAY opt into trusted forwarding (e.g., ERC-2771 forwarders or ERC-4337 EntryPoints); when enabled, `via` captures the configured contract address.
 - For each allowed forwarder/EntryPoint, record the address and ensure `isTrustedForwarder(via) = true` (2771) or `via == entryPoint` (4337). Other callers MUST revert with `ErrUnauthorized`.
 - Multi-hop forwarding or nesting remains disallowed; detection MUST revert. On failed authorisation, revert without emitting `EscrowDeposited`.
+
+- Buyer and payer of the creation entries (MUST):
+  - Direct creation (`createOrder`/`createAndDeposit`): `client = subject`.
+  - On-behalf creation (`createOrderFor`/`createAndDepositFor`): the caller names `client` as an argument; it is not resolved as a subject, and no signature or prior consent from `client` is required. The caller's `subject` is recorded as `creator` (see `OrderCreatedFor`).
+  - Funding: when creating and depositing, the escrow is always paid by the caller's `subject`; implementations MUST NOT debit `client`.
+  - Permissions: every subject guard of an order recognises only `client` and `contractor`; `creator` gains no order permission by creating on behalf, and refunds are credited to `client`.
+  - The core keeps no whitelist for on-behalf creation and does not distinguish externally owned accounts from upstream contracts as callers.
+- Rationale and residual impact of on-behalf creation (Informative):
+  - The designated `client` only gains rights (approve, dispute, cancel, refund and withdraw) and bears no cost, so its signature is not required. Conversely, if `client` were debited, anyone could open an order naming another address, pull tokens that address had approved to this contract, then have an accomplice accept and wait for the review timeout to release the funds; hence the payer must be the caller.
+  - Anyone can pay escrow to open an order that names someone else as buyer. The named address loses no funds, but per-address statistics will include orders it never took part in; readers can tell such orders apart with `OrderCreatedFor.creator`.
 
 #### Definitions & Observable Anchors (Supplementary, Non-Normative)
 - “Multi-hop” refers to routing through multiple relay contracts within the same call path (beyond the trusted forwarder or configured EntryPoint). Any such chain MUST revert with `ErrUnauthorized`.
@@ -303,7 +318,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - GOV.4 ForfeitPool ledger: cumulative forfeitures, governance-authorised withdrawals, `reasonHash` fingerprints, and remaining balance sanity checks.
 
 #### Counting & De-duplication Rules (Semantic Constraints)
-- Once per order: `OrderCreated`, `Accepted`, `ReadyMarked`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`.
+- Once per order: `OrderCreated`, `Accepted`, `ReadyMarked`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`; `OrderCreatedFor` at most once per order (on-behalf orders only).
 - `BalanceCredited`: deduplicate by `kind ∈ {Payout, Refund}`—at most one per kind per order (max two credits per order).
 - Repeatable events per order:
   - `EscrowDeposited` (multiple top-ups or gifts).
@@ -389,6 +404,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 
 ### 12.2 Testing & Verification (Representative)
 - Representative scenarios: dispute-free full settlement, signed negotiated settlement, timeout forfeiture. Cover A ≤ E, timer boundaries, pull/CEI behaviour, authorisation, and replay resistance.
+- On-behalf creation (`createOrderFor/createAndDepositFor`): the order's `client` equals the argument; the caller pays and the client's balance and allowance are unchanged; `client == address(0)` and `contractor == client` revert; `creator` holds no order permission and cancellation/settlement refunds go to `client`; events in order `OrderCreated → OrderCreatedFor → EscrowDeposited`; the direct entries behave as before.
 
 ## 13. Phased Opening & Governance
 
@@ -416,7 +432,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `ForfeitPool` logical forfeiture account (defaults to protocol custody; withdrawals require governance authorisation).
 
 ### 16.2 Metric & Event Catalogue (Summary)
-- Events: `OrderCreated`, `EscrowDeposited`, `Accepted`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`, `Balance{Credited,Withdrawn}`, `ForfeitPoolWithdrawn`.
+- Events: `OrderCreated`, `OrderCreatedFor`, `EscrowDeposited`, `Accepted`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`, `Balance{Credited,Withdrawn}`, `ForfeitPoolWithdrawn`.
 
 ### 16.3 Game-Theory Appendix: Immediate Compromise as the Unique SPE (Informative)
 Model & premises (verifiable):
