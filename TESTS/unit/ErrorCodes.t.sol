@@ -158,6 +158,20 @@ contract ErrorCodesTest is BaseTest {
         core.markReady(orderId);
     }
 
+    function test_ErrOrderNotFound_DepositEscrow_ETH() public {
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrOrderNotFound.selector);
+        core.depositEscrow{value: 1 ether}(999_999, 1 ether);
+    }
+
+    function test_ErrOrderNotFound_DepositEscrow_ERC20Path() public {
+        vm.startPrank(client);
+        token.approve(address(core), 1 ether);
+        vm.expectRevert(NESPCore.ErrOrderNotFound.selector);
+        core.depositEscrow(999_999, 1 ether);
+        vm.stopPrank();
+    }
+
     /**
      * @notice 测试 ErrExpired: 评审超时后调用 approveReceipt
      */

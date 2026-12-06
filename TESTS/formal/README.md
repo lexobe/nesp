@@ -18,7 +18,7 @@
 
 ## 性质与结果
 
-运行于 2026‑12‑06：solc 0.8.31、z3 4.13.3（经 `z3shim`），单查询超时 120 s。合计 36 个断言：34 个证明，2 个未证出，0 个反例。
+运行于 2026‑12‑06：solc 0.8.31、z3 4.13.3（经 `z3shim`），单查询超时 120 s。合入 PR #2 的合约修复（`depositEscrow`/`createAndDeposit` 加 `nonReentrant`、向不存在订单充值回滚）后重新提取模型并重跑：合计 36 个断言，35 个证明，1 个未证出，0 个反例。上一轮（改动前）为 34 个证明、2 个未证出，F6′ 从 unknown 变为证明；Spacer 的结果对模型细节敏感。
 
 | 编号 | 性质 | 规约函数 | 结果 |
 |---|---|---|---|
@@ -28,14 +28,14 @@
 | F4 | `createAndDepositFor`（ETH）：`escrow == msg.value == amount > 0`，`client` 等于参数 | `SpecForFunding.proveForETHFundedByCaller` | 证明（5/5） |
 | F5 | `createAndDepositFor`（ERC‑20）：只扣款一次，扣款方是调用者，金额为 `amount`；从不扣 `client` | `SpecForFunding.proveForERC20FundedByCaller` | 证明（5/5） |
 | F6 | `acceptOrder/markReady/extendReview` 仅限 contractor；`extendDue` 仅限 client；`raiseDispute/cancelOrder` 仅限双方 | `SpecForPermissions` 中除 `proveApproveOnlyClient` 外的 6 个 `prove*` | 证明（6/6） |
-| F6′ | `approveReceipt` 仅限 client | `SpecForPermissions.proveApproveOnlyClient` | **未证出**（求解器返回 unknown） |
+| F6′ | `approveReceipt` 仅限 client | `SpecForPermissions.proveApproveOnlyClient` | 证明（1/1；上一轮为 unknown） |
 | F7 | `cancelOrder` 后状态为 Cancelled、escrow 清零；escrow > 0 时恰好记账一笔，记给 `client`，金额等于原 escrow | `SpecForPayouts.proveCancelRefundsClient` | 证明（6/6） |
 | F8 | 结清（`approveReceipt`/`timeoutSettle`）只记账给该单的 client、contractor、feeRecipient | `SpecForPayouts.proveSettleCreditsOnlyParties` | 证明（1/1） |
 | F8′ | 结清后 escrow 清零 | `SpecForPayouts.proveSettleCreditsOnlyParties` | **未证出**（求解器返回 unknown） |
 
 由 F1、F5、F6、F7、F8 可得 issue #4 的核心结论：代下单的调用者（`creator`）既不会被记为买方，也不获得任何订单权限，取消和结清时也不会收到任何记账。
 
-两项未证出都要经过 `_settle` 的手续费乘除（非线性算术），Spacer 返回 unknown；把单查询超时放宽到 600 s 后，仍在 65 s 内返回 unknown，所以加长超时没有用。它们不是反例。对应行为由单元测试覆盖：`CreateOrderFor.t.sol` 中 creator 无法 approve 的用例，以及现有结清用例中的 escrow 清零断言。
+未证出的 F8′ 要经过 `_settle` 的手续费乘除（非线性算术），Spacer 返回 unknown；上一轮把单查询超时放宽到 600 s 后，仍在 65 s 内返回 unknown，所以加长超时没有用。它不是反例。对应行为由单元测试覆盖：现有结清用例中的 escrow 清零断言，以及不变量 `invariant_SingleCreditPerOrder`。
 
 ## 变异检验
 
@@ -56,7 +56,7 @@
 
 - 事件及其顺序（SMTChecker 不检查事件）；
 - `nonReentrant` 重入保护；
-- 真实 ERC‑20 交互（SafeERC20、余额差校验）、ETH 的实际转账、`withdraw`、`settleWithSigs`、治理；
+- 真实 ERC‑20 交互（SafeERC20、余额差校验）、ETH 的实际转账、`withdraw`、`settleWithSigs`（含争议到期检查）、`withdrawForfeit`、治理；
 - 生命周期归纳不变量"已签发订单的 client 非零且不等于 contractor"。CHC 需要对数组下标的全称不变式，未能自动找到，因此已从规约中移除。它可由 F1/F2 加上"client/contractor 只在 `_createOrder` 中写入"推出，并由 `invariant_NoSelfDealing` 覆盖。
 
 BMC 引擎不适用于本模型：带分支内 revert 的嵌套路径会让 solc 在编码阶段耗尽内存。

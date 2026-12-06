@@ -135,6 +135,7 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
     - 主体解析与归因（信息性）：若实现支持 2771/4337，则解析得到的 `subject` 作为扣款主体并记录于事件 `from`；否则以 `msg.sender` 作为 `from`；`via` 记录调用通道来源，供审计溯源，不作为授权判据。
   - Effects：`escrow ← escrow + amount`（单调增加），触发 `EscrowDeposited`。
   - Failure：
+    - 订单不存在（`orderId` 未创建）MUST `revert`（建议错误名：`ErrOrderNotFound`）；
     - `state ∈ {Disputing, Settled, Forfeited, Cancelled}` MUST `revert`（`ErrFrozen` 或 `ErrInvalidState`）；
     - 资产/转账校验失败 MUST `revert`（`ErrAssetUnsupported` 或等效错误）。
 
@@ -337,10 +338,10 @@ function _safeTransferIn(token, subject, amount) internal {
 ```
 
 ### 5.2 错误映射（统一）（命名示例化，允许等价错误名）
-- `ErrInvalidState`、`ErrExpired`、`ErrBadSig`、`ErrOverEscrow`、`ErrFrozen`、`ErrAssetUnsupported`、`ErrReplay`、`ErrUnauthorized`。
+- `ErrInvalidState`、`ErrExpired`、`ErrBadSig`、`ErrOverEscrow`、`ErrFrozen`、`ErrAssetUnsupported`、`ErrReplay`、`ErrUnauthorized`、`ErrOrderNotFound`。
 
 ### 5.3 交互顺序与重入
-- 提现（含治理提款）`nonReentrant`，遵循 CEI；优先处理 `timeout*` 入口；提现使用 `call` 并检查返回。
+- 提现（含治理提款）与充值入口（`depositEscrow/createAndDeposit/createAndDepositFor`，其 ERC‑20 拉款会调用外部代币合约）`nonReentrant`，遵循 CEI；优先处理 `timeout*` 入口；提现使用 `call` 并检查返回。
 - CEI 范围（规范）：除提现与 ERC‑20 `transferFrom` 外，所有状态变更入口禁止直接向外部地址转账或调用外部不受信任合约；所有状态变更入口均遵循“先校验、再记账、后交互”的顺序。
 
 ### 5.4 时间边界与残余风险
@@ -363,7 +364,7 @@ function _safeTransferIn(token, subject, amount) internal {
     - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
     - 当 `contractor == client` 时，MUST `revert`（建议错误名：`ErrSelfDealing`）。
   - Failure（仅代下单入口）：当 `client == address(0)` 时，MUST `revert`（建议错误名：`ErrZeroAddress`）。
-- `depositEscrow(orderId, amount)`（payable）：补充托管额，允许 client 或第三方赠与；入口遵守资产与冻结守卫。触发事件：`EscrowDeposited`。
+- `depositEscrow(orderId, amount)`（payable）：补充托管额，允许 client 或第三方赠与；入口遵守资产与冻结守卫；`orderId` 不存在时 MUST `revert`（建议错误名：`ErrOrderNotFound`）。触发事件：`EscrowDeposited`。
 - `acceptOrder(orderId)`：承接订单，需 `subject == contractor`，并设置 `startTime`。触发事件：`Accepted`。
 - `markReady(orderId)`：卖方声明交付就绪，仅 `subject == contractor`，设置 `readyAt` 并启动评审窗口。触发事件：`ReadyMarked`。
 - `approveReceipt(orderId)`：买方验证交付并触发结清（`subject == client`）。触发事件：`Settled(actor=Client)` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账；手续费按已固化 `feeRecipient, feeBps` 内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
@@ -371,13 +372,14 @@ function _safeTransferIn(token, subject, amount) internal {
 - `raiseDispute(orderId)`：进入争议状态，`subject ∈ {client, contractor}`，记录 `disputeStart`。触发事件：`DisputeRaised`。
 - `settleWithSigs(orderId, payload, sig1, sig2)`：争议期内按签名报文结清金额 A（守卫 `A ≤ escrow`）。触发事件：`AmountSettled` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（终态为 `Settled`）；手续费按已固化参数内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
   - 说明：`payload` 为 EIP‑712 TypedData（见 §5.1）；消息体至少包含 `{orderId, tokenAddr, amountToSeller(=A), proposer, acceptor, nonce, deadline}`，Domain 至少包含 `{chainId, verifyingContract}`；签名校验与防重放口径同 §5.1。
+  - 争议窗口：`now ≥ disputeStart + D_dis` 时 MUST `revert`（`ErrExpired`），即使签名自身的 `deadline` 尚未到期（§3.3）；此后托管额只能经 `timeoutForfeit` 进入 ForfeitPool，仅治理可经 `withdrawForfeit` 提取。
 - `timeoutForfeit(orderId)`：争议超时由任意主体触发对称没收。触发事件：`Forfeited(orderId, tokenAddr, amount)`。
 - `cancelOrder(orderId)`：根据守卫（G.E6/G.E7/G.E11）由 client 或 contractor 取消订单。触发事件：`Cancelled`，与后续 `BalanceCredited（kind=Refund）` 记账。
 - `withdraw(tokenAddr)`：提取累计收益或退款（Pull 语义，`nonReentrant`）；成功时触发 `BalanceWithdrawn` 事件。
  - （治理接口）`withdrawForfeit(tokenAddr, to, amount)`：治理提款，将 ForfeitPool 中的罚没资产转出用于协议费用或经社区决议授权的其他用途。
    - Condition：`onlyGovernance`；`amount > 0`；`forfeitBalance[tokenAddr] ≥ amount`。
    - Subject：治理模块地址。
-   - Effects：`forfeitBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`。
+   - Effects：`forfeitBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`，且转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚、`forfeitBalance` 不变（与 `withdraw` 同口径）。
    - Failure：MUST `revert`（`ErrUnauthorized/ErrAmountZero/ErrInsufficientForfeit` 等）。上述错误命名为示例，实施可采用等价错误名，但语义与守卫必须一致。
 - （治理接口）`setFeeValidator(validator)`：设置全局费用验证器地址（仅影响新创建订单）。
   - Condition：`onlyGovernance` 且 `validator != address(0)`。
@@ -581,6 +583,8 @@ function _safeTransferIn(token, subject, amount) internal {
   - 手续费（BPS）结清三笔记账：`Payout=A−fee`、`Refund=E−A`、`Fee=floor(A*feeBps/10_000)`，且 `escrow=0`、每种 kind≤1。
   - 费率边界：`fee=0`（bps=0）与 `fee` 上限（`bps=bpsMax` 或 10_000）均应通过；签名结清（settleWithSigs）同样计费。
   - 代下单（`createOrderFor/createAndDepositFor`）：订单 `client` 等于参数；托管款由调用方支付，`client` 的余额与授权不变；`client == address(0)` 与 `contractor == client` 回滚；`creator` 无任何订单权限，取消/结清的退款记入 `client`；事件顺序 `OrderCreated → OrderCreatedFor → EscrowDeposited`；直接下单入口行为不变。
+  - 争议到期：`now == disputeStart + D_dis` 起 `settleWithSigs` 回滚 `ErrExpired`（即使签名 `deadline` 更晚），前一秒仍可结清；到期后只能 `timeoutForfeit`，罚没资金只有治理可经 `withdrawForfeit` 提取，双方与代下单调用方均无可提余额。
+  - 充值与罚没提取：向不存在的订单充值回滚 `ErrOrderNotFound`；充值入口在代币回调中重入被拒绝；`withdrawForfeit` 的 ERC‑20 余额差不等于 `amount` 时整笔回滚。
 ## 13. 分阶段开放与治理（Phased Opening & Governance）
 
 ### 13.1 透明安全阀（信息性，MAY）

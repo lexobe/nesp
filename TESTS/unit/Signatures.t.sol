@@ -465,7 +465,7 @@ contract SignaturesTest is BaseTest {
         uint256 orderId = _createDisputingOrder();
 
         uint256 amountToSeller = ESCROW_AMOUNT / 2;
-        uint256 deadline = block.timestamp + 1 hours;
+        uint256 deadline = block.timestamp + DIS_SEC + 1 days;
         uint256 nonce = core.nonces(orderId, signingClient);
 
         bytes memory clientSig = _signSettlement(
@@ -481,12 +481,12 @@ contract SignaturesTest is BaseTest {
         Order memory order = core.getOrder(orderId);
         vm.warp(order.disputeStart + order.disSec + 1);
 
-        // 此时应该 revert（虽然 deadline 未过期，但争议已超时）
-        // 注：当前实现中没有这个检查，这是一个潜在的 P1 问题
-        // 暂时跳过这个测试
-        // vm.prank(thirdParty);
-        // vm.expectRevert(NESPCore.ErrExpired.selector);
-        // core.settleWithSigs(...);
+        vm.prank(thirdParty);
+        vm.expectRevert(NESPCore.ErrExpired.selector);
+        core.settleWithSigs(
+            orderId, amountToSeller, signingClient, signingContractor,
+            nonce, deadline, clientSig, contractorSig
+        );
     }
 
     // ============================================

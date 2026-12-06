@@ -4,7 +4,7 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
-> 2026‑12‑06 增量：issue #4 代下单见第 11 节。当前 11 个套件、203 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节；PR #2 合约修复见第 12 节。当前 13 个套件、215 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
 
 ---
 
@@ -270,7 +270,27 @@
 
 **变异检验（单元测试）**：对 `NESPCore.sol` 逐个注入 7 个缺陷，全部被本节用例捕获：从 `client` 扣款、自成交检查改比调用方、把调用方记为 `client`、删除零 `client` 检查、不发 `OrderCreatedFor`、去掉 `nonReentrant`、颠倒事件顺序。
 
-**形式化验证**：见 `TESTS/formal/README.md`。solc SMTChecker（CHC）：36 个断言中 34 个证明、2 个 unknown、0 个反例；6 个变异体全部得到反例。
+**形式化验证**：见 `TESTS/formal/README.md`。solc SMTChecker（CHC）：36 个断言中 34 个证明、2 个 unknown、0 个反例；6 个变异体全部得到反例。合入第 12 节的改动后重新提取模型并重跑：35 个证明、1 个 unknown、0 个反例。
+
+---
+
+### 12. 争议到期与充值防护（2026‑12‑06 增量）
+**来源**：PR #2 的合约修复（不含 `.cursor/skills` 验证技能、TLA+ 模型与 evmbench）。
+
+**合约改动**：
+- `settleWithSigs`：`now ≥ disputeStart + D_dis` 时回滚 `ErrExpired`，与签名 deadline 无关；到期后只能 `timeoutForfeit`，资金进入 ForfeitPool，只有治理能提取。
+- `depositEscrow`、`createAndDeposit` 加 `nonReentrant`；向不存在的订单充值回滚 `ErrOrderNotFound`。
+- `withdrawForfeit`：ERC‑20 转出后合约余额的减少额须等于 `amount`。
+
+**测试**：
+- `DisputeExpiryTest`（8）：`TESTS/unit/DisputeExpiry.t.sol`
+- `DepositReentrancyTest`（2，取自 PR #2）：`TESTS/unit/DepositReentrancy.t.sol`
+- `ErrorCodesTest` 新增 2 个 `ErrOrderNotFound` 用例（19 → 21）；`SignaturesTest` 启用了原先注释掉的争议超时断言。
+- InvariantTest：新增 `driveToDispute`、`settleWithSigs`、`settleWithSigsAfterExpiry`、`withdrawForfeitAsGovernance/AsNonGovernance` 五个动作和 2 个不变量（共 13 个）。
+
+**本次运行**（forge 1.10.1，solc 0.8.24）：13 个套件，215 个测试全部通过；InvariantTest 的 13 个 invariant：256 runs，3840 次调用，0 revert。
+
+**变异检验**：对 `NESPCore.sol` 逐个注入 6 个缺陷，全部被单元测试捕获：去掉争议到期检查、去掉 `ErrOrderNotFound`、去掉 `depositEscrow` 或 `createAndDeposit` 的 `nonReentrant`、去掉 `withdrawForfeit` 余额差校验、去掉 `withdrawForfeit` 的治理检查。其中去掉争议到期检查、去掉治理检查两项也被新增不变量捕获。
 
 ---
 

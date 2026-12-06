@@ -115,6 +115,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - Subject（MUST）：permissionless。允许任意地址作为调用者/扣款主体（subject）。若实现支持 2771/4337，则解析后的最终用户地址作为 `subject`；否则以 `msg.sender` 为 `subject`；均不得因调用通道或调用者类型而拒绝入金。
   - Effects：`escrow ← escrow + amount`（单调增加），触发 `EscrowDeposited`。
   - Failure：
+    - 订单不存在（`orderId` 未创建）MUST `revert`（`ErrOrderNotFound`）；
     - `state ∈ {Disputing, Settled, Forfeited, Cancelled}` MUST `revert`（`ErrFrozen` 或 `ErrInvalidState`）；
     - 资产/转账校验失败 MUST `revert`（`ErrAssetUnsupported` 或等效错误）。
 
@@ -215,7 +216,8 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 - 错误映射（MUST）：统一的失败→错误码映射如下：
   - 签名不匹配/域不符 → `ErrBadSig`
   - `nonce` 已用/冲突 → `ErrReplay`
-  - 报文超期（`deadline < now`）→ `ErrExpired`
+  - 报文超期（`deadline < now`）→ `ErrExpired`；争议窗口到期（`now ≥ disputeStart + D_dis`）后的签名结清 → `ErrExpired`
+  - 向不存在的订单充值 → `ErrOrderNotFound`
   - （保留）授权失败 → `ErrUnauthorized`（不适用于 `depositEscrow`；`depositEscrow` 为 permissionless）
   - 争议冻结期充值 → `ErrFrozen`
   - 终态/非法状态的入口调用 → `ErrInvalidState`
@@ -224,7 +226,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - 费用验证器未设置（创建期）→ `ErrFeeValidatorUnset`
   - 费用验证失败（创建期）→ `ErrFeeValidationFailed`
   - 费率超上限（`feeBps > 10_000`）→ `ErrFeeBpsTooHigh`
-- 重入与交互顺序：提现 `nonReentrant`，遵循 CEI。
+- 重入与交互顺序：提现（含治理提款）与充值入口（`depositEscrow/createAndDeposit/createAndDepositFor`）`nonReentrant`，遵循 CEI。
 - 时间边界：统一区块时间；`D_due/D_rev` 仅允许延后（单调），`D_dis` 固定且不可延长。
 - 残余风险：破坏型对手导致的没收外部性 → 由社会层资质/信誉/稽核约束。
 
@@ -259,7 +261,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `raiseDispute(orderId)`；`settleWithSigs(orderId, payload, sig1, sig2)`；`timeoutForfeit(orderId)`
   - `cancelOrder(orderId)`
   - `withdraw(tokenAddr)`：提取累计收益或退款（Pull 语义，`nonReentrant`），成功时触发 `BalanceWithdrawn`。
-  - `withdrawForfeit(tokenAddr, to, amount)`：治理模块调用，从 ForfeitPool 中提取指定资产；成功时触发 `ProtocolFeeWithdrawn`。
+  - `withdrawForfeit(tokenAddr, to, amount)`：治理模块调用，从 ForfeitPool 中提取指定资产；ERC‑20 转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚；成功时触发 `ProtocolFeeWithdrawn`。
   - （治理 setter 与更新事件）关于费用验证器与资产策略的参考配置见附录 §12.A/§12.B（信息性；不属最小函数集）。
   - `extendDue(orderId, newDueSec)`；`extendReview(orderId, newRevSec)`（单调延后）
   - `getOrder(orderId) view`：返回 `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart, feeRecipient, feeBps}`。

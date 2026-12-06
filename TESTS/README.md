@@ -20,10 +20,22 @@ FOUNDRY_DISABLE_REMOTE_LOOKUPS=1 forge test
 - `TESTS/invariant/`：Handler 新增 `createAndDepositForETH/ERC20`（由固定的 `creator` 代下单），新增不变量 `invariant_CreatorHasNoClaims`。
 - `TESTS/formal/`：solc SMTChecker（CHC）形式化验证，不属于 `forge test`；运行方式与结果见 `TESTS/formal/README.md`。
 
+## 争议到期与充值防护相关测试
+
+合入 PR #2 的合约修复（不含其 `.cursor/skills` 验证技能与 TLA+ 模型）：
+
+- `TESTS/unit/DisputeExpiry.t.sol`（8 个，含 fuzz）：`now == disputeStart + D_dis` 起签名结清回滚 `ErrExpired`（签名 deadline 更晚也一样），前一秒仍可结清；到期后只能 `timeoutForfeit`，双方与代下单调用方无可提余额，非治理地址提取罚没回滚；`withdrawForfeit` 的 ERC‑20 余额差不等于 `amount` 时整笔回滚。
+- `TESTS/unit/DepositReentrancy.t.sol`（2 个，取自 PR #2）：`depositEscrow`/`createAndDeposit` 在代币回调中重入取消订单被拒绝。
+- `TESTS/unit/ErrorCodes.t.sol`：新增 PR #2 的 2 个 `ErrOrderNotFound` 用例（ETH 与 ERC‑20）。
+- `TESTS/unit/Signatures.t.sol`：原先注释掉的 `test_E12_RevertWhen_DisputeTimeout` 断言已启用，签名 deadline 设在争议到期之后。
+- `TESTS/invariant/`：新增动作 `driveToDispute`、`settleWithSigs`、`settleWithSigsAfterExpiry`、`withdrawForfeitAsGovernance/AsNonGovernance`；新增不变量 `invariant_NoSignatureSettlementAfterDisputeExpiry`、`invariant_OnlyGovernanceWithdrawsForfeit`。
+- 签名测试的公共辅助在 `TESTS/SigTestBase.sol`。
+
 单独运行：
 
 ```
 FOUNDRY_DISABLE_REMOTE_LOOKUPS=1 forge test --match-path TESTS/unit/CreateOrderFor.t.sol
+FOUNDRY_DISABLE_REMOTE_LOOKUPS=1 forge test --match-path 'TESTS/unit/{DisputeExpiry,DepositReentrancy}.t.sol'
 TESTS/formal/run-smtchecker.sh
 ```
 

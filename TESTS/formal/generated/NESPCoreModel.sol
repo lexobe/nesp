@@ -23,6 +23,7 @@ contract NESPCoreModel is INESPEvents {
     error ErrInsufficientForfeit();
     error ErrZeroAddress();
     error ErrSelfDealing();
+    error ErrOrderNotFound();
     error ErrPaused();
     error ErrTimelockNotReady();
     error ErrReentrant();
@@ -161,7 +162,7 @@ contract NESPCoreModel is INESPEvents {
         address feeRecipient,
         uint16 feeBps,
         uint256 amount
-    ) internal returns (uint256 orderId) {
+    ) internal nonReentrant returns (uint256 orderId) {
         orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
@@ -182,12 +183,13 @@ contract NESPCoreModel is INESPEvents {
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
-    function depositEscrow(uint256 orderId, uint256 amount) internal {
+    function depositEscrow(uint256 orderId, uint256 amount) internal nonReentrant {
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
     function _depositEscrow(uint256 orderId, uint256 amount, address from, address via) internal {
         if (paused) revert("ErrPaused");
+        if (_orders[orderId].client == address(0)) revert("ErrOrderNotFound");
         if (amount == 0) revert("ErrZeroAmount");
         if (
             _orders[orderId].state == OrderState.Disputing ||
