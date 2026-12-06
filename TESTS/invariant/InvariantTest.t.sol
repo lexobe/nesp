@@ -324,6 +324,7 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("withdraw calls:", handler.callCount_withdraw());
         console2.log("driveToDispute calls:", handler.callCount_driveToDispute());
         console2.log("settleWithSigs calls:", handler.callCount_settleWithSigs());
+        console2.log("  with an ERC-1271 party:", handler.callCount_settleWithSigs1271());
         console2.log("late settleWithSigs attempts:", handler.callCount_lateSettleAttempt());
         console2.log("withdrawForfeit (governance):", handler.callCount_withdrawForfeit());
         console2.log("withdrawForfeit attempts (others):", handler.callCount_nonGovForfeitAttempt());

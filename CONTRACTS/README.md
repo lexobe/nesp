@@ -45,7 +45,7 @@ TESTS/
 - `approveReceipt()` - E4/E8: → Settled（买方主动验收）
 - `raiseDispute()` - E5/E10: → Disputing（双方都可发起）
 - `timeoutSettle()` - E9: Reviewing → Settled（超时自动）
-- `settleWithSigs()` - E12: Disputing → Settled（EIP-712 签名协商；争议窗口到期后回滚 `ErrExpired`）
+- `settleWithSigs()` - E12: Disputing → Settled（EIP-712 签名协商；合约钱包按 ERC-1271 校验；争议窗口到期后回滚 `ErrExpired`）
 - `timeoutForfeit()` - E13: Disputing → Forfeited（超时没收）
 
 **✅ 辅助功能（SIA1-SIA2）**
@@ -60,7 +60,7 @@ TESTS/
 
 **✅ 安全机制**
 - `nonReentrant` - 重入防护
-- `_verifySignature()` - EIP-712 签名验证（Assembly 优化）
+- `_verifySignature()` - 签名验证（OpenZeppelin `SignatureChecker`：有代码的签名者走 ERC-1271，否则 ECDSA 并拒绝高 `s`）
 - Custom Errors - Gas 优化错误处理（10 个错误类型）
 
 **✅ 治理功能**

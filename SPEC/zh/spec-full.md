@@ -212,7 +212,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 
 
 ## 5) 安全与威胁模型
-- 签名与重放（MUST）：采用 EIP‑712/1271；签名域至少包含 `{chainId, contract, orderId, amountToSeller(=A), proposer, acceptor, nonce, deadline}`；`amountToSeller ≤ E`；`nonce` 的作用域至少为 `{orderId, signer}` 且一次性消费；`deadline` 基于 `block.timestamp` 判定。必须防止跨订单/跨合约/跨链重放。
+- 签名与重放（MUST）：采用 EIP‑712/1271；签名域至少包含 `{chainId, contract, orderId, amountToSeller(=A), proposer, acceptor, nonce, deadline}`；`amountToSeller ≤ E`；`nonce` 的作用域至少为 `{orderId, signer}` 且一次性消费；`deadline` 基于 `block.timestamp` 判定。必须防止跨订单/跨合约/跨链重放。签名者有合约代码时以 ERC‑1271 `isValidSignature` 校验（`staticcall`，仅魔数 `0x1626ba7e` 有效），否则以 ECDSA 校验并拒绝高 `s` 可塑签名；有代码的签名者不回退 ECDSA（口径见白皮书 §5.1）。
 - 错误映射（MUST）：统一的失败→错误码映射如下：
   - 签名不匹配/域不符 → `ErrBadSig`
   - `nonce` 已用/冲突 → `ErrReplay`

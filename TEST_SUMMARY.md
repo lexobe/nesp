@@ -4,7 +4,7 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
-> 2026‑12‑06 增量：issue #4 代下单见第 11 节；PR #2 合约修复见第 12 节。当前 13 个套件、215 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节；PR #2 合约修复与 ERC‑1271 见第 12 节。当前 14 个套件、232 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
 
 ---
 
@@ -274,23 +274,25 @@
 
 ---
 
-### 12. 争议到期与充值防护（2026‑12‑06 增量）
-**来源**：PR #2 的合约修复（不含 `.cursor/skills` 验证技能、TLA+ 模型与 evmbench）。
+### 12. 争议到期、充值防护与 ERC‑1271（2026‑12‑06 增量）
+**来源**：PR #2 的合约修复（不含 `.cursor/skills` 验证技能、TLA+ 模型与 evmbench）；issue #4 §2 的 ERC‑1271。
 
 **合约改动**：
 - `settleWithSigs`：`now ≥ disputeStart + D_dis` 时回滚 `ErrExpired`，与签名 deadline 无关；到期后只能 `timeoutForfeit`，资金进入 ForfeitPool，只有治理能提取。
 - `depositEscrow`、`createAndDeposit` 加 `nonReentrant`；向不存在的订单充值回滚 `ErrOrderNotFound`。
 - `withdrawForfeit`：ERC‑20 转出后合约余额的减少额须等于 `amount`。
+- `_verifySignature`：改用 OpenZeppelin `SignatureChecker`，有代码的签名者走 ERC‑1271，否则 ECDSA。
 
 **测试**：
+- `ERC1271SettlementTest`（17）：`TESTS/unit/ERC1271Settlement.t.sol`
 - `DisputeExpiryTest`（8）：`TESTS/unit/DisputeExpiry.t.sol`
 - `DepositReentrancyTest`（2，取自 PR #2）：`TESTS/unit/DepositReentrancy.t.sol`
 - `ErrorCodesTest` 新增 2 个 `ErrOrderNotFound` 用例（19 → 21）；`SignaturesTest` 启用了原先注释掉的争议超时断言。
-- InvariantTest：新增 `driveToDispute`、`settleWithSigs`、`settleWithSigsAfterExpiry`、`withdrawForfeitAsGovernance/AsNonGovernance` 五个动作和 2 个不变量（共 13 个）。
+- InvariantTest：actor 加入一个 ERC‑1271 钱包；新增 `driveToDispute`、`settleWithSigs`、`settleWithSigsAfterExpiry`、`withdrawForfeitAsGovernance/AsNonGovernance` 五个动作和 2 个不变量（共 13 个）。
 
-**本次运行**（forge 1.10.1，solc 0.8.24）：13 个套件，215 个测试全部通过；InvariantTest 的 13 个 invariant：256 runs，3840 次调用，0 revert。
+**本次运行**（forge 1.10.1，solc 0.8.24）：14 个套件，232 个测试全部通过；InvariantTest 的 13 个 invariant：256 runs，3840 次调用，0 revert。
 
-**变异检验**：对 `NESPCore.sol` 逐个注入 6 个缺陷，全部被单元测试捕获：去掉争议到期检查、去掉 `ErrOrderNotFound`、去掉 `depositEscrow` 或 `createAndDeposit` 的 `nonReentrant`、去掉 `withdrawForfeit` 余额差校验、去掉 `withdrawForfeit` 的治理检查。其中去掉争议到期检查、去掉治理检查两项也被新增不变量捕获。
+**变异检验**：对 `NESPCore.sol` 逐个注入 8 个缺陷，全部被单元测试捕获：去掉争议到期检查、去掉 `ErrOrderNotFound`、去掉 `depositEscrow` 或 `createAndDeposit` 的 `nonReentrant`、去掉 `withdrawForfeit` 余额差校验、只用 ECDSA、先 ECDSA 后回退 ERC‑1271、去掉 `withdrawForfeit` 的治理检查。其中去掉争议到期检查、去掉治理检查两项也被新增不变量捕获。
 
 ---
 

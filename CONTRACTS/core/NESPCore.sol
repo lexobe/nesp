@@ -6,7 +6,7 @@ import {INESPEvents} from "../interfaces/INESPEvents.sol";
 import {IFeeValidator} from "../interfaces/IFeeValidator.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 
 contract NESPCore is INESPEvents {
     using SafeERC20 for IERC20;
@@ -509,17 +509,14 @@ contract NESPCore is INESPEvents {
         emit BalanceCredited(orderId, to, tokenAddr, amount, kind);
     }
 
-    // M1 Fix: Use OpenZeppelin ECDSA library to prevent signature malleability
-    // ECDSA.recover automatically checks:
-    // - s value is in lower half order (s < secp256k1n/2 + 1)
-    // - v is either 27 or 28
+    // WP §5.1: a signer with code is checked with ERC-1271 isValidSignature (staticcall, magic value
+    // 0x1626ba7e); any other signer with ECDSA, which rejects malleable (high-s) signatures (M1 fix).
     function _verifySignature(bytes32 digest, bytes calldata signature, address expectedSigner)
         internal
-        pure
+        view
         returns (bool)
     {
-        (address recovered, ECDSA.RecoverError error,) = ECDSA.tryRecover(digest, signature);
-        return error == ECDSA.RecoverError.NoError && recovered == expectedSigner;
+        return SignatureChecker.isValidSignatureNowCalldata(expectedSigner, digest, signature);
     }
 
     receive() external payable {}

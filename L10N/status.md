@@ -9,7 +9,7 @@
   - zh 已更新：白皮书 §2.6 HOW、§6.1、§6.2、§6.3、§7.1 计数规则、§12.2、§16.2；`spec-full.md` 资产/零值约定与 §7 API/事件；`game-theory.md` 参考最小集。
   - en 已同步上述 #4 条目（§6.1、§6.2、§6.3、§7.1、§12.2、§16.2）；en 白皮书没有 §2.6 HOW 步骤，故无对应项。
   - 上面列出的既有 en 差异不受本项影响，`en equivalence` 仍为 false。
-- PR #2 合约修复（2026‑12‑06，同一分支）：
-  - zh 已更新：白皮书 §3.2 SIA3（`ErrOrderNotFound`）、§5.2、§5.3（充值入口 `nonReentrant`）、§6.1（`depositEscrow`、`settleWithSigs` 争议到期、`withdrawForfeit` 余额差）、§12.2；`spec-full.md` SIA3、§5、§7。
-  - en 已同步白皮书上述条目（§3.2、§5.2、§5.3、§6.1、§12.2）。en §6.1 的治理提款仍是旧名 `withdrawForfeitPool`，属于上面列出的既有差异，未在本项处理。
+- issue #4 §2 ERC‑1271 与 PR #2 合约修复（2026‑12‑06，同一分支）：
+  - zh 已更新：白皮书 §3.2 SIA3（`ErrOrderNotFound`）、§5.1（签名校验：ERC‑1271/ECDSA）、§5.2、§5.3（充值入口 `nonReentrant`）、§6.1（`depositEscrow`、`settleWithSigs` 争议到期、`withdrawForfeit` 余额差）、§12.2；`spec-full.md` SIA3、§5、§7。
+  - en 已同步白皮书上述条目（§3.2、§5.1、§5.2、§5.3、§6.1、§12.2）。en §6.1 的治理提款仍是旧名 `withdrawForfeitPool`，属于上面列出的既有差异，未在本项处理。
   - PR #2 中的 evmbench 文档（`SPEC/zh/research/evmbench-mapping-mvp.md`）未合入，故无对应 en 待办。

@@ -56,7 +56,7 @@
 
 - 事件及其顺序（SMTChecker 不检查事件）；
 - `nonReentrant` 重入保护；
-- 真实 ERC‑20 交互（SafeERC20、余额差校验）、ETH 的实际转账、`withdraw`、`settleWithSigs`（含争议到期检查）、`withdrawForfeit`、治理；
+- 真实 ERC‑20 交互（SafeERC20、余额差校验）、ETH 的实际转账、`withdraw`、`settleWithSigs`（含 ERC‑1271 签名校验与争议到期检查）、`withdrawForfeit`、治理；
 - 生命周期归纳不变量"已签发订单的 client 非零且不等于 contractor"。CHC 需要对数组下标的全称不变式，未能自动找到，因此已从规约中移除。它可由 F1/F2 加上"client/contractor 只在 `_createOrder` 中写入"推出，并由 `invariant_NoSelfDealing` 覆盖。
 
 BMC 引擎不适用于本模型：带分支内 revert 的嵌套路径会让 solc 在编码阶段耗尽内存。

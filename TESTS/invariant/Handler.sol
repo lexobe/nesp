@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
 import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
 import {MockERC20} from "../../CONTRACTS/mocks/MockERC20.sol";
+import {MockERC1271Wallet} from "../../CONTRACTS/mocks/MockERC1271Wallet.sol";
 
 /**
  * @title Handler
@@ -37,7 +38,8 @@ contract Handler is Test {
     mapping(address => bool) public isActor;
 
     address public governance;
-    uint256 public constant NUM_ACTORS = 5;
+    uint256 internal constant NUM_EOA_ACTORS = 5;
+    uint256 public constant NUM_ACTORS = NUM_EOA_ACTORS + 1;
 
     mapping(address => uint256) internal signingKey;
 
@@ -79,6 +81,7 @@ contract Handler is Test {
     uint256 public callCount_withdraw;
     uint256 public callCount_driveToDispute;
     uint256 public callCount_settleWithSigs;
+    uint256 public callCount_settleWithSigs1271;
     uint256 public callCount_lateSettleAttempt;
     uint256 public callCount_withdrawForfeit;
     uint256 public callCount_nonGovForfeitAttempt;
@@ -93,10 +96,12 @@ contract Handler is Test {
         governance = msg.sender;
 
         // Create actors
-        for (uint256 i = 0; i < NUM_ACTORS; i++) {
+        for (uint256 i = 0; i < NUM_EOA_ACTORS; i++) {
             (address actor, uint256 pk) = makeAddrAndKey(string(abi.encodePacked("actor", vm.toString(i))));
             _addActor(actor, pk);
         }
+        (address walletOwner, uint256 ownerPk) = makeAddrAndKey("walletOwner");
+        _addActor(address(new MockERC1271Wallet(walletOwner)), ownerPk);
 
         forfeitSink = makeAddr("forfeitSink");
 
@@ -127,6 +132,10 @@ contract Handler is Test {
             if (core.getOrder(id).state == state) return id;
         }
         return 0;
+    }
+
+    function _isWallet(address a) internal view returns (bool) {
+        return a.code.length > 0;
     }
 
     /**
@@ -517,7 +526,10 @@ contract Handler is Test {
         bytes memory data = _settleCalldata(orderId, bound(amountSeed, 0, order.escrow), proposer, acceptor);
 
         (bool ok,) = address(core).call(data);
-        if (ok) callCount_settleWithSigs++;
+        if (ok) {
+            callCount_settleWithSigs++;
+            if (_isWallet(proposer) || _isWallet(acceptor)) callCount_settleWithSigs1271++;
+        }
     }
 
     function settleWithSigsAfterExpiry(uint256 orderSeed, uint256 amountSeed, uint256 delaySeed) external {

@@ -188,6 +188,8 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ### 5.1 Signatures & Replay
 - Use EIP-712/EIP-1271. The domain MUST include `{chainId, contract, orderId, tokenAddr, amountToSeller (=A), proposer, acceptor, nonce, deadline}`.
 - Enforce `amountToSeller ≤ E`; the `nonce` scope is at least `{orderId, signer}` and consumes once; `deadline` evaluates against `block.timestamp`.
+- Signature check (MUST): if the signer address has code, verify with ERC-1271 `isValidSignature(digest, signature)` (`staticcall`); the signature is valid only if it returns the magic value `0x1626ba7e`. A revert, any other return value, or short return data counts as invalid. If the signer has no code, verify by ECDSA recovery and MUST reject malleable (high-`s`) signatures. A signer with code gets no ECDSA fallback. An invalid signature MUST revert (`ErrBadSig`).
+- Contract signatures are revocable: the result at `settleWithSigs` execution counts. (Informative) Contract wallets can therefore sign negotiated settlements, including a wallet designated as `client` via `createOrderFor`; an EIP-7702 delegated account has code, so its delegate must implement ERC-1271.
 - Prevent cross-order, cross-contract, and cross-chain replay.
 
 (Informative) EIP-712 TypedData sample (excerpt)
@@ -256,7 +258,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `approveReceipt(orderId)`: client approves delivery, triggers settlement, emits `Settled(actor = Client)`, and leads to `BalanceCredited` / refund bookkeeping.
 - `timeoutSettle(orderId)`: any address may trigger full settlement after review expiry. Emits `Settled(actor = Timeout)` and subsequent `BalanceCredited`.
 - `raiseDispute(orderId)`: enters Disputing for either party, records `disputeStart`, and emits `DisputeRaised`.
-- `settleWithSigs(orderId, payload, sig1, sig2)`: during the dispute window, settles amount A via signatures (`A ≤ escrow`). Emits `AmountSettled` and the corresponding `BalanceCredited/Refund` (terminal state `Settled`).
+- `settleWithSigs(orderId, payload, sig1, sig2)`: during the dispute window, settles amount A via signatures (`A ≤ escrow`). Emits `AmountSettled` and the corresponding `BalanceCredited/Refund` (terminal state `Settled`). Signers may be externally owned accounts (ECDSA) or contract wallets (ERC-1271), see §5.1.
   - Dispute window: when `now ≥ disputeStart + D_dis` it MUST revert (`ErrExpired`), even if the signatures' own `deadline` is later (§3.3). From then on the escrow can only go to the ForfeitPool via `timeoutForfeit`, and only governance can withdraw it.
 - `timeoutForfeit(orderId)`: any address may trigger symmetric forfeiture after the dispute deadline. Emits `Forfeited`.
 - `cancelOrder(orderId)`: client or contractor cancels according to guards G.E6/G.E7/G.E11. Emits `Cancelled`.
@@ -408,6 +410,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - Representative scenarios: dispute-free full settlement, signed negotiated settlement, timeout forfeiture. Cover A ≤ E, timer boundaries, pull/CEI behaviour, authorisation, and replay resistance.
 - On-behalf creation (`createOrderFor/createAndDepositFor`): the order's `client` equals the argument; the caller pays and the client's balance and allowance are unchanged; `client == address(0)` and `contractor == client` revert; `creator` holds no order permission and cancellation/settlement refunds go to `client`; events in order `OrderCreated → OrderCreatedFor → EscrowDeposited`; the direct entries behave as before.
 - Dispute expiry: from `now == disputeStart + D_dis`, `settleWithSigs` reverts `ErrExpired` even with a later signature `deadline`, and still settles one second earlier; after expiry only `timeoutForfeit` applies, and only governance can withdraw the forfeited funds via `withdrawForfeit`; neither party nor the on-behalf caller has a withdrawable balance.
+- Contract-wallet signatures (ERC-1271): a wallet can settle as `client` or `contractor`; a wallet that rejects, reverts, returns short data, or writes state during the check, and a contract without ERC-1271, all revert `ErrBadSig`; a signer with code gets no ECDSA fallback; high-`s` EOA signatures are still rejected.
 - Deposits and forfeit withdrawals: depositing to an unknown order reverts `ErrOrderNotFound`; reentering a deposit entry from a token callback is rejected; `withdrawForfeit` reverts as a whole when the ERC-20 balance delta differs from `amount`.
 
 ## 13. Phased Opening & Governance
