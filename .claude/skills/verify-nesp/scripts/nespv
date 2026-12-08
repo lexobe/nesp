@@ -22,7 +22,7 @@ REPO = HERE.parents[4]
 ROOT = pathlib.Path(os.environ.get("NESPV_ROOT", str(pathlib.Path.home() / ".cache" / "nesp-verify")))
 CHAIN_ID = "31337"
 ZERO = "0x" + "0" * 40
-ROLES = ["gov", "client", "contractor", "creator", "outsider", "feeto"]
+ROLES = ["gov", "client", "contractor", "newgov", "outsider", "feeto"]
 # Public testnets nespv may attach to. Keys come from NESPV_TESTNET_ENV, never from the repo's .env.
 NETWORKS = {
     "base-sepolia": {"chain_id": "84532", "rpc_var": "BASE_SEPOLIA_RPC_URL", "rpc": "https://sepolia.base.org",
@@ -607,7 +607,7 @@ def cmd_attach(argv):
                     die("funding %s failed" % r)
                 funding.append({"role": r, "wei": ROLE_FUND_WEI - have, "tx": rc.get("transactionHash")})
         (d / "evidence" / "000-funding.json").write_text(json.dumps(funding, indent=2))
-        for r in ("client", "contractor", "creator", "outsider"):
+        for r in ("client", "contractor", "outsider"):
             setup_tx(st, "gov", "token", "mint(address,uint256)", [st["roles"][r]["addr"], str(10 ** 24)])
         rev = sh(["git", "rev-parse", "--short", "HEAD"], check=False).stdout.strip()
         dirty = bool(sh(["git", "status", "--porcelain", "--", "CONTRACTS"], check=False).stdout.strip())
@@ -674,7 +674,7 @@ def cmd_launch(argv):
         save(st)
         (d / "state" / "abi.json").write_text(json.dumps(build_abi_tables()))
         setup_tx(st, "gov", "core", "setFeeValidator(address)", [st["contracts"]["validator"]])
-        for r in ("client", "contractor", "creator", "outsider"):
+        for r in ("client", "contractor", "outsider"):
             setup_tx(st, "gov", "token", "mint(address,uint256)", [st["roles"][r]["addr"], str(10 ** 24)])
         rev = sh(["git", "rev-parse", "--short", "HEAD"], check=False).stdout.strip()
         dirty = bool(sh(["git", "status", "--porcelain", "--", "CONTRACTS"], check=False).stdout.strip())
@@ -711,8 +711,6 @@ def write_env(st):
             # forfeitPolicy (uint8 in the ABI): 0 Default (stored as Donate), 1 Donate, 2 Lock
             "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16,uint8)'",
             "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)'",
-            "export CREATE_ORDER_FOR='createOrderFor(address,address,address,uint48,uint48,uint48,address,uint16,uint8)'",
-            "export CREATE_AND_DEPOSIT_FOR='createAndDepositFor(address,address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)'",
             "export WITHDRAW_DONATION='withdrawDonation(address,address,uint256)'",
             "export SETTLE_WITH_SIGS='settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)'",
         ] + ["export %s='%s'" % (k.upper(), v) for k, v in st["contracts"].items()] + [

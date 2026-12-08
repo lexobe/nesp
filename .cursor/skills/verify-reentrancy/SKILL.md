@@ -1,6 +1,6 @@
 ---
 name: verify-reentrancy
-description: "Check NESPCore reentrancy on deposit, createAndDeposit, createAndDepositFor, withdraw, withdrawDonation, and the fee validator. Use when a change touches nonReentrant, an external call, or receive()."
+description: "Check NESPCore reentrancy on deposit, createAndDeposit, withdraw, withdrawDonation, and the fee validator. Use when a change touches nonReentrant, an external call, or receive()."
 ---
 
 # Verify NESP reentrancy
@@ -15,7 +15,7 @@ Harm: the second pull pays the same credit twice, or a deposit lands on an order
 
 Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
-Guarded on this commit: `createAndDeposit`, `createAndDepositFor`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawDonation`.
+Guarded on this commit: `createAndDeposit`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawDonation`.
 
 Not guarded: `createOrder`, `extendDue`, `extendReview`, `setGovernance`, `setFeeValidator`, and `receive`. `extendDue` from the client during that client's `withdraw` callback is allowed by this source. `test_client_can_extend_due_from_withdraw_callback` locks that observation in. It is not a failed property. SPEC/zh §5.3 requires the lock and CEI on withdrawals, which the other tests check.
 

@@ -1,6 +1,6 @@
 # Dispute and signed settlement
 
-While an order is executing or in review, either party can raise a dispute. That freezes the escrow and starts a dispute window. The parties settle by both signing an EIP-712 `Settlement` that splits the escrow, and anyone can submit the two signatures. A party may be a contract wallet that signs through ERC-1271. Once the dispute window ends, signatures no longer work. The escrow can then only be forfeited to the protocol's forfeit pool, which only governance can withdraw.
+While an order is executing or in review, either party can raise a dispute. That freezes the escrow and starts a dispute window. The parties settle by both signing an EIP-712 `Settlement` that splits the escrow, and anyone can submit the two signatures. A party may be a contract wallet that signs through ERC-1271. Once the dispute window ends, signatures no longer work. The escrow can then only be forfeited, and the forfeit policy fixed at creation decides where it goes. A Donate order's escrow goes to the donation pool, which only governance can withdraw. A Lock order's escrow joins the locked total, which nothing can withdraw.
 
 ## Sub-features
 
@@ -9,7 +9,7 @@ While an order is executing or in review, either party can raise a dispute. That
 - `settle-guards` refuses a forged signature, a wrong nonce and a replay of a settled order.
 - `settle-erc1271` settles with a contract wallet as client, honors revocation, and lets the wallet withdraw through its own call.
 - `dispute-expiry` refuses signatures at and after the end of the dispute window, even with a later signature deadline.
-- `timeout-forfeit` moves the escrow to the forfeit pool after the window, callable by anyone.
+- `timeout-forfeit` moves the escrow to the donation pool (Donate) or the locked total (Lock) after the window, callable by anyone.
 
 ## How to get to it (user POV)
 
@@ -25,14 +25,17 @@ Preconditions:
 - Fresh launch. `nespv doctor` passes and `nextOrderId` is 1.
 - `CONTRACTS/mocks/MockERC1271Wallet.sol` builds. The recipe deploys it as the client's contract wallet, owned by `outsider`.
 
-- **Fund and start three orders.** The client funds orders 1 and 3. The creator funds order 2 on behalf of a contract wallet. The contractor accepts all three.
+- **Fund and start four orders.** The client funds orders 1 and 3 with the default policy and order 4 with Lock. A contract wallet owned by the outsider opens order 2 itself through `execute`, so the wallet is its client, and the outsider funds it with a deposit. The contractor accepts all four.
 
   ```bash
-  $NESPV send create-1 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited
+  $NESPV send create-1 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
   WALLET=$($NESPV deploy wallet outsider CONTRACTS/mocks/MockERC1271Wallet.sol:MockERC1271Wallet $OUTSIDER)
-  $NESPV send create-2-for-wallet creator core "$CREATE_AND_DEPOSIT_FOR" $WALLET $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,OrderCreatedFor,EscrowDeposited --expect OrderCreated.client=wallet
-  $NESPV send create-3 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited
-  for i in 1 2 3; do $NESPV send accept-$i contractor core "acceptOrder(uint256)" $i --events Accepted; done
+  $NESPV send create-2-wallet outsider wallet "execute(address,uint256,bytes)" $CORE 0 "$(cast calldata "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $ZERO 0 0)" --events OrderCreated,ForfeitPolicySet --expect OrderCreated.client=wallet
+  $NESPV send fund-2 outsider core "depositEscrow(uint256,uint256)" 2 1000000000000000000 --value 1000000000000000000 --events EscrowDeposited
+  $NESPV check-order order-2 2 client=wallet escrow=1000000000000000000
+  $NESPV send create-3 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
+  $NESPV send create-4-lock client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ZERO 0 2 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet --expect ForfeitPolicySet.policy=2
+  for i in 1 2 3 4; do $NESPV send accept-$i contractor core "acceptOrder(uint256)" $i --events Accepted; done
   ```
 
 - **Dispute and settle with EOA signatures.** An outsider cannot dispute. The client disputes order 1 and deposits are frozen. Both parties sign a 0.6 ETH split. A forged client signature and a wrong nonce are refused. The outsider submits the real pair, the contractor is credited 0.6 ETH and the client 0.4 ETH, and a replay is refused.
@@ -68,10 +71,11 @@ Preconditions:
   $NESPV balances wallet-after-withdraw $WALLET
   ```
 
-- **Dispute expiry, then forfeit.** The client disputes order 3, and both parties sign with a deadline 30 days out. Forfeit is refused while the window is open. After seven days the signatures are refused with `ErrExpired`, the outsider forfeits the order, and 1 ETH sits in the forfeit pool with nothing credited to either party.
+- **Dispute expiry, then forfeit.** The client disputes orders 3 and 4, and both parties sign order 3 with a deadline 30 days out. Forfeit is refused while the window is open. After seven days the signatures are refused with `ErrExpired` and the outsider forfeits both orders. Order 3 (Donate) puts 1 ETH in the donation pool, order 4 (Lock) puts 1 ETH in the locked total, and nothing is credited to either party.
 
   ```bash
   $NESPV send dispute-3 client core "raiseDispute(uint256)" 3 --events DisputeRaised
+  $NESPV send dispute-4 client core "raiseDispute(uint256)" 4 --events DisputeRaised
   DEADLINE=$(( $($NESPV now) + 30 * 86400 ))
   SIG_C3=$($NESPV sign sig-3-client client 3 500000000000000000 $CLIENT $CONTRACTOR 0 $DEADLINE)
   SIG_K3=$($NESPV sign sig-3-contractor contractor 3 500000000000000000 $CLIENT $CONTRACTOR 0 $DEADLINE)
@@ -80,7 +84,10 @@ Preconditions:
   $NESPV expect-revert settle-after-expiry ErrExpired contractor core "$SETTLE_WITH_SIGS" 3 500000000000000000 $CLIENT $CONTRACTOR 0 $DEADLINE $SIG_C3 $SIG_K3
   $NESPV send forfeit-3 outsider core "timeoutForfeit(uint256)" 3 --events Forfeited --expect Forfeited.amount=1000000000000000000
   $NESPV check-order order-3 3 state=Forfeited escrow=0
-  $NESPV check forfeit-pool core "forfeitBalance(address)(uint256)" $ETH --equals 1000000000000000000
+  $NESPV send forfeit-4 outsider core "timeoutForfeit(uint256)" 4 --events Forfeited --expect Forfeited.amount=1000000000000000000
+  $NESPV check-order order-4 4 state=Forfeited escrow=0 forfeitPolicy=Lock
+  $NESPV check donation-pool core "donationBalance(address)(uint256)" $ETH --equals 1000000000000000000
+  $NESPV check locked-total core "lockedForfeitBalance(address)(uint256)" $ETH --equals 1000000000000000000
   $NESPV check client-due-after-forfeit core "withdrawableOf(address,address)(uint256)" $ETH $CLIENT --equals 400000000000000000
   $NESPV balances dispute-final
   ```
@@ -93,4 +100,5 @@ Preconditions:
 - A contract wallet can only act through its owner's `execute` call. Withdraw with `cast calldata` wrapped in `execute`, or the funds stay credited in the core.
 - `MockERC1271Wallet` stands in for a real smart account. It checks a raw ECDSA signature of the digest by its owner.
 - The dispute window is checked before the signature deadline. A later deadline does not keep signatures alive past `disputeStart + disSec`.
-- After a forfeit, only governance can withdraw the pool. See `governance.md`.
+- After a forfeit, only governance can withdraw the donation pool, and nothing can withdraw the locked total. See `governance.md`.
+- A contract wallet becomes a client only by sending the creating call itself. There is no on-behalf entry (issue #9).

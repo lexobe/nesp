@@ -22,7 +22,6 @@ MODEL = SKILL / "model"
 
 MUST_GUARD = (
     "createAndDeposit",
-    "createAndDepositFor",
     "depositEscrow",
     "acceptOrder",
     "cancelOrder",
