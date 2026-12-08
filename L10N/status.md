@@ -16,3 +16,10 @@
 - 时间窗溢出修复（2026‑12‑08，同一分支）：
   - zh 已更新：白皮书 §2.6 有界性、`spec-full.md` §2.1 有界性（截止时间按精确整数和计算，不得因存储位宽溢出、回滚或截断）。
   - en 已同步白皮书 §2.6 Finiteness。`spec-full.md` 没有 en 对应文件。
+- issue #8 罚没去向选择与捐赠池（2026‑12‑08，分支 feat/donation-pool）：
+  - zh 已更新：白皮书 Step 6、§2.6（`forfeitPolicy`）、§3.3 G.E13、§3.4、§4.3 INV.8、§5.3、§6.1（建单入口参数、`withdrawDonation`、`getOrder` 按 ABI 顺序列出、余额读接口）、§6.2（`ForfeitPolicySet`、`Forfeited`、`DonationWithdrawn`）、§7.1 GOV.4 与 MET.FP1–FP4、§8.2 CHG‑2026‑12‑08、§12、§16；`spec-full.md` 对应条目。
+  - en 已同步白皮书上述条目（16ccb38）。en 原有的旧名 `withdrawForfeitPool`/`governanceProof` 设计随本项一并改为 `withdrawDonation`，上面“既有差异”中的这一条已消除。
+- issue #9 两步制、移除代下单入口（2026‑12‑08，同一分支）：
+  - zh 已更新：白皮书 §2.6 HOW 与罚没去向、§5.1、§5.3、§6.1（删除 `createOrderFor/createAndDepositFor`）、§6.2（删除 `OrderCreatedFor`）、§6.3（买方即直接调用钱包）、新增 §6.4（外部登记方只读核对）、§7.1 计数规则、§8.2 CHG‑2026‑12‑08b、§12.2、§16.2；`spec-full.md` 资产、零值约定、罚没去向与 §7 API/事件；`game-theory.md` 参考最小集与事件。
+  - en 已同步白皮书上述条目（§6.4 与 CHG‑2026‑12‑08b 为新增英文段落）。`spec-full.md`、`game-theory.md` 没有 en 对应文件。
+  - 上方 issue #4 条目记录的是已退役的代下单入口，保留为历史。

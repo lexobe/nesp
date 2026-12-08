@@ -12,7 +12,7 @@
 
 ## 方案
 ### 1) Pause Scope（暂停范围）
-- 允许暂停：`createOrder`（含 `createAndDeposit`/`createOrderFor`/`createAndDepositFor`）/ `acceptOrder` / `fundEscrow`（新增托管）
+- 允许暂停：`createOrder`（含 `createAndDeposit`）/ `acceptOrder` / `fundEscrow`（新增托管）
 - 不允许暂停：`settle` / `withdraw` / `timeout`（既有订单结算路径）
 
 ### 2) Governance
