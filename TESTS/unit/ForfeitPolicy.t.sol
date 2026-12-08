@@ -11,22 +11,17 @@ import {INESPEvents} from "../../CONTRACTS/interfaces/INESPEvents.sol";
 /// Default (input only) and Donate go to the per-token donation pool that governance can withdraw; Lock goes to a
 /// per-token locked balance that nothing withdraws. The choice is fixed at creation and readable before accept.
 contract ForfeitPolicyTest is BaseTest {
+    /// Issue #9 leaves two creation entries; the client is the calling wallet on both.
     enum Entry {
         CreateOrder,
-        CreateOrderFor,
-        CreateAndDeposit,
-        CreateAndDepositFor
+        CreateAndDeposit
     }
 
-    address internal creator;
     address internal sink;
 
     function setUp() public override {
         super.setUp();
-        creator = makeAddr("creator");
         sink = makeAddr("sink");
-        vm.deal(creator, INITIAL_BALANCE);
-        token.mint(creator, INITIAL_BALANCE);
     }
 
     // ------------------------------------------------------------------
@@ -38,29 +33,18 @@ contract ForfeitPolicyTest is BaseTest {
     }
 
     function _create(Entry e, address tokenAddr, ForfeitPolicy policy, uint256 amount) internal returns (uint256) {
-        address caller = (e == Entry.CreateOrderFor || e == Entry.CreateAndDepositFor) ? creator : client;
         if (tokenAddr != address(0) && amount > 0) {
-            vm.prank(caller);
+            vm.prank(client);
             token.approve(address(core), amount);
         }
-        vm.prank(caller);
+        vm.prank(client);
         if (e == Entry.CreateOrder) return core.createOrder(tokenAddr, contractor, 0, 0, 0, address(0), 0, policy);
-        if (e == Entry.CreateOrderFor) {
-            return core.createOrderFor(client, tokenAddr, contractor, 0, 0, 0, address(0), 0, policy);
-        }
-        if (e == Entry.CreateAndDeposit) return _createAndDeposit(tokenAddr, policy, amount);
-        return _createAndDepositFor(tokenAddr, policy, amount);
+        return _createAndDeposit(tokenAddr, policy, amount);
     }
 
     function _createAndDeposit(address tokenAddr, ForfeitPolicy policy, uint256 amount) internal returns (uint256) {
         return core.createAndDeposit{value: tokenAddr == address(0) ? amount : 0}(
             tokenAddr, contractor, 0, 0, 0, address(0), 0, policy, amount
-        );
-    }
-
-    function _createAndDepositFor(address tokenAddr, ForfeitPolicy policy, uint256 amount) internal returns (uint256) {
-        return core.createAndDepositFor{value: tokenAddr == address(0) ? amount : 0}(
-            client, tokenAddr, contractor, 0, 0, 0, address(0), 0, policy, amount
         );
     }
 
@@ -104,12 +88,12 @@ contract ForfeitPolicyTest is BaseTest {
     /// Every create entry stores the resolved choice, emits ForfeitPolicySet(orderId, stored) as its last core event,
     /// and getOrder returns it before accept.
     function test_AllEntries_StoreAndEmitResolvedPolicy() public {
-        for (uint256 e = 0; e < 4; e++) {
+        for (uint256 e = 0; e < 2; e++) {
             for (uint256 a = 0; a < 2; a++) {
                 for (uint8 p = 0; p < 3; p++) {
                     address tokenAddr = a == 0 ? address(0) : address(token);
                     Entry entry = Entry(e);
-                    uint256 amount = (entry == Entry.CreateAndDeposit || entry == Entry.CreateAndDepositFor) ? 1 ether : 0;
+                    uint256 amount = entry == Entry.CreateAndDeposit ? 1 ether : 0;
                     vm.recordLogs();
                     uint256 id = _create(entry, tokenAddr, ForfeitPolicy(p), amount);
                     Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -132,11 +116,9 @@ contract ForfeitPolicyTest is BaseTest {
         }
     }
 
-    /// The direct entries keep OrderCreated (then EscrowDeposited) in front; the For entries keep #4's
-    /// OrderCreated -> OrderCreatedFor adjacency. ForfeitPolicySet never sits between them.
+    /// Both entries keep OrderCreated (then EscrowDeposited) in front; ForfeitPolicySet comes last.
     function test_EventOrder_PerEntry() public {
         bytes32 C = INESPEvents.OrderCreated.selector;
-        bytes32 F = INESPEvents.OrderCreatedFor.selector;
         bytes32 D = INESPEvents.EscrowDeposited.selector;
         bytes32 P = INESPEvents.ForfeitPolicySet.selector;
 
@@ -148,41 +130,12 @@ contract ForfeitPolicyTest is BaseTest {
         assertEq(t[1], P);
 
         vm.recordLogs();
-        _create(Entry.CreateOrderFor, address(0), ForfeitPolicy.Lock, 0);
-        t = _coreTopics(vm.getRecordedLogs());
-        assertEq(t.length, 3);
-        assertEq(t[0], C);
-        assertEq(t[1], F);
-        assertEq(t[2], P);
-
-        vm.recordLogs();
         _create(Entry.CreateAndDeposit, address(0), ForfeitPolicy.Lock, 1 ether);
         t = _coreTopics(vm.getRecordedLogs());
         assertEq(t.length, 3);
         assertEq(t[0], C);
         assertEq(t[1], D);
         assertEq(t[2], P);
-
-        vm.recordLogs();
-        _create(Entry.CreateAndDepositFor, address(0), ForfeitPolicy.Lock, 1 ether);
-        t = _coreTopics(vm.getRecordedLogs());
-        assertEq(t.length, 4);
-        assertEq(t[0], C);
-        assertEq(t[1], F);
-        assertEq(t[2], D);
-        assertEq(t[3], P);
-    }
-
-    /// An on-behalf creator's input reaches the order unchanged: the client is the order's buyer, the policy is the input.
-    function test_ForEntries_PassThroughChoice() public {
-        uint256 a = _create(Entry.CreateOrderFor, address(token), ForfeitPolicy.Lock, 0);
-        uint256 b = _create(Entry.CreateAndDepositFor, address(token), ForfeitPolicy.Donate, 1 ether);
-        uint256 c = _create(Entry.CreateAndDepositFor, address(0), ForfeitPolicy.Default, 1 ether);
-        assertEq(uint8(core.getOrder(a).forfeitPolicy), uint8(ForfeitPolicy.Lock));
-        assertEq(uint8(core.getOrder(b).forfeitPolicy), uint8(ForfeitPolicy.Donate));
-        assertEq(uint8(core.getOrder(c).forfeitPolicy), uint8(ForfeitPolicy.Donate));
-        assertEq(core.getOrder(a).client, client);
-        assertEq(core.getOrder(b).client, client);
     }
 
     /// The ABI decoder rejects a policy outside the enum on every entry; no order is created.
@@ -190,9 +143,9 @@ contract ForfeitPolicyTest is BaseTest {
         uint256 before = core.nextOrderId();
         bytes[4] memory calls = [
             abi.encodeWithSelector(core.createOrder.selector, address(0), contractor, 0, 0, 0, address(0), 0, uint8(3)),
-            abi.encodeWithSelector(core.createOrderFor.selector, client, address(0), contractor, 0, 0, 0, address(0), 0, uint8(3)),
+            abi.encodeWithSelector(core.createOrder.selector, address(0), contractor, 0, 0, 0, address(0), 0, uint8(255)),
             abi.encodeWithSelector(core.createAndDeposit.selector, address(0), contractor, 0, 0, 0, address(0), 0, uint8(3), 1 ether),
-            abi.encodeWithSelector(core.createAndDepositFor.selector, client, address(0), contractor, 0, 0, 0, address(0), 0, uint8(255), 1 ether)
+            abi.encodeWithSelector(core.createAndDeposit.selector, address(0), contractor, 0, 0, 0, address(0), 0, uint8(255), 1 ether)
         ];
         for (uint256 i = 0; i < 4; i++) {
             vm.prank(client);
@@ -357,8 +310,8 @@ contract ForfeitPolicyTest is BaseTest {
     function test_WithdrawDonation_OnlyGovernance() public {
         uint256 id = _funded(address(0), ForfeitPolicy.Donate, 1 ether);
         _forfeit(id);
-        address[4] memory others = [client, contractor, thirdParty, creator];
-        for (uint256 i = 0; i < 4; i++) {
+        address[3] memory others = [client, contractor, thirdParty];
+        for (uint256 i = 0; i < 3; i++) {
             vm.prank(others[i]);
             vm.expectRevert(NESPCore.ErrUnauthorized.selector);
             core.withdrawDonation(address(0), others[i], 1 ether);
@@ -374,10 +327,10 @@ contract ForfeitPolicyTest is BaseTest {
         _forfeit(l);
         _forfeit(lt);
 
-        vm.prank(creator);
+        vm.prank(thirdParty);
         (bool ok,) = address(core).call{value: 3 ether}("");
         assertTrue(ok, "receive() accepts ETH");
-        vm.prank(creator);
+        vm.prank(thirdParty);
         token.transfer(address(core), 3 ether);
 
         assertEq(core.donationBalance(address(0)), 0);

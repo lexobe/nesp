@@ -155,32 +155,6 @@ contract SpecLedgerCreateOrder is EscrowLedgerHarness {
     }
 }
 
-contract SpecLedgerCreateOrderFor is EscrowLedgerHarness {
-    function proveCreateOrderFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        address fr,
-        uint16 fb,
-        ForfeitPolicy policy,
-        address probe
-    ) external {
-        require(nextOrderId == ID);
-        (uint256 escrowBefore,) = _begin();
-        uint256 donBefore = donationBalance[probe];
-        uint256 lockBefore = lockedForfeitBalance[probe];
-        createOrderFor(client, tokenAddr, contractor, 0, 0, 0, fr, fb, policy);
-        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
-        assert(!_closed() || _order.escrow == 0);
-        assert(_unissuedIsEmpty());
-        assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
-        assert(donationBalance[probe] == donBefore);
-        assert(lockedForfeitBalance[probe] == lockBefore);
-        assert(_order.forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
-        assert(_issuedHasPolicy());
-    }
-}
-
 contract SpecLedgerCreateAndDeposit is EscrowLedgerHarness {
     function proveCreateAndDeposit(address tokenAddr, address contractor, uint256 amount, ForfeitPolicy policy, address probe)
         external
@@ -191,27 +165,6 @@ contract SpecLedgerCreateAndDeposit is EscrowLedgerHarness {
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
         createAndDeposit(tokenAddr, contractor, 0, 0, 0, address(0), 0, policy, amount);
-        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
-        assert(!_closed() || _order.escrow == 0);
-        assert(_unissuedIsEmpty());
-        assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
-        assert(donationBalance[probe] == donBefore);
-        assert(lockedForfeitBalance[probe] == lockBefore);
-        assert(_order.forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
-        assert(_issuedHasPolicy());
-    }
-}
-
-contract SpecLedgerCreateAndDepositFor is EscrowLedgerHarness {
-    function proveCreateAndDepositFor(address client, address tokenAddr, address contractor, uint256 amount, ForfeitPolicy policy, address probe)
-        external
-        payable
-    {
-        require(nextOrderId == ID);
-        (uint256 escrowBefore,) = _begin();
-        uint256 donBefore = donationBalance[probe];
-        uint256 lockBefore = lockedForfeitBalance[probe];
-        createAndDepositFor(client, tokenAddr, contractor, 0, 0, 0, address(0), 0, policy, amount);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());

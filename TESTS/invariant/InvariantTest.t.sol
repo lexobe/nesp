@@ -230,17 +230,19 @@ contract InvariantTest is StdInvariant, Test {
         }
     }
 
-    function invariant_CreatorHasNoClaims() public view {
-        address creator = handler.creator();
+    /// Issue #9 maps #4's invariant_CreatorHasNoClaims onto the direct entries: a wallet that funds orders it is not a
+    /// party to (depositEscrow gifts, extra assets, timeouts, governance attempts) gains no claim and no party role.
+    function invariant_OutsiderHasNoClaims() public view {
+        address outsider = handler.outsider();
 
-        assertEq(core.withdrawableOf(address(0), creator), 0, "creator credited ETH");
-        assertEq(core.withdrawableOf(address(token), creator), 0, "creator credited ERC-20");
+        assertEq(core.withdrawableOf(address(0), outsider), 0, "outsider credited ETH");
+        assertEq(core.withdrawableOf(address(token), outsider), 0, "outsider credited ERC-20");
 
         uint256 nextId = core.nextOrderId();
         for (uint256 i = 1; i < nextId; i++) {
             Order memory order = core.getOrder(i);
-            assertTrue(order.client != creator, "creator became client");
-            assertTrue(order.contractor != creator, "creator became contractor");
+            assertTrue(order.client != outsider, "outsider became client");
+            assertTrue(order.contractor != outsider, "outsider became contractor");
         }
     }
 
@@ -307,7 +309,7 @@ contract InvariantTest is StdInvariant, Test {
             total += core.withdrawableOf(tokenAddr, actor);
         }
         total += core.withdrawableOf(tokenAddr, governance);
-        total += core.withdrawableOf(tokenAddr, handler.creator());
+        total += core.withdrawableOf(tokenAddr, handler.outsider());
     }
 
     /**
@@ -343,8 +345,8 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("\n=== Invariant Test Statistics ===");
         console2.log("Orders created (ETH):", handler.callCount_createAndDepositETH());
         console2.log("Orders created (ERC20):", handler.callCount_createAndDepositERC20());
-        console2.log("Orders created for (ETH):", handler.callCount_createAndDepositForETH());
-        console2.log("Orders created for (ERC20):", handler.callCount_createAndDepositForERC20());
+        console2.log("Outsider top-ups (ETH):", handler.callCount_outsiderTopUpETH());
+        console2.log("Outsider top-ups (ERC20):", handler.callCount_outsiderTopUpERC20());
         console2.log("acceptOrder calls:", handler.callCount_acceptOrder());
         console2.log("markReady calls:", handler.callCount_markReady());
         console2.log("approveReceipt calls:", handler.callCount_approveReceipt());

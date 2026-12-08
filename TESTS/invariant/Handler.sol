@@ -45,7 +45,9 @@ contract Handler is Test {
 
     address public donationSink;
 
-    address public creator;
+    /// A wallet that never becomes client or contractor: it only tops up escrow, sends extra assets, triggers
+    /// timeouts and tries the governance withdrawal (issue #9 maps the old on-behalf creator onto it).
+    address public outsider;
 
     /*//////////////////////////////////////////////////////////////
                             GHOST VARIABLES
@@ -80,8 +82,8 @@ contract Handler is Test {
     // Track action counts for statistics
     uint256 public callCount_createAndDepositETH;
     uint256 public callCount_createAndDepositERC20;
-    uint256 public callCount_createAndDepositForETH;
-    uint256 public callCount_createAndDepositForERC20;
+    uint256 public callCount_outsiderTopUpETH;
+    uint256 public callCount_outsiderTopUpERC20;
     uint256 public callCount_acceptOrder;
     uint256 public callCount_markReady;
     uint256 public callCount_approveReceipt;
@@ -116,9 +118,9 @@ contract Handler is Test {
 
         donationSink = makeAddr("donationSink");
 
-        creator = makeAddr("creator");
-        vm.deal(creator, 1_000_000 ether);
-        token.mint(creator, 1_000_000_000e18);
+        outsider = makeAddr("outsider");
+        vm.deal(outsider, 1_000_000 ether);
+        token.mint(outsider, 1_000_000_000e18);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -196,7 +198,7 @@ contract Handler is Test {
         if (client == contractor) return;
 
         amount = _boundAmount(amount);
-        (bool ok,) = _create(client, client, contractor, address(0), amount, packedWindows);
+        (bool ok,) = _create(client, contractor, address(0), amount, packedWindows);
         if (ok) {
             ghost_ethDeposited += amount;
             callCount_createAndDepositETH++;
@@ -220,49 +222,40 @@ contract Handler is Test {
         vm.prank(client);
         token.approve(address(core), amount);
 
-        (bool ok,) = _create(client, client, contractor, address(token), amount, packedWindows);
+        (bool ok,) = _create(client, contractor, address(token), amount, packedWindows);
         if (ok) {
             ghost_tokenDeposited += amount;
             callCount_createAndDepositERC20++;
         }
     }
 
-    function createAndDepositForETH(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
-        external
-    {
-        address client = _randomActor(clientSeed);
-        address contractor = _randomActor(contractorSeed);
-        if (client == contractor) return;
-
-        amount = _boundAmount(amount);
-        (bool ok,) = _create(creator, client, contractor, address(0), amount, packedWindows);
-        if (ok) {
-            ghost_ethDeposited += amount;
-            callCount_createAndDepositForETH++;
+    /// @notice The outsider gifts escrow to a random order (depositEscrow is permissionless, WP §6.3).
+    function outsiderTopUp(uint256 orderSeed, uint256 amount) external {
+        uint256 orderId = _randomOrder(orderSeed);
+        if (orderId == 0) return;
+        address tokenAddr = core.getOrder(orderId).tokenAddr;
+        bool eth = tokenAddr == address(0);
+        amount = eth ? _boundAmount(amount) : bound(amount, 1e18, 1000e18);
+        if (!eth) {
+            vm.prank(outsider);
+            token.approve(address(core), amount);
+        }
+        vm.prank(outsider);
+        try core.depositEscrow{value: eth ? amount : 0}(orderId, amount) {
+            if (eth) {
+                ghost_ethDeposited += amount;
+                callCount_outsiderTopUpETH++;
+            } else {
+                ghost_tokenDeposited += amount;
+                callCount_outsiderTopUpERC20++;
+            }
+        } catch {
+            // Expected: ErrFrozen in Disputing or a terminal state
         }
     }
 
-    function createAndDepositForERC20(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
-        external
-    {
-        address client = _randomActor(clientSeed);
-        address contractor = _randomActor(contractorSeed);
-        if (client == contractor) return;
-
-        amount = bound(amount, 1e18, 1000e18);
-        vm.prank(creator);
-        token.approve(address(core), amount);
-
-        (bool ok,) = _create(creator, client, contractor, address(token), amount, packedWindows);
-        if (ok) {
-            ghost_tokenDeposited += amount;
-            callCount_createAndDepositForERC20++;
-        }
-    }
-
-    /// @dev caller == client uses createAndDeposit; any other caller uses createAndDepositFor on behalf of client.
+    /// @dev The client is the calling wallet (issue #9: createAndDeposit is the only funded creation entry).
     function _create(
-        address caller,
         address client,
         address contractor,
         address tokenAddr,
@@ -270,10 +263,8 @@ contract Handler is Test {
         uint256 packedWindows
     ) internal returns (bool ok, uint256 orderId) {
         ForfeitPolicy policy = ForfeitPolicy(uint8((packedWindows >> 144) % 3));
-        bytes memory callData = caller == client
-            ? _directCalldata(contractor, tokenAddr, amount, packedWindows, policy)
-            : _forCalldata(client, contractor, tokenAddr, amount, packedWindows, policy);
-        vm.prank(caller);
+        bytes memory callData = _directCalldata(contractor, tokenAddr, amount, packedWindows, policy);
+        vm.prank(client);
         bytes memory ret;
         (ok, ret) = address(core).call{value: tokenAddr == address(0) ? amount : 0}(callData);
         if (!ok) return (false, 0);
@@ -295,31 +286,6 @@ contract Handler is Test {
         return abi.encodeCall(
             core.createAndDeposit,
             (
-                tokenAddr,
-                contractor,
-                _boundTime(uint48(w)),
-                _boundTime(uint48(w >> 48)),
-                _boundTime(uint48(w >> 96)),
-                address(0),
-                0,
-                policy,
-                amount
-            )
-        );
-    }
-
-    function _forCalldata(
-        address client,
-        address contractor,
-        address tokenAddr,
-        uint256 amount,
-        uint256 w,
-        ForfeitPolicy policy
-    ) internal view returns (bytes memory) {
-        return abi.encodeCall(
-            core.createAndDepositFor,
-            (
-                client,
                 tokenAddr,
                 contractor,
                 _boundTime(uint48(w)),
@@ -357,13 +323,13 @@ contract Handler is Test {
     function sendExtra(uint256 amountSeed, uint256 tokenChoice) external {
         if (tokenChoice % 2 == 0) {
             uint256 amount = bound(amountSeed, 1, 1 ether);
-            vm.prank(creator);
+            vm.prank(outsider);
             (bool ok,) = address(core).call{value: amount}("");
             require(ok, "receive() rejected ETH");
             ghost_extra[address(0)] += amount;
         } else {
             uint256 amount = bound(amountSeed, 1, 100e18);
-            vm.prank(creator);
+            vm.prank(outsider);
             token.transfer(address(core), amount);
             ghost_extra[address(token)] += amount;
         }
@@ -615,7 +581,7 @@ contract Handler is Test {
 
     function withdrawDonationAsNonGovernance(uint256 actorSeed, uint256 amountSeed, uint256 tokenChoice) external {
         address tokenAddr = (tokenChoice % 2 == 0) ? address(0) : address(token);
-        address caller = (actorSeed % (NUM_ACTORS + 1) == NUM_ACTORS) ? creator : _randomActor(actorSeed);
+        address caller = (actorSeed % (NUM_ACTORS + 1) == NUM_ACTORS) ? outsider : _randomActor(actorSeed);
         uint256 available = core.donationBalance(tokenAddr);
         uint256 amount = available == 0 ? 1 : bound(amountSeed, 1, available);
 

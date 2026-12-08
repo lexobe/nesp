@@ -118,28 +118,11 @@ contract NESPCoreEscrowModel is INESPEvents {
         uint16 feeBps,
         ForfeitPolicy forfeitPolicy
     ) internal returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit ForfeitPolicySet(orderId, _order.forfeitPolicy);
-    }
-
-    function createOrderFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec,
-        address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy
-    ) internal returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit OrderCreatedFor(orderId, msg.sender);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         emit ForfeitPolicySet(orderId, _order.forfeitPolicy);
     }
 
     function _createOrder(
-        address client,
         address tokenAddr,
         address contractor,
         uint48 dueSec,
@@ -150,9 +133,8 @@ contract NESPCoreEscrowModel is INESPEvents {
         ForfeitPolicy forfeitPolicy
     ) internal returns (uint256 orderId) {
         if (paused) revert("ErrPaused");
-        if (client == address(0)) revert("ErrZeroAddress");
         if (contractor == address(0)) revert("ErrZeroAddress");
-        if (contractor == client) revert("ErrSelfDealing");
+        if (contractor == msg.sender) revert("ErrSelfDealing");
 
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
@@ -168,7 +150,7 @@ contract NESPCoreEscrowModel is INESPEvents {
         }
 
         orderId = nextOrderId++;
-        _order.client = client;
+        _order.client = msg.sender;
         _order.contractor = contractor;
         _order.tokenAddr = tokenAddr;
         _order.state = OrderState.Initialized;
@@ -180,7 +162,7 @@ contract NESPCoreEscrowModel is INESPEvents {
         _order.feeRecipient = feeRecipient;
         _order.feeBps = feeBps;
 
-        emit OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit OrderCreated(orderId, msg.sender, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
     }
 
     function createAndDeposit(
@@ -194,25 +176,7 @@ contract NESPCoreEscrowModel is INESPEvents {
         ForfeitPolicy forfeitPolicy,
         uint256 amount
     ) internal nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        _depositEscrow(orderId, amount, msg.sender, address(0));
-        emit ForfeitPolicySet(orderId, _order.forfeitPolicy);
-    }
-
-    function createAndDepositFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec,
-        address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy,
-        uint256 amount
-    ) internal nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit OrderCreatedFor(orderId, msg.sender);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         _depositEscrow(orderId, amount, msg.sender, address(0));
         emit ForfeitPolicySet(orderId, _order.forfeitPolicy);
     }

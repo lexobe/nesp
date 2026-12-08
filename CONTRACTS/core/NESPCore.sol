@@ -100,29 +100,11 @@ contract NESPCore is INESPEvents {
         uint16 feeBps,
         ForfeitPolicy forfeitPolicy
     ) external returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
-    }
-
-    /// @notice 代下单（WP §6.1/§6.3）：订单买方为参数 `client`，调用方不获得任何订单权限。
-    function createOrderFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec,
-        address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy
-    ) external returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit OrderCreatedFor(orderId, msg.sender);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
     }
 
     function _createOrder(
-        address client,
         address tokenAddr,
         address contractor,
         uint48 dueSec,
@@ -133,9 +115,8 @@ contract NESPCore is INESPEvents {
         ForfeitPolicy forfeitPolicy
     ) internal returns (uint256 orderId) {
         if (paused) revert ErrPaused();
-        if (client == address(0)) revert ErrZeroAddress();
         if (contractor == address(0)) revert ErrZeroAddress();
-        if (contractor == client) revert ErrSelfDealing();
+        if (contractor == msg.sender) revert ErrSelfDealing();
 
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
@@ -152,7 +133,7 @@ contract NESPCore is INESPEvents {
 
         orderId = nextOrderId++;
         Order storage order = _orders[orderId];
-        order.client = client;
+        order.client = msg.sender;
         order.contractor = contractor;
         order.tokenAddr = tokenAddr;
         order.state = OrderState.Initialized;
@@ -164,7 +145,7 @@ contract NESPCore is INESPEvents {
         order.feeRecipient = feeRecipient;
         order.feeBps = feeBps;
 
-        emit OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit OrderCreated(orderId, msg.sender, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
     }
 
     function createAndDeposit(
@@ -178,26 +159,7 @@ contract NESPCore is INESPEvents {
         ForfeitPolicy forfeitPolicy,
         uint256 amount
     ) external payable nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        _depositEscrow(orderId, amount, msg.sender, address(0));
-        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
-    }
-
-    /// @notice 代下单并充值（WP §6.1/§6.3）：托管款由调用方支付，不从 `client` 扣款。
-    function createAndDepositFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec,
-        address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy,
-        uint256 amount
-    ) external payable nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit OrderCreatedFor(orderId, msg.sender);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         _depositEscrow(orderId, amount, msg.sender, address(0));
         emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
     }

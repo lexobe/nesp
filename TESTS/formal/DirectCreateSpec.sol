@@ -73,9 +73,13 @@ abstract contract AnyStateHarness is NESPCoreModel {
     }
 }
 
-contract SpecForCreate is AnyStateHarness {
-    function proveForStoresDesignatedClient(
-        address client,
+// Issue #9 retired createOrderFor/createAndDepositFor. This file was CreateOrderForSpec.sol (last at 9a77b32);
+// its proofs that only concern the on-behalf entries (proveForStoresDesignatedClient, the zero-client half of
+// proveForRejectsInvalidParties, proveForETHFundedByCaller and proveForERC20FundedByCaller with a designated client)
+// are retired with them. The properties that still apply are proved below on the two direct entries: the client
+// is msg.sender, the payer is msg.sender, invalid parties revert, and the stored policy is the resolved input.
+contract SpecDirectCreate is AnyStateHarness {
+    function proveCreateStoresCallerAsClient(
         address tokenAddr,
         address contractor,
         uint48 dueSec,
@@ -84,10 +88,10 @@ contract SpecForCreate is AnyStateHarness {
         ForfeitPolicy policy
     ) external {
         uint256 expectedId = nextOrderId;
-        uint256 orderId = createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, address(0), 0, policy);
+        uint256 orderId = createOrder(tokenAddr, contractor, dueSec, revSec, disSec, address(0), 0, policy);
         assert(orderId == expectedId);
         assert(nextOrderId == expectedId + 1);
-        assert(_orders[orderId].client == client);
+        assert(_orders[orderId].client == msg.sender);
         assert(_orders[orderId].contractor == contractor);
         assert(_orders[orderId].tokenAddr == tokenAddr);
         assert(_orders[orderId].state == OrderState.Initialized);
@@ -95,53 +99,43 @@ contract SpecForCreate is AnyStateHarness {
         assert(_orders[orderId].forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
     }
 
-    function proveForRejectsInvalidParties(address client, address contractor, ForfeitPolicy policy) external {
-        createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0, policy);
-        assert(client != address(0));
+    function proveCreateRejectsInvalidParties(address contractor, ForfeitPolicy policy) external {
+        createOrder(address(0), contractor, 0, 0, 0, address(0), 0, policy);
         assert(contractor != address(0));
-        assert(contractor != client);
-    }
-
-    function proveDirectEntryClientIsCaller(address tokenAddr, address contractor, ForfeitPolicy policy) external {
-        uint256 orderId = createOrder(tokenAddr, contractor, 0, 0, 0, address(0), 0, policy);
-        assert(_orders[orderId].client == msg.sender);
+        assert(contractor != msg.sender);
     }
 }
 
-contract SpecForFunding is AnyStateHarness {
-    function proveForETHFundedByCaller(address client, address contractor, uint256 amount, ForfeitPolicy policy)
+contract SpecDirectFunding is AnyStateHarness {
+    function proveCreateAndDepositETHFundedByCaller(address contractor, uint256 amount, ForfeitPolicy policy)
         external
         payable
     {
-        uint256 orderId = createAndDepositFor(client, address(0), contractor, 0, 0, 0, address(0), 0, policy, amount);
+        uint256 orderId = createAndDeposit(address(0), contractor, 0, 0, 0, address(0), 0, policy, amount);
         assert(amount > 0);
         assert(msg.value == amount);
         assert(_orders[orderId].escrow == amount);
-        assert(_orders[orderId].client == client);
+        assert(_orders[orderId].client == msg.sender);
         assert(_orders[orderId].state == OrderState.Initialized);
         assert(_orders[orderId].forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
     }
 
-    function proveForERC20FundedByCaller(
-        address client,
-        address token,
-        address contractor,
-        uint256 amount,
-        ForfeitPolicy policy
-    ) external {
+    function proveCreateAndDepositERC20FundedByCaller(address token, address contractor, uint256 amount, ForfeitPolicy policy)
+        external
+    {
         require(token != address(0));
         _resetGhosts();
-        uint256 orderId = createAndDepositFor(client, token, contractor, 0, 0, 0, address(0), 0, policy, amount);
+        uint256 orderId = createAndDeposit(token, contractor, 0, 0, 0, address(0), 0, policy, amount);
         assert(modelDebitCount == 1);
         assert(modelLastDebitFrom == msg.sender);
         assert(modelLastDebitAmount == amount);
         assert(_orders[orderId].escrow == amount);
-        assert(_orders[orderId].client == client);
+        assert(_orders[orderId].client == msg.sender);
         assert(_orders[orderId].forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
     }
 }
 
-contract SpecForPermissions is AnyStateHarness {
+contract SpecPartyPermissions is AnyStateHarness {
     function proveAcceptOnlyContractor(uint256 orderId) external {
         address contractor = _orders[orderId].contractor;
         acceptOrder(orderId);
@@ -187,14 +181,15 @@ contract SpecForPermissions is AnyStateHarness {
     }
 }
 
-// The payout proofs, one entry point per contract. Before issue #8 they were one contract, SpecForPayouts, whose
+// The payout proofs, one entry point per contract. They hold for any order, however it was created. Before issue
+// #8 they were one contract, SpecForPayouts, whose
 // proveSettleCreditsOnlyParties(orderId, viaTimeout) ran timeoutSettle when viaTimeout and approveReceipt
 // otherwise. Each function below keeps that function's reset, call and assertions verbatim and adds no
 // precondition; the two settle functions take viaTimeout == false and viaTimeout == true, so together they cover
 // exactly the original inputs. TESTS/formal/check_payouts_split.py checks this mapping against the pre-split
 // text. Splitting changes no reachable start state: every storage field these functions read can be set by the
 // AnyStateHarness env* setters, which every Spec contract here inherits.
-contract SpecForCancelPayouts is AnyStateHarness {
+contract SpecCancelPayouts is AnyStateHarness {
     function proveCancelRefundsClient(uint256 orderId) external {
         address client = _orders[orderId].client;
         uint256 escrow = _orders[orderId].escrow;
@@ -212,7 +207,7 @@ contract SpecForCancelPayouts is AnyStateHarness {
     }
 }
 
-contract SpecForApprovePayouts is AnyStateHarness {
+contract SpecApprovePayouts is AnyStateHarness {
     // proveSettleCreditsOnlyParties(orderId, viaTimeout = false)
     function proveSettleCreditsOnlyPartiesViaApprove(uint256 orderId) external {
         _resetGhosts();
@@ -222,7 +217,7 @@ contract SpecForApprovePayouts is AnyStateHarness {
     }
 }
 
-contract SpecForTimeoutPayouts is AnyStateHarness {
+contract SpecTimeoutPayouts is AnyStateHarness {
     // proveSettleCreditsOnlyParties(orderId, viaTimeout = true)
     function proveSettleCreditsOnlyPartiesViaTimeout(uint256 orderId) external {
         _resetGhosts();

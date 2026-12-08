@@ -299,27 +299,26 @@ contract GuardCoverageTest is BaseTest {
     // 重入
     // ============================================
 
-    /// @notice 充值进行中，代币回调重入 13 个带 nonReentrant 的入口，全部被 ErrReentrant 拒绝；外层充值照常完成
+    /// @notice 充值进行中，代币回调重入 12 个带 nonReentrant 的入口，全部被 ErrReentrant 拒绝；外层充值照常完成
     function test_Reentry_EveryGuardedEntryRejected() public {
         ReentryProbeToken probe = new ReentryProbeToken();
         probe.mint(client, ESCROW_AMOUNT);
         vm.prank(client);
         uint256 orderId = core.createOrder(address(probe), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
 
-        bytes[] memory calls = new bytes[](13);
+        bytes[] memory calls = new bytes[](12);
         calls[0] = abi.encodeCall(NESPCore.createAndDeposit, (address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 1));
-        calls[1] = abi.encodeCall(NESPCore.createAndDepositFor, (client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 1));
-        calls[2] = abi.encodeCall(NESPCore.depositEscrow, (orderId, 1));
-        calls[3] = abi.encodeCall(NESPCore.acceptOrder, (orderId));
-        calls[4] = abi.encodeCall(NESPCore.cancelOrder, (orderId));
-        calls[5] = abi.encodeCall(NESPCore.markReady, (orderId));
-        calls[6] = abi.encodeCall(NESPCore.approveReceipt, (orderId));
-        calls[7] = abi.encodeCall(NESPCore.raiseDispute, (orderId));
-        calls[8] = abi.encodeCall(NESPCore.timeoutSettle, (orderId));
-        calls[9] = abi.encodeCall(NESPCore.settleWithSigs, (orderId, 0, client, contractor, 0, 0, "", ""));
-        calls[10] = abi.encodeCall(NESPCore.timeoutForfeit, (orderId));
-        calls[11] = abi.encodeCall(NESPCore.withdraw, (address(0)));
-        calls[12] = abi.encodeCall(NESPCore.withdrawDonation, (address(0), governance, 1));
+        calls[1] = abi.encodeCall(NESPCore.depositEscrow, (orderId, 1));
+        calls[2] = abi.encodeCall(NESPCore.acceptOrder, (orderId));
+        calls[3] = abi.encodeCall(NESPCore.cancelOrder, (orderId));
+        calls[4] = abi.encodeCall(NESPCore.markReady, (orderId));
+        calls[5] = abi.encodeCall(NESPCore.approveReceipt, (orderId));
+        calls[6] = abi.encodeCall(NESPCore.raiseDispute, (orderId));
+        calls[7] = abi.encodeCall(NESPCore.timeoutSettle, (orderId));
+        calls[8] = abi.encodeCall(NESPCore.settleWithSigs, (orderId, 0, client, contractor, 0, 0, "", ""));
+        calls[9] = abi.encodeCall(NESPCore.timeoutForfeit, (orderId));
+        calls[10] = abi.encodeCall(NESPCore.withdraw, (address(0)));
+        calls[11] = abi.encodeCall(NESPCore.withdrawDonation, (address(0), governance, 1));
         probe.arm(address(core), calls);
 
         vm.startPrank(client);
@@ -328,8 +327,8 @@ contract GuardCoverageTest is BaseTest {
         vm.stopPrank();
 
         assertEq(probe.succeeded(), 0);
-        assertEq(probe.errorCount(), 13);
-        for (uint256 i = 0; i < 13; i++) {
+        assertEq(probe.errorCount(), 12);
+        for (uint256 i = 0; i < 12; i++) {
             assertEq(probe.errors(i), abi.encodeWithSelector(NESPCore.ErrReentrant.selector));
         }
         _assertEscrow(orderId, ESCROW_AMOUNT);

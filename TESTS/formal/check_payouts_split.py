@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Check that the payout proofs in TESTS/formal/CreateOrderForSpec.sol are an exact split of the pre-#8
-SpecForPayouts contract.
+"""Check that the payout proofs in TESTS/formal/DirectCreateSpec.sol are an exact split of the pre-#8
+SpecForPayouts contract (TESTS/formal/CreateOrderForSpec.sol at BASE; issue #9 renamed the file and the contracts).
 
 Before issue #8, SpecForPayouts held two proofs:
   proveCancelRefundsClient(uint256 orderId)
   proveSettleCreditsOnlyParties(uint256 orderId, bool viaTimeout)
       _resetGhosts(); if (viaTimeout) timeoutSettle(orderId); else approveReceipt(orderId); assert...; assert...;
 The CHC engine left two of their assertions unknown. Issue #8 runs each entry point from its own contract:
-  SpecForCancelPayouts.proveCancelRefundsClient(orderId)                    == the original, verbatim
-  SpecForApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove(orderId)    == the original with viaTimeout = false
-  SpecForTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout(orderId)    == the original with viaTimeout = true
+  SpecCancelPayouts.proveCancelRefundsClient(orderId)                    == the original, verbatim
+  SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove(orderId)    == the original with viaTimeout = false
+  SpecTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout(orderId)    == the original with viaTimeout = true
 This script derives the two settle bodies from the original text by evaluating the if statement for each value
 of viaTimeout, and requires the new bodies to equal them token for token. It also requires that each new
 contract inherits AnyStateHarness, that its function has the original parameters minus viaTimeout, the same
@@ -26,7 +26,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SPEC = "TESTS/formal/CreateOrderForSpec.sol"
+OLD_SPEC = "TESTS/formal/CreateOrderForSpec.sol"
+SPEC = "TESTS/formal/DirectCreateSpec.sol"
 
 
 def block(text, start):
@@ -82,7 +83,7 @@ def setters(harness):
 
 def main(argv):
     base = argv[0] if argv else "307292f"
-    old = subprocess.run(["git", "show", "%s:%s" % (base, SPEC)], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    old = subprocess.run(["git", "show", "%s:%s" % (base, OLD_SPEC)], cwd=ROOT, check=True, capture_output=True, text=True).stdout
     new = (ROOT / SPEC).read_text()
     old_payouts = contract(old, "SpecForPayouts")
     ok = True
@@ -101,9 +102,9 @@ def main(argv):
         check("AnyStateHarness.%s unchanged" % name, tokens(function(old_h, name)[1]) == tokens(function(new_h, name)[1]))
 
     cases = [
-        ("SpecForCancelPayouts", "proveCancelRefundsClient", "proveCancelRefundsClient", None),
-        ("SpecForApprovePayouts", "proveSettleCreditsOnlyPartiesViaApprove", "proveSettleCreditsOnlyParties", False),
-        ("SpecForTimeoutPayouts", "proveSettleCreditsOnlyPartiesViaTimeout", "proveSettleCreditsOnlyParties", True),
+        ("SpecCancelPayouts", "proveCancelRefundsClient", "proveCancelRefundsClient", None),
+        ("SpecApprovePayouts", "proveSettleCreditsOnlyPartiesViaApprove", "proveSettleCreditsOnlyParties", False),
+        ("SpecTimeoutPayouts", "proveSettleCreditsOnlyPartiesViaTimeout", "proveSettleCreditsOnlyParties", True),
     ]
     for cname, fname, oname, via in cases:
         c = contract(new, cname)

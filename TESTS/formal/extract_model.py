@@ -50,10 +50,8 @@ OUT = ROOT / "TESTS" / "formal" / "generated" / "NESPCoreModel.sol"
 
 FUNCTIONS = [
     "createOrder",
-    "createOrderFor",
     "_createOrder",
     "createAndDeposit",
-    "createAndDepositFor",
     "depositEscrow",
     "_depositEscrow",
     "acceptOrder",

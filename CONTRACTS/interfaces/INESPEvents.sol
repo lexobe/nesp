@@ -17,7 +17,6 @@ interface INESPEvents {
     );
 
     event ForfeitPolicySet(uint256 indexed orderId, ForfeitPolicy policy);
-    event OrderCreatedFor(uint256 indexed orderId, address indexed creator);
 
     event EscrowDeposited(uint256 indexed orderId, address indexed from, uint256 amount, uint256 newEscrow, address via);
     event Accepted(uint256 indexed orderId, uint256 escrow);

@@ -32,7 +32,7 @@ contract ERC1271SettlementTest is SigTestBase {
     /// @notice 钱包代发的调用失败时，原样抛出目标合约的回滚数据
     function test_WalletMock_ExecuteBubblesRevert() public {
         bytes memory call = abi.encodeCall(
-            NESPCore.createOrderFor, (address(0), address(0), seller, uint48(0), uint48(0), uint48(0), address(0), uint16(0), ForfeitPolicy.Default)
+            NESPCore.createOrder, (address(0), address(0), uint48(0), uint48(0), uint48(0), address(0), uint16(0), ForfeitPolicy.Default)
         );
         vm.prank(buyer);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
@@ -47,14 +47,12 @@ contract ERC1271SettlementTest is SigTestBase {
     address internal buyer;
     address internal seller;
     MockERC1271Wallet internal clientWallet;
-    address internal creator;
 
     function setUp() public override {
         super.setUp();
         buyer = vm.addr(buyerPk);
         seller = vm.addr(sellerPk);
         clientWallet = new MockERC1271Wallet(buyer);
-        creator = thirdParty;
         vm.deal(buyer, INITIAL_BALANCE);
         vm.deal(seller, INITIAL_BALANCE);
         vm.label(buyer, "Buyer");
@@ -66,20 +64,46 @@ contract ERC1271SettlementTest is SigTestBase {
         internal
         returns (uint256 orderId)
     {
+        // Issue #9: the client creates and funds the order from its own wallet, an EOA or the ERC-1271 wallet.
         uint256 value = tokenAddr == address(0) ? ESCROW_AMOUNT : 0;
-        if (tokenAddr != address(0)) {
-            vm.prank(creator);
-            token.approve(address(core), ESCROW_AMOUNT);
+        if (tokenAddr == address(0)) {
+            vm.deal(clientAddr, clientAddr.balance + ESCROW_AMOUNT);
+        } else {
+            token.mint(clientAddr, ESCROW_AMOUNT);
+            _callAs(clientAddr, tokenAddr, 0, abi.encodeCall(token.approve, (address(core), ESCROW_AMOUNT)));
         }
-        vm.prank(creator);
-        orderId = core.createAndDepositFor{value: value}(
-            clientAddr, tokenAddr, contractorAddr, DUE_SEC, REV_SEC, DIS_SEC, feeRecipient, feeBps, ForfeitPolicy.Default, ESCROW_AMOUNT
+        bytes memory ret = _callAs(
+            clientAddr,
+            address(core),
+            value,
+            abi.encodeCall(
+                core.createAndDeposit,
+                (tokenAddr, contractorAddr, DUE_SEC, REV_SEC, DIS_SEC, feeRecipient, feeBps, ForfeitPolicy.Default, ESCROW_AMOUNT)
+            )
         );
+        orderId = abi.decode(ret, (uint256));
+        assertEq(core.getOrder(orderId).client, clientAddr, "client is the calling wallet");
         vm.startPrank(contractorAddr);
         core.acceptOrder(orderId);
         core.markReady(orderId);
         core.raiseDispute(orderId);
         vm.stopPrank();
+    }
+
+    /// Calls `target` from `from`: the ERC-1271 wallet through its owner's execute, anyone else directly.
+    function _callAs(address from, address target, uint256 value, bytes memory data) internal returns (bytes memory ret) {
+        if (from == address(clientWallet)) {
+            vm.prank(buyer, buyer);
+            return clientWallet.execute(target, value, data);
+        }
+        bool ok;
+        vm.prank(from, from);
+        (ok, ret) = target.call{value: value}(data);
+        if (!ok) {
+            assembly ("memory-safe") {
+                revert(add(ret, 0x20), mload(ret))
+            }
+        }
     }
 
     function _walletOrder() internal returns (uint256) {
@@ -107,7 +131,7 @@ contract ERC1271SettlementTest is SigTestBase {
         assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
         assertEq(core.withdrawableOf(address(0), address(clientWallet)), ESCROW_AMOUNT - a, "clientWallet refund");
         assertEq(core.withdrawableOf(address(0), seller), a, "contractor payout");
-        assertEq(core.withdrawableOf(address(0), creator), 0, "creator credited");
+        assertEq(core.withdrawableOf(address(0), thirdParty), 0, "submitter credited");
         assertEq(core.nonces(id, address(clientWallet)), 1, "clientWallet nonce not consumed");
 
         uint256 before = address(clientWallet).balance;
@@ -285,9 +309,9 @@ contract ERC1271SettlementTest is SigTestBase {
         _submit(s);
     }
 
-    function test_RevertWhen_CreatorActsAsParty() public {
+    function test_RevertWhen_OutsiderActsAsParty() public {
         uint256 id = _walletOrder();
-        Settlement memory s = _settlement(id, 5 ether, creator, strangerPk, address(clientWallet), buyerPk, _later());
+        Settlement memory s = _settlement(id, 5 ether, thirdParty, strangerPk, address(clientWallet), buyerPk, _later());
 
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
         _submit(s);

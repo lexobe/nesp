@@ -29,14 +29,14 @@ contract DisputeExpiryTest is SigTestBase {
     uint256 internal sellerPk = 0x5E;
     address internal buyer;
     address internal seller;
-    address internal creator;
     address internal treasury;
 
     function setUp() public override {
         super.setUp();
         buyer = vm.addr(buyerPk);
         seller = vm.addr(sellerPk);
-        creator = thirdParty;
+        vm.deal(buyer, INITIAL_BALANCE);
+        token.mint(buyer, INITIAL_BALANCE);
         treasury = makeAddr("treasury");
         vm.label(buyer, "Buyer");
         vm.label(seller, "Seller");
@@ -44,13 +44,14 @@ contract DisputeExpiryTest is SigTestBase {
 
     function _disputed(address tokenAddr) internal returns (uint256 orderId) {
         uint256 value = tokenAddr == address(0) ? ESCROW_AMOUNT : 0;
+        // Issue #9: the buyer creates and funds the order from its own wallet.
         if (tokenAddr != address(0)) {
-            vm.prank(creator);
+            vm.prank(buyer);
             IERC20(tokenAddr).approve(address(core), ESCROW_AMOUNT);
         }
-        vm.prank(creator);
-        orderId = core.createAndDepositFor{value: value}(
-            buyer, tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+        vm.prank(buyer);
+        orderId = core.createAndDeposit{value: value}(
+            tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.startPrank(seller);
         core.acceptOrder(orderId);
@@ -95,9 +96,9 @@ contract DisputeExpiryTest is SigTestBase {
     }
 
     function test_SettleWithSigs_RevertAtExpiry_DisputeFromExecuting() public {
-        vm.prank(creator);
-        uint256 id = core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            buyer, address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+        vm.prank(buyer);
+        uint256 id = core.createAndDeposit{value: ESCROW_AMOUNT}(
+            address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.prank(seller);
         core.acceptOrder(id);
@@ -136,7 +137,7 @@ contract DisputeExpiryTest is SigTestBase {
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         _submit(s);
 
-        address[3] memory others = [buyer, seller, creator];
+        address[3] memory others = [buyer, seller, thirdParty];
         for (uint256 i = 0; i < others.length; i++) {
             assertEq(core.withdrawableOf(address(0), others[i]), 0, "credited");
             vm.prank(others[i]);
@@ -177,15 +178,15 @@ contract DisputeExpiryTest is SigTestBase {
     }
 
     function _depositUnrelatedEscrow(address tokenAddr) internal {
-        vm.startPrank(creator);
+        vm.startPrank(buyer);
         IERC20(tokenAddr).approve(address(core), ESCROW_AMOUNT);
-        core.createAndDepositFor(buyer, tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
+        core.createAndDeposit(tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
         vm.stopPrank();
     }
 
     function test_WithdrawForfeit_RevertWhen_TokenDebitsMoreThanAmount() public {
         FeeOnExitToken foe = new FeeOnExitToken(address(core));
-        foe.mint(creator, INITIAL_BALANCE);
+        foe.mint(buyer, INITIAL_BALANCE);
         _forfeited(address(foe));
         _depositUnrelatedEscrow(address(foe));
         uint256 coreBefore = foe.balanceOf(address(core));
