@@ -76,7 +76,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `E` 仅可通过 `depositEscrow` 单调增加，不得减少；
   - `D_due` 与 `D_rev` 仅允许在争议发生前“单调延后”（见 SIA1/SIA2），不得缩短；
   - `D_dis` 自设置后固定，协议层不提供延长入口（禁止 `extendDispute`）。
-- 有界性（MUST）：存储口径下，三者必须为有限值且大于 0；为抵御链上重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出 `T_reorg` 估计）。
+- 有界性（MUST）：存储口径下，三者必须为有限值且大于 0；为抵御链上重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出 `T_reorg` 估计）。截止时间 `startTime + D_due`、`readyAt + D_rev`、`disputeStart + D_dis` MUST 按精确整数和计算；锚点与窗口取存储类型允许的任意值时，该计算不得溢出、回滚或截断，§3.2 的守卫照常判定。
 - 零值约定（MUST）：允许在 `createOrder/createAndDeposit/createOrderFor/createAndDepositFor` 时传入 `dueSec/revSec/disSec = 0` 表示“采用协议默认值”；实现收到零值时必须以内置默认替换后再存储与发事件。除上述入口的零值语义外，其他接口与持久化字段不得为 0。
 - 建议（SHOULD）：产品/客户端可根据场景提供“参数模板/推荐区间”，默认可预填为 `1d/1d/7d`，但应允许用户覆盖。
 

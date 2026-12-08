@@ -78,7 +78,7 @@
 | M5 `timeoutForfeit` 罚没后不清零 escrow | SpecLedgerTimeoutForfeit | P1、P2 |
 | M6 `cancelOrder` 退款后不清零 escrow | SpecLedgerCancelOrder | P1、P2 |
 
-- **不覆盖**：活性，即订单总有离开的路径（2026‑12‑08 发现的 uint48 时间窗溢出会让订单的所有出口回滚，账目仍守恒，所以这里的性质不受影响，见 `TEST_SUMMARY.md` 第 15 节）；`withdraw`、`withdrawForfeit`；跨订单的偿付能力（全部 `_balances`、escrow、罚没池之和与合约实际持有的代币和 ETH 的比较）；签名有效性（EIP‑712、ECDSA、ERC‑1271）、治理、暂停时间锁、事件、重入、手续费的精确数值。
+- **不覆盖**：活性，即订单总有离开的路径（2026‑12‑08 发现并已修复的 uint48 时间窗溢出曾让订单的所有出口回滚，账目仍守恒，所以这里的性质没有发现它，见 `TEST_SUMMARY.md` 第 15 节）；`withdraw`、`withdrawForfeit`；跨订单的偿付能力（全部 `_balances`、escrow、罚没池之和与合约实际持有的代币和 ETH 的比较）；签名有效性（EIP‑712、ECDSA、ERC‑1271）、治理、暂停时间锁、事件、重入、手续费的精确数值。
 
 ## 不在形式化范围内
 

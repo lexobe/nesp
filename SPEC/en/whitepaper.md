@@ -83,7 +83,7 @@ Note: This subsection is a reading aid. Chapters 3–6 (state machine, invariant
 - Negotiation scope & timing: `E`, `D_due`, `D_rev`, `D_dis` are agreed per order between Client and Contractor. Implementations MUST persist them at order creation/acceptance.
 - Defaults: if `dueSec/revSec/disSec` are passed as 0, use protocol defaults `D_due = 1d = 86_400s`, `D_rev = 1d = 86_400s`, `D_dis = 7d = 604_800s`; store and emit the effective values.
 - Mutation rules: `E` may only increase; `D_due/D_rev` may extend monotonically before a dispute; `D_dis` is immutable once set.
-- Finiteness: all three MUST be finite and greater than zero. To resist chain reorgs, enforce `D_dis ≥ 2 · T_reorg` (deployment-specific estimate).
+- Finiteness: all three MUST be finite and greater than zero. To resist chain reorgs, enforce `D_dis ≥ 2 · T_reorg` (deployment-specific estimate). Deadlines `startTime + D_due`, `readyAt + D_rev` and `disputeStart + D_dis` MUST be computed as exact integer sums. For any anchor and window value their storage types allow, the computation MUST NOT overflow, revert or truncate, and the §3.3 guards apply as written.
 - Zero-value convention: only creation entry points may take 0 as “use default”; persisted fields and other entry points MUST NOT hold zero.
 
 ### 2.7 “Cannot Reach Agreement” Triggers (Normative & Informative)

@@ -223,7 +223,7 @@ contract NESPCoreModel is INESPEvents {
             if (msg.sender != _orders[orderId].client && msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
         } else if (st == OrderState.Executing) {
             if (msg.sender == _orders[orderId].client) {
-                if (_orders[orderId].startTime == 0 || block.timestamp < _orders[orderId].startTime + _orders[orderId].dueSec) revert("ErrInvalidState");
+                if (_orders[orderId].startTime == 0 || block.timestamp < uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) revert("ErrInvalidState");
             } else if (msg.sender == _orders[orderId].contractor) {
                 // contractor can cancel during Executing
             } else {
@@ -231,7 +231,7 @@ contract NESPCoreModel is INESPEvents {
             }
         } else if (st == OrderState.Reviewing) {
             // G1 Fix: 评审窗口到期时只允许 timeoutSettle，禁止 cancel
-            if (_orders[orderId].readyAt != 0 && block.timestamp >= _orders[orderId].readyAt + _orders[orderId].revSec) {
+            if (_orders[orderId].readyAt != 0 && block.timestamp >= uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) {
                 revert("ErrExpired");
             }
             if (msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
@@ -251,7 +251,7 @@ contract NESPCoreModel is INESPEvents {
     function markReady(uint256 orderId) internal nonReentrant {
         if (_orders[orderId].state != OrderState.Executing) revert("ErrInvalidState");
         // WP §3.3 G.E3: now < startTime + D_due (non-timeout path)
-        if (block.timestamp >= _orders[orderId].startTime + _orders[orderId].dueSec) revert("ErrExpired");
+        if (block.timestamp >= uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) revert("ErrExpired");
         if (msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
         _orders[orderId].state = OrderState.Reviewing;
         _orders[orderId].readyAt = uint48(block.timestamp);
@@ -261,7 +261,7 @@ contract NESPCoreModel is INESPEvents {
     function approveReceipt(uint256 orderId) internal nonReentrant {
         if (_orders[orderId].state != OrderState.Executing && _orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
         if (_orders[orderId].state == OrderState.Reviewing && _orders[orderId].readyAt > 0) {
-            if (block.timestamp >= _orders[orderId].readyAt + _orders[orderId].revSec) revert("ErrExpired");
+            if (block.timestamp >= uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) revert("ErrExpired");
         }
         if (msg.sender != _orders[orderId].client) revert("ErrUnauthorized");
         _settle(orderId, _orders[orderId].escrow, SettleActor.Client);
@@ -271,12 +271,12 @@ contract NESPCoreModel is INESPEvents {
         if (_orders[orderId].state != OrderState.Executing && _orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
 
         // WP §3.3 G.E5: Executing state requires now < startTime + D_due (non-timeout path)
-        if (_orders[orderId].state == OrderState.Executing && block.timestamp >= _orders[orderId].startTime + _orders[orderId].dueSec) {
+        if (_orders[orderId].state == OrderState.Executing && block.timestamp >= uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) {
             revert("ErrExpired");
         }
 
         // WP §3.3 G.E10: Reviewing state requires now < readyAt + D_rev (non-timeout path)
-        if (_orders[orderId].state == OrderState.Reviewing && block.timestamp >= _orders[orderId].readyAt + _orders[orderId].revSec) revert("ErrExpired");
+        if (_orders[orderId].state == OrderState.Reviewing && block.timestamp >= uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) revert("ErrExpired");
 
         if (msg.sender != _orders[orderId].client && msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
         _orders[orderId].state = OrderState.Disputing;
@@ -286,13 +286,13 @@ contract NESPCoreModel is INESPEvents {
 
     function timeoutSettle(uint256 orderId) internal nonReentrant {
         if (_orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
-        if (block.timestamp < _orders[orderId].readyAt + _orders[orderId].revSec) revert("ErrInvalidState");
+        if (block.timestamp < uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) revert("ErrInvalidState");
         _settle(orderId, _orders[orderId].escrow, SettleActor.Timeout);
     }
 
     function timeoutForfeit(uint256 orderId) internal nonReentrant {
         if (_orders[orderId].state != OrderState.Disputing) revert("ErrInvalidState");
-        if (block.timestamp < _orders[orderId].disputeStart + _orders[orderId].disSec) revert("ErrInvalidState");
+        if (block.timestamp < uint256(_orders[orderId].disputeStart) + uint256(_orders[orderId].disSec)) revert("ErrInvalidState");
         _orders[orderId].state = OrderState.Forfeited;
         uint256 amount = _orders[orderId].escrow;
         if (amount > 0) {
