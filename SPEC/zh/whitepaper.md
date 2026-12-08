@@ -15,7 +15,7 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
 - Step 3 验收放款（无争议）：买方验收通过，托管款一次性全额打给卖方（E）。
 - Step 4 发起争议（如有）：在限定时间内提出分歧。
 - Step 5 限时协商：双方在争议期内商定付款数额 A（A≤E）→ 按 A 付款，剩余返还买方。
-- Step 6 超时威慑：若超时仍未达成一致，则对称没收这笔托管款（双方都拿不到，划入 ForfeitPool，罚没资产默认沉淀于协议，可由治理模块提取用于协议费用；其他用途须经社区决议授权）。详见第 6 章“治理接口”。
+- Step 6 超时威慑：若超时仍未达成一致，则对称没收这笔托管款（双方都拿不到）。罚没款的去向由订单创建时固化的罚没去向选择决定：默认捐赠，计入捐赠池（DonationPool），可由治理模块提取用于协议运营，其他用途须经社区决议授权；选择不捐赠时，罚没款永久锁定在合约内，任何人（含治理）都不能提取。详见 §2.6、§4.3 INV.8 与第 6 章“治理接口”。
 说明：本小节为导览，规范性口径以第 3–6 章（状态机/不变量/安全/接口与事件）为准；本节中的“口径锚点”仅为阅读帮助，不构成规范条文。
 
 ## 1. 设计原则（Principles）
@@ -80,9 +80,14 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
 - 默认值：若 `dueSec/revSec/disSec` 传入 0，则采用协议默认 `D_due=1d=86_400s`、`D_rev=1d=86_400s`、`D_dis=7d=604_800s`；入库与事件需记录替换后的“生效值”。
 - 修改规则：`E` 仅可单调增加；`D_due/D_rev` 仅允许在争议发生前单调延后；`D_dis` 自设置后固定，不提供延长入口。
 - 有界性：三者必须为有限值且大于 0；为抵御重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出估计）。截止时间 `startTime + D_due`、`readyAt + D_rev`、`disputeStart + D_dis` MUST 按精确整数和计算；锚点与窗口取存储类型允许的任意值时，该计算不得溢出、回滚或截断，§3.3 的守卫照常判定。
-- 零值约定：仅在创建入口可传入 0 表示“采用默认值”，其余接口与持久化字段不得为 0。
+- 罚没去向选择 `forfeitPolicy`（规范）：每笔订单在创建时固化一个罚没去向，取值 `Donate`（同意捐赠，默认）或 `Lock`（不同意捐赠，永久锁定）。它只决定 G.E13 超时罚没后资金的去向（§4.3 INV.8），不改变结清、退款、取消、签名结清、充值与任何超时条件。
+  - 入参：创建入口的 `forfeitPolicy` 取 `Default(0)`、`Donate(1)`、`Lock(2)` 之一。`Default` 表示采用默认值，创建入口 MUST 显式将其替换为 `Donate` 后入库；持久化字段只取 `Donate` 或 `Lock`。其他取值 MUST `revert`。
+  - 固化：选择在创建时写入订单，此后任何入口（含治理）MUST NOT 修改。`getOrder` 返回该字段，`ForfeitPolicySet(orderId, policy)` 记录入库的生效值；接单方可在 `acceptOrder` 前核查。
+  - 代下单：`createOrderFor/createAndDepositFor` 按调用方传入的参数记录选择，内核不替换、不改写。代表买方下单的上层合约应把买方的选择原样传入（信息性）。
+  - 用途（信息性）：交易对手可以把“不捐赠”作为接受订单的条件。例如对方是平台或其关联方时，要求其建单选择 `Lock`，并在接单前核查该不可变的选择。若订单最终被罚没，这笔资金永久锁定，平台无法经治理提款收回，须承担该笔罚没的实际损失；不接受所选去向的一方可以拒绝接单，或要求另建订单。协议不识别关联地址，不强制任何订单选择 `Lock`，也不要求双方另行签名。
+- 零值约定：仅在创建入口可传入 0 表示“采用默认值”（`dueSec/revSec/disSec` 与 `forfeitPolicy`），其余接口与持久化字段不得为 0。
   - HOW（≤3，可复现）：
-    1) Client 在 `createOrder/createAndDeposit` 提交 `{tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps}`，或由调用方在 `createOrderFor/createAndDepositFor` 代为提交并以参数指定 `client`（见 §6.3）；
+    1) Client 在 `createOrder/createAndDeposit` 提交 `{tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy}`，或由调用方在 `createOrderFor/createAndDepositFor` 代为提交并以参数指定 `client`（见 §6.3）；
     2) Contractor 通过 `acceptOrder` 表示对上述参数的链上确认（隐式同意）；
     3) 自此参数固化：仅允许 `E` 单调增加与 `D_due/D_rev` 在“未进入 Disputing 前”单调延后（见 §3.2），其余修改路径不提供；链下协商可作为 1)/2) 的前置，但不改变链上固化与守卫口径。
 
@@ -212,7 +217,8 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
   - G.E13 `timeoutForfeit`：
     - Condition：`state = Disputing` 且 `now ≥ disputeStart + D_dis`。
     - Subject：任意地址。
-    - Effects：状态转入 Forfeited，订单 `escrow` 全额计入 ForfeitPool（增加 `forfeitBalance[tokenAddr]`），订单 `escrow` 清零；罚没资产继续由治理模块托管，可在满足授权条件时提取。
+    - Effects：状态转入 Forfeited，订单 `escrow` 清零；原托管额按订单的 `forfeitPolicy` 全额计入一处（§4.3 INV.8）：`Donate` 计入捐赠池（增加 `donationBalance[tokenAddr]`），`Lock` 计入永久锁定（增加 `lockedForfeitBalance[tokenAddr]`）。不记入任何用户余额，不发生对外转账。
+    - 两种选择的 Condition、Subject、Failure 相同。
     - Failure：条件未满足 MUST `revert`。
 
 ### 3.4 终态约束
@@ -224,9 +230,9 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
     - 手续费 Fee：`fee` 记入 `feeRecipient`；其中 `fee = floor(amountToSeller * feeBps / 10_000)`；
     金额为 0 的 `Fee` 记账可省略事件；
     （单位与取整口径参见 §2.3）
-  - Forfeited：将原订单 `escrow` 全额计入 `forfeitBalance[tokenAddr]`（罚没），不记入任何用户余额。
+  - Forfeited：按订单的 `forfeitPolicy` 将原订单 `escrow` 全额计入 `donationBalance[tokenAddr]`（捐赠）或 `lockedForfeitBalance[tokenAddr]`（永久锁定），不记入任何用户余额。
   - Cancelled：将原订单 `escrow` 全额记入买方可提余额（Refund）。
-- 注：治理提款不属于用户提现路径；不改变订单维度的记账与聚合可提余额；不触发 `Balance{Credited,Withdrawn}` 事件；可在满足授权条件时独立执行。
+- 注：捐赠池治理提款不属于用户提现路径；不改变订单维度的记账与聚合可提余额；不触发 `Balance{Credited,Withdrawn}` 事件；可在满足授权条件时独立执行。
 
 ## 4. 结算与不变量（Pull 语义）
 
@@ -269,16 +275,17 @@ function _safeTransferIn(token, subject, amount) internal {
     - 实现可将两种不等情形统一为“`post - pre != amount` 即 `ErrAssetUnsupported`”。
 
 ### 4.3 资金去向与兼容
-- INV.8 没收去向与治理提款（规范）：
-  - 路径与归集：`escrow → ForfeitPool`；ForfeitPool 为合约内逻辑账户，罚没资产默认留存于合约余额。
-  - 治理外流（唯一）：罚没资产仅能在满足治理授权（协议运营费用或经社区决议批准的其他用途）时，由治理模块通过治理提款入口转出（见第 6 章）。
-  - 记账不变量：维护 `forfeitBalance[tokenAddr]`；Forfeited 时按 `tokenAddr` 与金额增加；治理提款时相应减少；MUST 满足 `forfeitBalance[tokenAddr] ≥ 0`。
-  - 分离与隔离：治理提款不影响任何订单维度的 `owed/refund` 与聚合可提余额，不触发 `Balance{Credited,Withdrawn}`。
+- INV.8 罚没去向：捐赠池与永久锁定（规范）：
+  - 路径与归集：Forfeited 时，`escrow` 按订单的 `forfeitPolicy`（§2.6）进入两个按 `tokenAddr` 记账的合约内逻辑账户之一：`Donate → 捐赠池 donationBalance[tokenAddr]`，`Lock → 永久锁定 lockedForfeitBalance[tokenAddr]`。分流在罚没时完成，锁定款不经过捐赠池。两者的资产都留存在合约余额中。
+  - 捐赠池外流（唯一）：捐赠池资产仅能在满足治理授权（协议运营费用或经社区决议批准的其他用途）时，由治理模块通过 `withdrawDonation` 转出（见第 6 章）；单次转出 MUST NOT 超过当时的 `donationBalance[tokenAddr]`。
+  - 永久锁定（MUST）：`lockedForfeitBalance[tokenAddr]` 只增不减。用户提现、捐赠池治理提款以及任何其他入口都不能提取、解锁或重新归类锁定款，治理也不能。锁定 MUST NOT 通过向零地址转账或调用代币销毁接口实现，也不得为此增加任何销毁入口。
+  - 记账不变量：Forfeited 时按 `tokenAddr` 与金额增加 `donationBalance` 或 `lockedForfeitBalance` 之一；捐赠池治理提款时 `donationBalance` 相应减少；二者 MUST ≥ 0。
+  - 分离与隔离：捐赠池治理提款不影响任何订单维度的 `owed/refund` 与聚合可提余额，不触发 `Balance{Credited,Withdrawn}`。
   - 资产一致性：ETH 与 ERC‑20 采用一致语义与余额差核验。
   - 审计判据：分 `tokenAddr` 比对全量资金恒等式：
-    `合约资产余额 = Σ 未终态订单 escrow + Σ 用户聚合可提余额 + forfeitBalance`；
-    其中“未终态订单”指 `state ∈ {Initialized, Executing, Reviewing, Disputing}` 的订单集合；
-    对治理提款，验证“`forfeitBalance` 减少量 == 实际转出量”，且无用户余额外流事件。
+    `合约资产余额 = Σ 未终态订单 escrow + Σ 用户聚合可提余额 + donationBalance + lockedForfeitBalance + 额外资产`；
+    其中“未终态订单”指 `state ∈ {Initialized, Executing, Reviewing, Disputing}` 的订单集合；“额外资产”指未经创建或充值入口进入合约的资产（直接转账、`receive` 收到的 ETH、强制转入等），不计入任何订单、用户、捐赠池或锁定账户，任何入口都不能提取，须单独核对，MUST NOT 视为可提取的捐赠；
+    对捐赠池治理提款，验证“`donationBalance` 减少量 == 实际转出量”，且无用户余额外流事件。
 - INV.9 比例路径兼容（可选）：`amountToSeller = floor(escrow * num / den)`；余数全部计入买方退款。实现需使用安全“mulDiv 向下取整”或等效无溢出实现；任何溢出/下溢必须回滚；禁止四舍五入与提精度。
 - INV.10 Pull 语义：状态变更仅“记账可领额”（聚合到 `balance[token][addr]`），实际转账仅在 `withdraw(token)` 发生；禁止在状态变更入口直接 `transfer`。适用范围：仅针对订单参与者路径（创建/受理/交付/争议/结清/取消/用户提现）；治理提款为系统级外流，不属于用户 `withdraw(token)`，不受本条限制，但须同时满足 §4.3 INV.8 与 §6（治理接口/授权/CEI/重入防护）的约束。
 - INV.11 锚点一次性：`startTime/readyAt/disputeStart` 一旦设置，MUST NOT 修改或回拨。
@@ -286,10 +293,10 @@ function _safeTransferIn(token, subject, amount) internal {
 - INV.13 唯一机制：无争议路径必须全额结清；争议路径采用签名金额结清；金额口径始终满足 `A ≤ E`，链上仅记录托管与结清。
 #### 审计提示（信息性）
 - HOW（≤3）：
-  1) 对没收路径：按 `tokenAddr` 分组比对“`forfeitBalance` 增量 = Σ(Forfeited.amount)”且对应订单 `escrow` 清零；该订单维度随后无 `BalanceCredited/BalanceWithdrawn` 外流；
+  1) 对没收路径：按 `tokenAddr` 与订单的 `forfeitPolicy` 分组比对“`donationBalance` 增量 = Σ(Forfeited.amount，Donate)”与“`lockedForfeitBalance` 增量 = Σ(Forfeited.amount，Lock)”，且对应订单 `escrow` 清零；该订单维度随后无 `BalanceCredited/BalanceWithdrawn` 外流；
   2) 核对订单维度的 `owed/refund` 清零；
   3) 对 ETH 与 ERC‑20 采用一致口径（余额差 + 事件）。
-- WHAT：罚没资产默认留存于合约，通过治理提款为唯一外流路径（见 §6 治理接口）；不允许除治理提款外的任何外部分配或销毁。
+- WHAT：捐赠款留存于合约，捐赠池治理提款为其唯一外流路径（见 §6 治理接口）；锁定款永久留存于合约，没有任何外流路径；不允许任何其他外部分配或销毁。
 
 ## 5. 安全与威胁模型
 
@@ -343,7 +350,7 @@ function _safeTransferIn(token, subject, amount) internal {
 - `ErrInvalidState`、`ErrExpired`、`ErrBadSig`、`ErrOverEscrow`、`ErrFrozen`、`ErrAssetUnsupported`、`ErrReplay`、`ErrUnauthorized`、`ErrOrderNotFound`。
 
 ### 5.3 交互顺序与重入
-- 提现（含治理提款）与充值入口（`depositEscrow/createAndDeposit/createAndDepositFor`，其 ERC‑20 拉款会调用外部代币合约）`nonReentrant`，遵循 CEI；优先处理 `timeout*` 入口；提现使用 `call` 并检查返回。
+- 提现（含捐赠池治理提款）与充值入口（`depositEscrow/createAndDeposit/createAndDepositFor`，其 ERC‑20 拉款会调用外部代币合约）`nonReentrant`，遵循 CEI；优先处理 `timeout*` 入口；提现使用 `call` 并检查返回。
 - CEI 范围（规范）：除提现与 ERC‑20 `transferFrom` 外，所有状态变更入口禁止直接向外部地址转账或调用外部不受信任合约；所有状态变更入口均遵循“先校验、再记账、后交互”的顺序。
 
 ### 5.4 时间边界与残余风险
@@ -357,14 +364,15 @@ function _safeTransferIn(token, subject, amount) internal {
 （信息性）证据承诺为可选扩展（NESP‑EVC：Evidence Commitments）；可在应用层增加扩展接口与合约实现，内核不强制，且不纳入本规范评审。
 
 ### 6.1 函数（最小集）
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps)`：创建订单，订单的 `client` 为调用方 `subject`；固化资产/时间锚点与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）。
-- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable） ：创建并立即充值指定金额（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`）。
-- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps)`：代下单。订单的 `client` 取参数而非调用方，其余参数与固化口径同 `createOrder`；任何地址均可调用（不设白名单）。触发事件：`OrderCreated`，随后 `OrderCreatedFor`。买方与出资口径见 §6.3。
-- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable）：代下单并立即充值。托管款由调用方 `subject` 支付（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`），MUST NOT 从 `client` 扣款。依次触发事件：`OrderCreated`、`OrderCreatedFor`、`EscrowDeposited`（`from` 为调用方）。
+- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy)`：创建订单，订单的 `client` 为调用方 `subject`；固化资产/时间锚点、手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）与罚没去向选择（§2.6，`Default` 入库为 `Donate`）。触发事件：`OrderCreated`，随后 `ForfeitPolicySet`。
+- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy, amount)`（payable） ：创建并立即充值指定金额（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`）。依次触发事件：`OrderCreated`、`EscrowDeposited`、`ForfeitPolicySet`。
+- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy)`：代下单。订单的 `client` 取参数而非调用方，其余参数（含 `forfeitPolicy`）与固化口径同 `createOrder`；任何地址均可调用（不设白名单）。依次触发事件：`OrderCreated`、`OrderCreatedFor`、`ForfeitPolicySet`。买方与出资口径见 §6.3。
+- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy, amount)`（payable）：代下单并立即充值。托管款由调用方 `subject` 支付（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`），MUST NOT 从 `client` 扣款。依次触发事件：`OrderCreated`、`OrderCreatedFor`、`EscrowDeposited`（`from` 为调用方）、`ForfeitPolicySet`。
   - Failure（以上四个创建入口共通）：
     - 当 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置（零地址）或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
     - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
     - 当 `contractor == client` 时，MUST `revert`（建议错误名：`ErrSelfDealing`）。
+    - 当 `forfeitPolicy ∉ {Default, Donate, Lock}` 时，MUST `revert`。
   - Failure（仅代下单入口）：当 `client == address(0)` 时，MUST `revert`（建议错误名：`ErrZeroAddress`）。
 - `depositEscrow(orderId, amount)`（payable）：补充托管额，允许 client 或第三方赠与；入口遵守资产与冻结守卫；`orderId` 不存在时 MUST `revert`（建议错误名：`ErrOrderNotFound`）。触发事件：`EscrowDeposited`。
 - `acceptOrder(orderId)`：承接订单，需 `subject == contractor`，并设置 `startTime`。触发事件：`Accepted`。
@@ -374,21 +382,23 @@ function _safeTransferIn(token, subject, amount) internal {
 - `raiseDispute(orderId)`：进入争议状态，`subject ∈ {client, contractor}`，记录 `disputeStart`。触发事件：`DisputeRaised`。
 - `settleWithSigs(orderId, payload, sig1, sig2)`：争议期内按签名报文结清金额 A（守卫 `A ≤ escrow`）。触发事件：`AmountSettled` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（终态为 `Settled`）；手续费按已固化参数内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
   - 说明：`payload` 为 EIP‑712 TypedData（见 §5.1）；消息体至少包含 `{orderId, tokenAddr, amountToSeller(=A), proposer, acceptor, nonce, deadline}`，Domain 至少包含 `{chainId, verifyingContract}`；签名校验与防重放口径同 §5.1，签名者可为外部账户（ECDSA）或合约钱包（ERC‑1271）。
-  - 争议窗口：`now ≥ disputeStart + D_dis` 时 MUST `revert`（`ErrExpired`），即使签名自身的 `deadline` 尚未到期（§3.3）；此后托管额只能经 `timeoutForfeit` 进入 ForfeitPool，仅治理可经 `withdrawForfeit` 提取。
-- `timeoutForfeit(orderId)`：争议超时由任意主体触发对称没收。触发事件：`Forfeited(orderId, tokenAddr, amount)`。
+  - 争议窗口：`now ≥ disputeStart + D_dis` 时 MUST `revert`（`ErrExpired`），即使签名自身的 `deadline` 尚未到期（§3.3）；此后托管额只能经 `timeoutForfeit` 按订单的 `forfeitPolicy` 进入捐赠池或永久锁定（INV.8）。
+- `timeoutForfeit(orderId)`：争议超时由任意主体触发对称没收。罚没款按订单的 `forfeitPolicy` 计入捐赠池或永久锁定（G.E13、INV.8）；两种选择的守卫与时间点相同。触发事件：`Forfeited(orderId, tokenAddr, amount)`。
 - `cancelOrder(orderId)`：根据守卫（G.E6/G.E7/G.E11）由 client 或 contractor 取消订单。触发事件：`Cancelled`，与后续 `BalanceCredited（kind=Refund）` 记账。
 - `withdraw(tokenAddr)`：提取累计收益或退款（Pull 语义，`nonReentrant`）；成功时触发 `BalanceWithdrawn` 事件。
- - （治理接口）`withdrawForfeit(tokenAddr, to, amount)`：治理提款，将 ForfeitPool 中的罚没资产转出用于协议费用或经社区决议授权的其他用途。
-   - Condition：`onlyGovernance`；`amount > 0`；`forfeitBalance[tokenAddr] ≥ amount`。
+ - （治理接口）`withdrawDonation(tokenAddr, to, amount)`：捐赠池治理提款，将捐赠池中的资产转出用于协议运营或经社区决议授权的其他用途。
+   - Condition：`onlyGovernance`；`amount > 0`；`donationBalance[tokenAddr] ≥ amount`。
    - Subject：治理模块地址。
-   - Effects：`forfeitBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`，且转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚、`forfeitBalance` 不变（与 `withdraw` 同口径）。
-   - Failure：MUST `revert`（`ErrUnauthorized/ErrAmountZero/ErrInsufficientForfeit` 等）。上述错误命名为示例，实施可采用等价错误名，但语义与守卫必须一致。
+   - Effects：`donationBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`，且转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚、`donationBalance` 不变（与 `withdraw` 同口径）。成功时触发 `DonationWithdrawn`。
+   - 永久锁定款（`lockedForfeitBalance`）与额外资产不能经本入口提取（INV.8）；同一 `tokenAddr` 同时存在捐赠款与锁定款时，本入口最多转出 `donationBalance[tokenAddr]`。
+   - Failure：MUST `revert`（`ErrUnauthorized/ErrAmountZero/ErrInsufficientDonation` 等）。上述错误命名为示例，实施可采用等价错误名，但语义与守卫必须一致。
 - （治理接口）`setFeeValidator(validator)`：设置全局费用验证器地址（仅影响新创建订单）。
   - Condition：`onlyGovernance` 且 `validator != address(0)`。
   - Subject：治理模块地址。
   - Effects：更新全局验证器地址；对已存在订单无影响（仅影响新订单，不回溯）；验证器必须为只读合约（见 §12.1）。调用成功 MUST 触发事件 `FeeValidatorUpdated(prev, next)`。
   - Failure：MUST `revert`（`ErrUnauthorized/ErrZeroAddress` 等）。
-- `getOrder(orderId) view`：只读查询并返回 `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart, feeRecipient, feeBps}`。
+- `getOrder(orderId) view`：只读查询并返回 `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart, feeRecipient, feeBps, forfeitPolicy}`；`forfeitPolicy` 追加在末尾，前 13 个字段的顺序与含义不变；已创建订单的 `forfeitPolicy` 为 `Donate` 或 `Lock`。
+- `donationBalance(tokenAddr) view`、`lockedForfeitBalance(tokenAddr) view`：按资产读取捐赠池余额与永久锁定累计额（INV.8）。
 - `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 Payout/Refund/Fee），便于钱包等组件展示与核对。
 - `extendDue(orderId, newDueSec)`：client 单调延长履约窗口。触发事件：`DueExtended`（记录 old/new）。
 - `extendReview(orderId, newRevSec)`：contractor 单调延长评审窗口。触发事件：`ReviewExtended`（记录 old/new）。
@@ -397,6 +407,7 @@ function _safeTransferIn(token, subject, amount) internal {
 
 ### 6.2 事件（最小字段）
 - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps)`：订单建立时触发，固化角色、时间参数与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）。事件的 `block.timestamp` 视为 `startTime` 候选锚点。
+- `ForfeitPolicySet(orderId, policy)`：四个创建入口都触发，每单一次，是该创建入口发出的最后一条事件（位于同一订单的 `OrderCreated`、`OrderCreatedFor`、`EscrowDeposited` 之后，不插入它们之间）；`policy` 为入库的生效值（`Donate` 或 `Lock`，`Default` 已替换为 `Donate`）。`OrderCreated` 的字段与含义不变。
 - `OrderCreatedFor(orderId, creator)`：仅代下单入口（`createOrderFor`/`createAndDepositFor`）触发，紧随同一订单的 `OrderCreated`；`creator` 为调用方 `subject`。是否触发只看入口：直接下单入口（`createOrder`/`createAndDeposit`）不触发；代下单入口即使 `client == creator` 也触发。`OrderCreated` 的字段与含义不变，其中 `client` 始终为订单买方。
 - `EscrowDeposited(orderId, from, amount, newEscrow, via)`：托管额充值成功后触发，记录充值来源与调用通道；未启用受信路径时 `via = address(0)`。
 - `Accepted(orderId, escrow)`：承接订单（进入 Executing）时触发，确认当前托管额；`block.timestamp` 可作为 `startTime` 实际值校验。
@@ -407,11 +418,11 @@ function _safeTransferIn(token, subject, amount) internal {
 - `Settled(orderId, amountToSeller, escrow, actor)`（`actor ∈ {Client, Timeout}`）：无争议或评审超时结清时触发；其中 `escrow` 指结清时刻的 E（订单变更前的托管额，用于计算 `Refund = escrow − amountToSeller`）；与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（`kind=Fee` 金额为 0 时可不发事件）。
 - `AmountSettled(orderId, proposer, acceptor, amountToSeller, nonce)`：双方签名协商金额 A 后触发；与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（终态为 `Settled`）。
  - `AssetUnsupported(orderId, tokenAddr)`（可选）：适配层或预检流程判定资产不受支持且事务成功返回时触发；若主流程以 `ErrAssetUnsupported` 回滚则不发该事件。唯一性：同一 `orderId`/`tokenAddr` 在同一版本配置周期（见 §15）内最多发射一次，重复预检不得重复发射。
-- `Forfeited(orderId, tokenAddr, amount)`：争议期超时被没收时触发；记录资产与没收金额（用于分资产对账与统计）。其中 `amount` 指没收时刻订单托管额（订单变更前的 E）。
+- `Forfeited(orderId, tokenAddr, amount)`：争议期超时被没收时触发；记录资产与没收金额（用于分资产对账与统计）。其中 `amount` 指没收时刻订单托管额（订单变更前的 E）。字段不变；资金去向由同一订单的 `forfeitPolicy`（见 `ForfeitPolicySet` 与 `getOrder`）决定。
 - `Cancelled(orderId, cancelledBy)`（`cancelledBy ∈ {Client, Contractor}`）：订单被取消时触发；与后续 `BalanceCredited（kind=Refund）` 记账。
  - `BalanceCredited(orderId, to, tokenAddr, amount, kind)`（`kind ∈ {Payout, Refund, Fee}`）：结清/退款/手续费记账到可提余额时触发（`kind=Fee` 的金额为 0 时可不发事件）。
  - `BalanceWithdrawn(to, tokenAddr, amount)`：用户提现成功时触发。
- - `ProtocolFeeWithdrawn(tokenAddr, to, amount, actor)`：治理提款成功时触发；`actor` 为治理调用者。
+ - `DonationWithdrawn(tokenAddr, to, amount, actor)`：捐赠池治理提款成功时触发；`actor` 为治理调用者。
 - `FeeValidatorUpdated(prev, next)`：全局费用验证器更新时触发，仅影响后续新订单的创建期校验；不改变任何既有订单。
 - 说明：事件不携带显式 `ts` 字段，默认以日志对应区块的 `block.timestamp` 作为时间锚点。
  - 事件 `via` 覆盖说明：最小事件集中仅 `EscrowDeposited` 携带 `via` 字段；其他状态变更事件不包含 `via`。实现者 MAY 增加审计型事件或扩展字段，但不得改变事件的最小充分语义与可重放性。
@@ -446,7 +457,7 @@ function _safeTransferIn(token, subject, amount) internal {
   - 事件主题示例：`EscrowDeposited(uint256 orderId, address from, uint256 amount, uint256 newEscrow, address via)` 的主题 `keccak256` 值，供外部审计核对“未发事件”。
 
 （治理接口调用来源说明，补充，不改变语义）
-- 治理接口（如 `withdrawForfeit`）不适用转发/多跳；必须由治理主体地址直接调用（判定口径：`msg.sender == governance`；若治理主体为合约，任何以该合约地址为 `msg.sender` 的内部模块/代理/委托调用均视为直接调用）。
+- 治理接口（如 `withdrawDonation`）不适用转发/多跳；必须由治理主体地址直接调用（判定口径：`msg.sender == governance`；若治理主体为合约，任何以该合约地址为 `msg.sender` 的内部模块/代理/委托调用均视为直接调用）。
 
 
 ## 7. 可观测性与 SLO（公共审计）
@@ -462,29 +473,30 @@ function _safeTransferIn(token, subject, amount) internal {
 - GOV.2 `A/E` 基线分布（以进入 Reviewing/Disputing 时的 E 为基线）。
 - GOV.3 争议时长分布：`DisputeRaised` 与 `Settled/Forfeited` 事件区块时间之间的持续时间（仅对进入 Disputing 的订单），按窗口统计 P50/P95/直方。
 
-（ForfeitPool 可观测性，信息性）
-- MET.FP1 ForfeitPool 流入量（系统级，非订单维度去重）：窗口内按 `tokenAddr` 聚合 `Σ(Forfeited.amount)`。
-- MET.FP2 ForfeitPool 流出量（系统级，非订单维度去重）：窗口内按 `tokenAddr` 聚合 `Σ(ProtocolFeeWithdrawn.amount)`。
-- MET.FP3 ForfeitPool 未提余额（outstanding，系统级，非订单维度去重）：`FP3 = FP1 累计 − FP2 累计`，需与链上 `forfeitBalance[tokenAddr]` 对照一致。
+（捐赠池与永久锁定可观测性，信息性）
+- MET.FP1 罚没流入量（系统级，非订单维度去重）：窗口内按 `tokenAddr` 与订单的 `forfeitPolicy`（取自同一订单的 `ForfeitPolicySet`）聚合 `Σ(Forfeited.amount)`，分别记为 FP1(Donate) 与 FP1(Lock)。
+- MET.FP2 捐赠池流出量（系统级，非订单维度去重）：窗口内按 `tokenAddr` 聚合 `Σ(DonationWithdrawn.amount)`。
+- MET.FP3 捐赠池未提余额（outstanding，系统级，非订单维度去重）：`FP3 = FP1(Donate) 累计 − FP2 累计`，需与链上 `donationBalance[tokenAddr]` 对照一致。
+- MET.FP4 永久锁定累计（系统级）：`FP4 = FP1(Lock) 累计`，需与链上 `lockedForfeitBalance[tokenAddr]` 对照一致；只增不减。
 
 #### 计数与去重规则（口径约束）
-- 每单仅一次：`OrderCreated/Accepted/ReadyMarked/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled`；`OrderCreatedFor` 每单至多一次（仅代下单订单）。
+- 每单仅一次：`OrderCreated/ForfeitPolicySet/Accepted/ReadyMarked/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled`；`OrderCreatedFor` 每单至多一次（仅代下单订单）。
 
 ### 7.2 治理提款回退（信息性）
-- 观测：订阅 `ProtocolFeeWithdrawn` 事件并对比 `forfeitBalance[tokenAddr]` 变动，若在预期窗口内无成功提款或出现失败重试，触发告警。
+- 观测：订阅 `DonationWithdrawn` 事件并对比 `donationBalance[tokenAddr]` 变动，若在预期窗口内无成功提款或出现失败重试，触发告警。
 - 触发：当治理提款交易 `revert` 或 Gas 耗尽、或因 `to` 地址不可达导致失败时，进入回退流程。
 - 步骤：
   1) 若因 `to` 地址问题：治理模块更换 `to` 地址后重试；
-  2) 若因 `amount > forfeitBalance`：重算可用余额后重试；
+  2) 若因 `amount > donationBalance`：重算可用余额后重试（锁定款不计入可用余额）；
   3) 按需分批提款以降低失败概率。
-- 恢复：提款成功后，核对 `forfeitBalance` 的减少量与事件中 `amount` 一致；更新外部台账/治理参考号以完成闭环。
+- 恢复：提款成功后，核对 `donationBalance` 的减少量与事件中 `amount` 一致，`lockedForfeitBalance` 不变；更新外部台账/治理参考号以完成闭环。
 - `BalanceCredited`：按 `kind ∈ {Payout, Refund, Fee}` 去重——每单每种 kind 至多 1 次（因此每单最多 3 次：一次给卖方 Payout，一次给买方 Refund，一次手续费 Fee；`kind=Fee` 金额为 0 时可不发事件）。
 - 可重复事件（订单维度）：
   - `EscrowDeposited`（允许多次充值或第三方赠与）
   - `BalanceWithdrawn`（余额领取可多次提取）
   - `DueExtended`、`ReviewExtended`（窗口仅允许单调延长，重复记录前后值轨迹）
  - 系统级事件（非订单维度）：
-   - `ProtocolFeeWithdrawn`（治理提款），不计入订单维度的计数与去重。
+   - `DonationWithdrawn`（捐赠池治理提款），不计入订单维度的计数与去重。
 
 #### GOV.1 终态分布
 - 定义：统计观察窗口内 `Settled/Forfeited/Cancelled` 三类终态的占比。
@@ -514,6 +526,12 @@ function _safeTransferIn(token, subject, amount) internal {
 - 状态机/不变量/API/指标任一变更 → 次版本以上；破坏性变更 → 主版本。
 ### 8.2 变更卡（CHG）
 - 记录影响面（状态机→接口/事件→不变量→指标链路）、迁移/回滚步骤、兼容窗口。
+- CHG‑2026‑12‑08 罚没去向选择与捐赠池（issue #8）：
+  - 决定来源：issue #5 的最终决定是不锁死罚没款，继续由治理提取用于协议运营（2026‑12‑06 关闭）。issue #8 在这一基线上新增按订单主动选择的永久锁定去向，用户于 2026‑12‑08 批准实施；原罚没池改称捐赠池。
+  - 目标：让交易对手可以把“不捐赠”作为接单条件，得到可查询、建单后不可变的可选承诺（§2.6）。不在目标内：保证所有订单的罚没款都不回流平台。协议不识别关联地址，不强制全局锁定，不增加双方另行签名或接单参数；默认仍为捐赠。
+  - 影响面：§2.6（新参数 `forfeitPolicy`）→ §3.3 G.E13 与 §3.4（按选择分流）→ §4.3 INV.8（捐赠池与永久锁定两路记账；恒等式加入锁定额与额外资产）→ §6.1（四个创建入口新增 `forfeitPolicy`；`withdrawForfeit` 改为 `withdrawDonation`；`getOrder` 新增字段；新增两个余额读接口）→ §6.2（新增 `ForfeitPolicySet`，作为每个创建入口的最后一条事件，#4 既有事件的相对顺序与相邻关系不变；`ProtocolFeeWithdrawn` 改为 `DonationWithdrawn`；`OrderCreated` 与 `Forfeited` 不变）→ §7.1 MET.FP1–FP4。
+  - 迁移与兼容：ABI 不兼容（创建入口选择器、治理提款入口与事件）；`getOrder` 只在末尾追加 `forfeitPolicy`，前 13 个字段可按原结构解码。合约不可升级，以新版本部署；旧版本上的订单按旧规则结束，不迁移。
+  - 回滚：锁定款不可解锁是本变更的目的，新版本内没有回滚路径；撤销本变更只能以另一新版本替代。
 ### 8.3 兼容别名（信息性）
 - （预留）为降低集成断裂，可在小版本周期内提供入口别名，明确弃用周期与移除时点。
 ## 9. 结果与性质（博弈观点，信息性）
@@ -571,7 +589,7 @@ function _safeTransferIn(token, subject, amount) internal {
     - 校验与消费：在签名入口（如 `settleWithSigs`）校验 `nonce == nonces[orderId][proposer]` 成立后，消费一次 `nonces[orderId][proposer]++`；旧签名在消费后失效。实现 MAY 额外维护 `acceptor` 侧的 nonce，但非必须。
 - Pull/CEI/授权/重入：提现前清零、`nonReentrant`、授权校验与来源记录。
 - 非标资产：由适配层与白名单策略（信息性，MAY）处理；异常资产路径显式失败。资产策略钩子的参考配置见附录 §16.6（信息性）。
-- 治理提款：实现 `forfeitBalance` 记账、`onlyGovernance` 守卫、CEI 顺序与 `nonReentrant`、ETH/ERC‑20 余额差核验；失败路径返回自定义错误（如 `ErrUnauthorized/ErrInsufficientForfeit`）。
+- 罚没去向与捐赠池治理提款：创建期解析并固化 `forfeitPolicy`（`Default → Donate`）；罚没时按选择记入 `donationBalance` 或 `lockedForfeitBalance`；捐赠池提款实现 `onlyGovernance` 守卫、CEI 顺序与 `nonReentrant`、ETH/ERC‑20 余额差核验，且只减少 `donationBalance`；`lockedForfeitBalance` 没有任何减少路径；失败路径返回自定义错误（如 `ErrUnauthorized/ErrInsufficientDonation`）。
  - 手续费参数（创建期校验 + 结清内联计算）：
   - 存储：订单在创建时固化 `feeRecipient` 与 `feeBps`（`feeRecipient=0` 或 `feeBps=0` 表示不计费）。
   - 校验：当 `feeRecipient != 0 ∧ feeBps > 0` 时，创建期 MUST 通过“唯一全局验证器”的只读有效性校验；已固化订单在运行期不再依赖验证器。参考实现见附录 §16.7（信息性）。
@@ -584,10 +602,11 @@ function _safeTransferIn(token, subject, amount) internal {
   - 无争议全额/签名金额/超时没收；覆盖 A≤E、计时器边界、Pull/CEI、授权与签名重放。
   - 手续费（BPS）结清三笔记账：`Payout=A−fee`、`Refund=E−A`、`Fee=floor(A*feeBps/10_000)`，且 `escrow=0`、每种 kind≤1。
   - 费率边界：`fee=0`（bps=0）与 `fee` 上限（`bps=bpsMax` 或 10_000）均应通过；签名结清（settleWithSigs）同样计费。
-  - 代下单（`createOrderFor/createAndDepositFor`）：订单 `client` 等于参数；托管款由调用方支付，`client` 的余额与授权不变；`client == address(0)` 与 `contractor == client` 回滚；`creator` 无任何订单权限，取消/结清的退款记入 `client`；事件顺序 `OrderCreated → OrderCreatedFor → EscrowDeposited`；直接下单入口行为不变。
-  - 争议到期：`now == disputeStart + D_dis` 起 `settleWithSigs` 回滚 `ErrExpired`（即使签名 `deadline` 更晚），前一秒仍可结清；到期后只能 `timeoutForfeit`，罚没资金只有治理可经 `withdrawForfeit` 提取，双方与代下单调用方均无可提余额。
+  - 代下单（`createOrderFor/createAndDepositFor`）：订单 `client` 等于参数；托管款由调用方支付，`client` 的余额与授权不变；`client == address(0)` 与 `contractor == client` 回滚；`creator` 无任何订单权限，取消/结清的退款记入 `client`；事件顺序 `OrderCreated → OrderCreatedFor → EscrowDeposited → ForfeitPolicySet`；直接下单入口行为不变。
+  - 争议到期：`now == disputeStart + D_dis` 起 `settleWithSigs` 回滚 `ErrExpired`（即使签名 `deadline` 更晚），前一秒仍可结清；到期后只能 `timeoutForfeit`，罚没资金按订单选择进入捐赠池（只有治理可经 `withdrawDonation` 提取）或永久锁定（任何人都不能提取），双方与代下单调用方均无可提余额。
   - 合约钱包签名（ERC‑1271）：钱包作为 `client` 或 `contractor` 均可协商结清；钱包拒绝、回滚、返回数据不足、校验中写状态以及未实现 ERC‑1271 的合约均回滚 `ErrBadSig`；有代码的签名者不回退 ECDSA；外部账户的高 `s` 签名仍被拒绝。
-  - 充值与罚没提取：向不存在的订单充值回滚 `ErrOrderNotFound`；充值入口在代币回调中重入被拒绝；`withdrawForfeit` 的 ERC‑20 余额差不等于 `amount` 时整笔回滚。
+  - 充值与捐赠池提取：向不存在的订单充值回滚 `ErrOrderNotFound`；充值入口在代币回调中重入被拒绝；`withdrawDonation` 的 ERC‑20 余额差不等于 `amount` 时整笔回滚。
+  - 罚没去向（CHG‑2026‑12‑08）：四个创建入口的默认值（`Default → Donate`）与显式 `Donate/Lock` 都按入参入库，建单后不可修改且可查询；越界取值回滚；两种选择的 `timeoutForfeit` 守卫与时间点一致；捐赠款只进捐赠池，锁定款只进锁定账户，都不进入任何用户余额；重复罚没回滚；不同订单与不同资产之间不串账；同一资产捐赠 100、锁定 200 时捐赠池最多提取 100，提取后合约仍持有 200 且任何入口都取不出；直接转入的资产不计入捐赠池；ETH 与 ERC‑20 均覆盖；结清、退款、取消、签名结清与超时条件不因选择而改变。
 ## 13. 分阶段开放与治理（Phased Opening & Governance）
 
 ### 13.1 透明安全阀（信息性，MAY）
@@ -617,11 +636,11 @@ function _safeTransferIn(token, subject, amount) internal {
 ### 16.1 术语与符号表（选摘）
 - `E` 托管额；`A` 结清额；`V` 买方价值；`C` 卖方成本；
 - `D_due/D_rev/D_dis` 履约/评审/争议窗口；`startTime/readyAt/disputeStart` 锚点；
-- `ForfeitPool` 罚没逻辑账户（默认沉淀；仅治理提款；默认用于协议费用，其他用途须经社区决议）。
+- `forfeitPolicy` 罚没去向选择（`Donate` 默认 / `Lock`；创建期固化，不可修改）；`DonationPool` 捐赠池（`donationBalance`，仅治理经 `withdrawDonation` 提取，默认用于协议运营，其他用途须经社区决议）；永久锁定（`lockedForfeitBalance`，只增不减，没有任何外流路径）。
 - `feeRecipient/feeBps` 手续费参数（创建期固化；`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）；费用验证器（FeeValidator，MAY，仅创建期只读校验）；`payoutToSeller = A − fee`。
 
 ### 16.2 指标与事件口径表（简）
-- 事件：`OrderCreated/OrderCreatedFor/EscrowDeposited/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/ProtocolFeeWithdrawn`。
+- 事件：`OrderCreated/ForfeitPolicySet/OrderCreatedFor/EscrowDeposited/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/DonationWithdrawn`。
 
 ### 16.3 博弈附录：立即妥协的唯一 SPE（信息性）
 模型与前提（可检验）
@@ -670,7 +689,7 @@ function _safeTransferIn(token, subject, amount) internal {
 ### 16.5 目标与条款对照（WHY→WHAT）
 
 * **无仲裁（最小内置）** → §1.1 禁止裁量清单、§3.1 允许转换清单、§3.3 守卫（Condition/Subject/Effects/Failure）、§6.1 最小函数集
-* **协作自促进（对称没收威慑）** → §2.7 "不可达一致"触发器（限时到期）、§4.3 INV.8（罚没资产留存合约）、§9.1 性质 R1–R4、§16.3 唯一 SPE（立即妥协）
+* **协作自促进（对称没收威慑）** → §2.7 "不可达一致"触发器（限时到期）、§4.3 INV.8（罚没资产按订单选择计入捐赠池或永久锁定）、§9.1 性质 R1–R4、§16.3 唯一 SPE（立即妥协）
 * **可信中立** → §1.2 确定性时间窗/对称规则/开放事件、§2.2 时间与计时器、§5.1 签名与重放、§7.1 指标（公共审计）
 * **可验证与可重放** → §1.3 最小证据集、§2.3 金额口径（A≤E）、§4.2 不变量 INV.1–13、§6.2 事件（最小字段）
 * **A2A 生命周期对接** → §1.4 调用路径、§6.3 授权与来源
