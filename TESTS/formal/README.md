@@ -40,6 +40,8 @@
 
 2026‑12‑08 重跑全部规约（模型与规约未改，solc 0.8.31，z3 4.13.3 经 `z3shim`，单查询 120 s，与其它会话共用主机，合计约 45 分钟）：`SpecForCreate` 11/11、`SpecForFunding` 10/10、`SpecForPermissions` 7/7、`SpecForPayouts` 6 证明 2 未证出（第 185 行 F7 的 `modelCreditCount == 1`，第 195 行 F8），托管账本 15 个合约 58/58，0 个反例，脚本退出码 3。
 
+修复 uint48 时间窗溢出（`bb824c0`，9 处截止时间改为 uint256 相加）后，模型重新生成并全部重跑：`SpecForCreate` 11/11、`SpecForFunding` 10/10、`SpecForPermissions` 7/7、`SpecForPayouts` 6/8（第 185、195 行仍是 unknown，单查询放宽到 600 s 也不变），托管账本 14 个合约在 120 s 下全部证明，`SpecLedgerApproveReceipt` 在 120 s 下 10/12（第 198、209 行的 P1 超时），600 s 下 12/12。0 个反例。`.claude/skills/formal-escrow-ledger/scripts/ledger run` 已按合约给 `SpecLedgerApproveReceipt` 600 s，全量一次通过（58/58，退出码 0）。
+
 未证出的 F8′ 要经过 `_settle` 的手续费乘除（非线性算术），Spacer 返回 unknown；上一轮把单查询超时放宽到 600 s 后，仍在 65 s 内返回 unknown，所以加长超时没有用。它不是反例。对应行为由单元测试覆盖：现有结清用例中的 escrow 清零断言，以及不变量 `invariant_SingleCreditPerOrder`。
 
 ## 变异检验

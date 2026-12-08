@@ -7,8 +7,10 @@
 
 Env for run: SOLC (default ~/.local/share/svm/0.8.31/solc-0.8.31, then solc on PATH),
 SMT_TIMEOUT_MS (runner default 120000), LEDGER_MEM_KB (default 1300000, ulimit -v for solc and z3).
+A contract in SLOW runs on its own with the limits listed there, unless the variable is set.
 Exit codes of run are those of TESTS/formal/run-smtchecker.sh: 0 proved, 1 counterexample or error, 3 unproved.
 """
+import fnmatch
 import os
 import pathlib
 import re
@@ -27,6 +29,10 @@ import extract_model  # noqa: E402
 CREATE = ["SpecLedgerCreateOrder", "SpecLedgerCreateOrderFor", "SpecLedgerCreateAndDeposit", "SpecLedgerCreateAndDepositFor"]
 SETTLE = ["SpecLedgerApproveReceipt", "SpecLedgerTimeoutSettle", "SpecLedgerSettleWithSigs"]
 ALL = "SpecLedger*"
+LEDGER_SPEC = "TESTS/formal/EscrowLedgerSpec.sol"
+# Contracts that time out under the runner defaults. Measured at bb824c0: SpecLedgerApproveReceipt proves 10 of 12
+# at 120 s per query and 12 of 12 at 600 s (689 s in total, under a 2.6 GB cap).
+SLOW = {"SpecLedgerApproveReceipt": {"SMT_TIMEOUT_MS": "600000", "LEDGER_MEM_KB": "2600000"}}
 
 # NESPCore function -> SpecLedger contracts whose proofs run it.
 COVERAGE = {
@@ -128,12 +134,25 @@ def find_solc():
     sys.exit("ledger: need solc >= 0.8.30 for the SMTChecker; set SOLC (0.8.24/0.8.28 static builds cannot load libz3 4.13)")
 
 
-def run(contracts):
-    env = dict(os.environ, SOLC=find_solc())
+def run_group(contracts, limits):
+    env = {**limits, **os.environ, "SOLC": find_solc()}
     mem = env.get("LEDGER_MEM_KB", "1300000")
-    args = " ".join("'%s'" % c for c in (contracts or [ALL]))
+    args = " ".join("'%s'" % c for c in contracts)
     cmd = "ulimit -v %s; exec TESTS/formal/run-smtchecker.sh %s" % (mem, args)
     return subprocess.run(["bash", "-c", cmd], cwd=ROOT, env=env).returncode
+
+
+def run(contracts):
+    known = re.findall(r"^contract (SpecLedger\w+)", (ROOT / LEDGER_SPEC).read_text(), re.M)
+    wanted = contracts or [ALL]
+    slow = [c for c in known if c in SLOW and any(fnmatch.fnmatchcase(c, w) for w in wanted)]
+    rest = [w for w in wanted if w not in SLOW]
+    if slow and rest:
+        rest = [c for c in known if c not in SLOW and any(fnmatch.fnmatchcase(c, w) for w in rest)] + [
+            w for w in rest if not any(fnmatch.fnmatchcase(c, w) for c in known)]
+    codes = [run_group(rest, {})] if rest else []
+    codes += [run_group([c], SLOW[c]) for c in slow]
+    return 1 if 1 in codes else max(codes)
 
 
 def main(argv):

@@ -24,7 +24,7 @@ description: Formal proof with the solc SMTChecker (CHC engine) that every NESPC
 
 ## Coverage record
 
-Sync commit: `9fadae7`
+Sync commit: `bb824c0`
 
 At that commit the models in `TESTS/formal/generated/` match `CONTRACTS/core/NESPCore.sol`, and every contract below passed.
 
@@ -60,11 +60,11 @@ python3 TESTS/formal/extract_model.py --check                    # exit 1 when a
 ```bash
 python3 TESTS/formal/extract_model.py --check || python3 TESTS/formal/extract_model.py
 git diff -- TESTS/formal/generated/          # read it: every change must mirror the code change
-.claude/skills/formal-escrow-ledger/scripts/ledger run                                          # all 15 contracts, about 15 min
+.claude/skills/formal-escrow-ledger/scripts/ledger run                                          # all 15 contracts, about 25 min
 .claude/skills/formal-escrow-ledger/scripts/ledger run SpecLedgerCancelOrder SpecLedgerTimeoutForfeit   # what scope named
 ```
 
-- Each contract takes 45 to 190 s and peaks around 0.6 GB. The helper caps memory at `LEDGER_MEM_KB` (default 1300000). Run contracts one after another on this host, not in parallel.
+- Each contract takes 45 to 125 s and peaked around 0.6 GB when last measured. The helper caps memory at `LEDGER_MEM_KB` (default 1300000). `SpecLedgerApproveReceipt` is the exception. `ledger run` gives it 600 s per query and a 2.6 GB cap through `SLOW` in `scripts/ledger`, and it takes about 11 min. Run contracts one after another on this host, not in parallel.
 - The helper picks `~/.local/share/svm/0.8.31/solc-0.8.31`, or `SOLC` when set. It needs solc 0.8.30 or later, because the 0.8.24 and 0.8.28 static builds cannot load libz3 4.13. The runner uses a `z3` on PATH, or `TESTS/formal/z3shim/z3` (libz3 via ctypes) when there is none.
 - `SMT_TIMEOUT_MS` sets the per-query limit (runner default 120000). Logs go to `out/smtchecker/<Contract>.log`.
 - The runner refuses to start when a model is stale. `TESTS/formal/run-smtchecker.sh` with no arguments also runs the older `SpecFor*` lifecycle proofs in `CreateOrderForSpec.sol`, about 22 min in total.
@@ -76,7 +76,7 @@ Each contract prints `proved= unproved= counterexamples= errors=` and the spec l
 - **Counterexample.** Map the line to a property by its assert shape (`rg -n "assert\(" TESTS/formal/EscrowLedgerSpec.sol`). Through the z3shim solc prints no transaction trace. Work out the entry point and the start state (state, escrow, sender, clock, fee choice, signature verdict) that make the assert false. Tell it as steps in the code's words. Then replay it on the real contract with a forge test, or with the verify-nesp skill in `.claude/skills/verify-nesp`.
   - **Real bug.** The replay moves money wrongly on deployed bytecode. Report it, and change product code only if the user asks.
   - **Modeling error.** The start state cannot happen in NESPCore, or the trace depends on a `MODEL` line (signature oracle, fee range, ghost recorders, single order slot). P0 exists because the first version of this spec gave exactly that. It created an order over an id that already held escrow. Fix the spec or the extractor, and write down why.
-- **Unknown (exit 3).** Spacer gave up or hit `SMT_TIMEOUT_MS`. That is not a proof and not a bug. Results can flip when the spec file changes, because AST ids change, or when the host is loaded. Rerun that contract alone, then with `SMT_TIMEOUT_MS=180000`. If it stays unknown, split its `prove*` function into cases whose `require`s together cover every input. `SpecLedgerApproveReceipt` does that, with the client from Executing, the client from other states, and everyone else. Never add a `require` that drops inputs, and never weaken an assert to get a pass.
+- **Unknown (exit 3).** Spacer gave up or hit `SMT_TIMEOUT_MS`. That is not a proof and not a bug. At `bb824c0`, which widened the window sums to uint256, the two P1 asserts of `SpecLedgerApproveReceipt` went unknown at 120 s per query and were proved at 600 s. That is why it is in `SLOW`. Results can flip when the spec file changes, because AST ids change, or when the host is loaded. Rerun that contract alone, then with `SMT_TIMEOUT_MS=180000`. If it stays unknown, split its `prove*` function into cases whose `require`s together cover every input. `SpecLedgerApproveReceipt` does that, with the client from Executing, the client from other states, and everyone else. Never add a `require` that drops inputs, and never weaken an assert to get a pass.
 - **Errors.** "Error during interaction with the solver" happened during setup when `SMT_TIMEOUT_MS=300000` ran into the memory cap. Use a shorter timeout or, if RAM allows, a larger `LEDGER_MEM_KB`.
 
 ## Updating it after an intended change
@@ -87,14 +87,14 @@ Each contract prints `proved= unproved= counterexamples= errors=` and the spec l
 
 ## Baseline at the sync commit
 
-Run on 2026-12-06 with solc 0.8.31, z3 4.13.3 through the z3shim, and 120 s per query. All 58 asserts were proved, with no unknowns and no counterexamples, in 910 s.
+Run on 2026-12-08 with `ledger run`, solc 0.8.31 and z3 4.13.3 through the z3shim, on a host shared with other work. All 58 asserts were proved, with no unknowns and no counterexamples, in about 1,550 s. Every contract ran at 120 s per query except `SpecLedgerApproveReceipt`, which ran at 600 s.
 
 | Contract | Proved | Time |
 |---|---|---|
-| `SpecLedgerCreateOrder`, `SpecLedgerCreateOrderFor`, `SpecLedgerCreateAndDeposit`, `SpecLedgerCreateAndDepositFor`, `SpecLedgerDepositEscrow` | 3/3 each | 45 to 46 s each |
-| `SpecLedgerAcceptOrder`, `SpecLedgerMarkReady`, `SpecLedgerRaiseDispute`, `SpecLedgerExtendDue`, `SpecLedgerExtendReview` | 3/3 each | 42 to 44 s each |
-| `SpecLedgerApproveReceipt` | 12/12 | 190 s |
-| `SpecLedgerTimeoutSettle`, `SpecLedgerSettleWithSigs` | 4/4 each | 71 s, 85 s |
+| `SpecLedgerCreateOrder`, `SpecLedgerCreateOrderFor`, `SpecLedgerCreateAndDeposit`, `SpecLedgerCreateAndDepositFor`, `SpecLedgerDepositEscrow` | 3/3 each | 49 to 75 s each |
+| `SpecLedgerAcceptOrder`, `SpecLedgerMarkReady`, `SpecLedgerRaiseDispute`, `SpecLedgerExtendDue`, `SpecLedgerExtendReview` | 3/3 each | 46 to 57 s each |
+| `SpecLedgerApproveReceipt` | 12/12 at 600 s per query (10/12 at 120 s) | 687 s |
+| `SpecLedgerTimeoutSettle`, `SpecLedgerSettleWithSigs` | 4/4 each | 123 s, 74 s |
 | `SpecLedgerCancelOrder`, `SpecLedgerTimeoutForfeit` | 4/4 each | 60 s, 59 s |
 
 ## Shown to fail
