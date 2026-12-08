@@ -3,7 +3,7 @@
 # Requires: python3; solc >= 0.8.30 (set SOLC); a `z3` executable on PATH. Hosts that only have
 # the libz3 shared library can use TESTS/formal/z3shim/z3 (picked automatically when no z3 is found).
 #
-# Usage:  TESTS/formal/run-smtchecker.sh [Contract ...]      default: every spec contract
+# Usage:  TESTS/formal/run-smtchecker.sh [Contract|'Pattern*' ...]   default: every Spec* contract in TESTS/formal/*Spec.sol
 # Env:    SOLC (default: solc)  SMT_TIMEOUT_MS per query (default: 120000)  OUT_DIR (default: out/smtchecker)
 # Exit:   0 all proved; 1 counterexample or tool error; 3 some assertions unproved (solver unknown/timeout).
 set -euo pipefail
@@ -12,11 +12,16 @@ cd "$(dirname "$0")/../.."
 SOLC="${SOLC:-solc}"
 TIMEOUT_MS="${SMT_TIMEOUT_MS:-120000}"
 OUT_DIR="${OUT_DIR:-out/smtchecker}"
-SPEC=TESTS/formal/CreateOrderForSpec.sol
-CONTRACTS=("$@")
-if [ ${#CONTRACTS[@]} -eq 0 ]; then
-    CONTRACTS=(SpecForCreate SpecForFunding SpecForPermissions SpecForPayouts)
-fi
+ALL=($(grep -ho "^contract Spec[A-Za-z0-9_]*" TESTS/formal/*Spec.sol | cut -d' ' -f2))
+CONTRACTS=()
+for arg in "${@:-Spec*}"; do
+    matched=0
+    for c in "${ALL[@]}"; do
+        # shellcheck disable=SC2053
+        if [[ $c == $arg ]]; then CONTRACTS+=("$c"); matched=1; fi
+    done
+    [ "$matched" -eq 1 ] || CONTRACTS+=("$arg")
+done
 
 if ! command -v z3 >/dev/null 2>&1; then
     export PATH="$PWD/TESTS/formal/z3shim:$PATH"
@@ -30,6 +35,12 @@ mkdir -p "$OUT_DIR"
 
 status=0
 for c in "${CONTRACTS[@]}"; do
+    SPEC=$(grep -l "^contract $c " TESTS/formal/*Spec.sol | head -1 || true)
+    if [ -z "$SPEC" ]; then
+        echo "$c: no contract of that name in TESTS/formal/*Spec.sol"
+        status=1
+        continue
+    fi
     log="$OUT_DIR/$c.log"
     start=$(date +%s)
     "$SOLC" --base-path . \
