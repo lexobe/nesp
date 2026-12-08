@@ -253,8 +253,10 @@
 
 ---
 
-### 11. CreateOrderForTest（47 测试）— issue #4 代下单（2026‑12‑06 增量）
-**文件**：`TESTS/unit/CreateOrderFor.t.sol`
+### 11. CreateOrderForTest（47 测试）— issue #4 代下单（2026‑12‑06 增量，已随 issue #9 退役）
+> 已退役：issue #9 删除了 `createOrderFor`、`createAndDepositFor` 与 `OrderCreatedFor`（白皮书 CHG‑2026‑12‑08b）。本节记录的是 9a77b32 及之前的版本，测试文件最后存在于 9a77b32（`git show 9a77b32:TESTS/unit/CreateOrderFor.t.sol`）。仍适用的性质已迁到直接建单入口，见第 17 节。
+
+**文件**：`TESTS/unit/CreateOrderFor.t.sol`（已删除）
 
 **覆盖**：
 - 买方取参数：存储字段、默认窗口、与直接下单共用订单号序列；fuzz：任意 `client` 都按参数存储，结果与 `createOrder` 逐字段一致。
@@ -275,6 +277,8 @@
 ---
 
 ### 12. 争议到期、充值防护与 ERC‑1271（2026‑12‑06 增量）
+> 本节的 `withdrawForfeit`、ForfeitPool 在 issue #8 后改名为 `withdrawDonation`、捐赠池（第 16 节）；文中合约钱包经 `createAndDepositFor` 成为委托方的用例，在 issue #9 后改为钱包自己建单（第 17 节）。
+
 **来源**：PR #2 的合约修复（不含 `.cursor/skills` 验证技能、TLA+ 模型与 evmbench）；issue #4 §2 的 ERC‑1271。
 
 **合约改动**：
