@@ -4,7 +4,7 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
-> 2026‑12‑06 增量：issue #4 代下单见第 11 节；PR #2 合约修复与 ERC‑1271 见第 12 节。当前 14 个套件、232 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，已知问题见第 15 节。当前 18 个套件、255 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
 
 ---
 
@@ -293,6 +293,66 @@
 **本次运行**（forge 1.10.1，solc 0.8.24）：14 个套件，232 个测试全部通过；InvariantTest 的 13 个 invariant：256 runs，3840 次调用，0 revert。
 
 **变异检验**：对 `NESPCore.sol` 逐个注入 8 个缺陷，全部被单元测试捕获：去掉争议到期检查、去掉 `ErrOrderNotFound`、去掉 `depositEscrow` 或 `createAndDeposit` 的 `nonReentrant`、去掉 `withdrawForfeit` 余额差校验、只用 ECDSA、先 ECDSA 后回退 ERC‑1271、去掉 `withdrawForfeit` 的治理检查。其中去掉争议到期检查、去掉治理检查两项也被新增不变量捕获。
+
+---
+
+### 13. 覆盖率缺口补测（2026‑12‑07 至 12‑08 增量）
+**来源**：`forge coverage` 报告里没有测试跑到的路径。补测前 NESPCore 行覆盖 97.19%（242/249），分支 82.35%（84/102），函数 32/33；`extendReview` 的成功路径、冻结订单拒绝充值、`receive()` 和重入锁的回滚分支都没有被计入。
+
+**测试**
+- `GuardCoverageTest`（17）：`TESTS/unit/GuardCoverage.t.sol`，测试合约放在 `TESTS/helpers/Fixtures.sol`（与链上验收流程共用）。
+  - 窗口延长：承包方在 Executing 和 Reviewing 中延长评审期，新值生效并发出 `ReviewExtended`；延长后原评审期到点不能 `timeoutSettle`，新评审期到点才可以；不晚于当前值、争议中延长都回滚；`extendDue` 在 Reviewing 中或不晚于当前值时回滚。
+  - 冻结订单：争议中、已结清、已罚没、已取消的订单拒绝充值（`ErrFrozen`），托管额不变。
+  - 创建时手续费守卫：费率超过 10000、手续费校验器拒绝，都不能下单。
+  - 到账与记账不符的代币：转入时少到账的代币不能充值；转出时多扣合约余额的代币不能提现，可提余额保留。
+  - ETH 转账失败：收不了 ETH 的账户提现失败、罚没池提给收不了 ETH 的地址失败，余额都保留；提取金额超过罚没池余额回滚 `ErrInsufficientForfeit`。
+  - 治理权限：非治理地址调用 `setGovernance`、`schedulePause`、`cancelPause`、`setFeeValidator` 回滚；`setGovernance(address(0))` 回滚。
+  - 直接转入的 ETH：被合约接收，但不记到任何人名下，也不进罚没池。
+  - 重入：代币在 `transferFrom` 回调里依次重入 13 个带 `nonReentrant` 的入口，每次都回滚 `ErrReentrant`，外层充值照常完成。forge coverage 只把修饰器的回滚分支记在其中一个内联副本上，所以要全部 13 个入口都重入才计满。
+- `DeployScriptTest`（2）：`TESTS/unit/DeployScript.t.sol`，运行 `script/DeployBaseSepolia.s.sol`，核对治理、费用校验器、铸币和 `deployments/` 记录；部署者余额不足时拒绝部署。
+- `ERC1271SettlementTest` 新增 2 个：钱包的 `setMode`、`execute` 只允许持有人；`execute` 原样抛出被调合约的回滚。
+
+**修复**：部署脚本用 `vm.writeFile` 写 `deployments/`，但 `foundry.toml` 没有给写权限，`forge script` 在模拟阶段就失败、不会广播。已在 `foundry.toml` 加 `fs_permissions`。
+
+**本次运行**（2026‑12‑08，forge 1.10.1，solc 0.8.24）：18 个套件，255 个测试全部通过（含第 14 节的回放测试）。`forge coverage --no-match-coverage '(TESTS/|lib/)'`：
+
+| 文件 | 行 | 语句 | 分支 | 函数 |
+|---|---|---|---|---|
+| CONTRACTS/core/NESPCore.sol | 249/249 | 325/325 | 102/102 | 33/33 |
+| CONTRACTS/mocks/AlwaysYesValidator.sol | 1/1 | 1/1 | 0/0 | 1/1 |
+| CONTRACTS/mocks/MockERC1271Wallet.sol | 22/22 | 20/20 | 8/8 | 6/6 |
+| CONTRACTS/mocks/MockERC20.sol | 2/2 | 1/1 | 0/0 | 2/2 |
+| script/DeployBaseSepolia.s.sol | 39/39 | 40/40 | 2/2 | 2/2 |
+| 合计 | 313/313（100%） | 387/387（100%） | 112/112（100%） | 44/44（100%） |
+
+覆盖范围是 `CONTRACTS/` 和部署脚本。不加过滤时 forge 会把测试代码和形式化规约也算进分母，而形式化规约从不由 forge 执行。
+
+**变异检验**：对 `NESPCore.sol` 逐个注入 8 个缺陷，全部被本节用例捕获：`extendReview` 不写新值、去掉 `ErrFrozen` 检查、去掉充值到账校验、去掉提现余额差校验、提现忽略 ETH 转账失败、去掉罚没池余额检查（变成算术下溢）、去掉费率上限、去掉 `setGovernance` 零地址检查。另 6 个也全部捕获：部署脚本不设费用校验器、去掉余额检查、去掉 `deployments/` 写权限，`markReady` 去掉 `nonReentrant`，钱包 `setMode` 去掉持有人检查、`execute` 吞掉回滚。
+
+**加深的不变量运行**：`FOUNDRY_INVARIANT_RUNS=1024 FOUNDRY_INVARIANT_DEPTH=30`（默认 256 runs、深度 15），13 个 invariant 全部通过，约 3 万次调用，0 revert。
+
+**覆盖率 100% 不等于安全证明**：它只说明每一行、每个分支至少被执行过一次。2026‑12‑08 发现的 uint48 时间窗溢出（见第 15 节）在 100% 覆盖率下仍然存在。
+
+### 14. 链上覆盖率（2026‑12‑08）
+**做法**：`.claude/skills/verify-nesp/journeys/onchain-coverage.sh` 用真实签名交易走遍 `CONTRACTS/` 的每个入口、回滚点和分支，回滚也作为状态为 0 的交易上链。`nespv export-replay` 导出整串交易、合约创建和只读调用，并核对每个合约地址上的运行时代码等于本仓库的构建产物。`TESTS/onchain/OnchainReplay.t.sol` 按原区块号、原时间、原发送方逐笔重放，用原部署者和原 nonce 重新创建合约，使地址和 EIP‑712 域一致，并要求每笔的成败、回滚数据、事件和读数与链上记录完全相同。在这个测试上跑 forge coverage，得到的就是这串链上交易实际走过的代码。
+
+**结果**
+| 运行 | 链 | 交易 / 其中回滚 | CONTRACTS 覆盖率 |
+|---|---|---|---|
+| 本地 `nespv launch` | anvil 31337 | 192 / 81 | 行、语句、分支、函数均 100% |
+| 测试链路径演练 `nespv attach base-sepolia`（`TESTS/onchain/runs/rehearsal-reh-1.json`） | 本地 anvil，chain id 84532，2 秒出块 | 193 / 81 | 行 274/274、语句 347/347、分支 110/110、函数 42/42 |
+| Base Sepolia 正式运行 | 84532 | 未运行（等待测试 ETH 到账） | 未测 |
+
+演练替代了测试链上的这些环节，它们在正式运行前都没有验证过：公共 RPC 的延迟与限流、Base 的 L1 数据费、`PAUSE_DELAY` 的 1 天等待（演练里用 `evm_increaseTime` 拨过去）、水龙头转账（演练里用 `anvil_setBalance`）。
+
+**范围与含义**：覆盖率在 forge 的无优化构建上测量，链上是优化构建，两者靠运行时代码核对和逐笔结果相等联系起来。部署脚本不在链上覆盖率范围内，它在 `attach` 时真实执行，覆盖率由 `DeployScriptTest` 给出。
+
+### 15. 已知问题：uint48 时间窗相加溢出（2026‑12‑08 发现，待决定）
+`NESPCore.sol` 有 9 处把 uint48 时间戳与 uint48 窗口在 uint48 内相加（241、249、270、281、292、297、308、324、366 行），和超过 `2^48−1` 时 Panic(0x11) 回滚。窗口只能单调延长，回不去。本地复现：
+- 承接方在执行或评审中 `extendReview` 到溢出，交付后验收、争议、取消、超时结清全部回滚，托管永久锁住（承接方一方即可做到）。
+- 创建时 `disSec` 或 `revSec` 取到溢出值，进入争议或评审后同样锁住；有效签名也在签名校验之前撞上溢出。
+- 委托方 `extendDue` 到溢出，承接方不能交付和争议，委托方不能取消；委托方验收和承接方取消仍可用，不锁钱。
+覆盖率 100% 和托管账本的形式化证明都没有发现它：前者只要求每个分支执行过一次，后者证明的是账目守恒，回滚不改变状态，订单“总有出口”的活性不在证明范围内。修复方案未定，合约未改。
 
 ---
 
