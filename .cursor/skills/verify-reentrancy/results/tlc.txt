@@ -1,14 +1,14 @@
 TLC2 Version 2.19 of 08 August 2024 (rev: 5a47802)
-Running breadth-first search Model-Checking with fp 15 and seed -4235405315142890408 with 1 worker on 4 cores with 3330MB heap and 64MB offheap memory [pid: 9903] (Linux 6.12.113+ amd64, Ubuntu 21.0.13.0.3 x86_64, MSBDiskFPSet, DiskStateQueue).
-Parsing file /agent/repos/nesp/.cursor/skills/verify-reentrancy/model/Reentrancy.tla
+Running breadth-first search Model-Checking with fp 75 and seed 1183315973354336950 with 1 worker on 2 cores with 1708MB heap and 64MB offheap memory [pid: 639224] (Linux 7.0.0-30-generic amd64, Eclipse Adoptium 21.0.13.1 x86_64, MSBDiskFPSet, DiskStateQueue).
+Parsing file /home/lexobe/workspaces/nesp/.cursor/skills/verify-reentrancy/model/Reentrancy.tla
 Parsing file /tmp/Integers.tla
 Parsing file /tmp/Naturals.tla
 Semantic processing of module Naturals
 Semantic processing of module Integers
 Semantic processing of module Reentrancy
-Starting... (2026-12-03 08:20:23)
+Starting... (2026-12-08 14:10:00)
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-03 08:20:23.
+Finished computing initial states: 1 distinct state generated at 2026-12-08 14:10:00.
 Model checking completed. No error has been found.
   Estimates of the probability that TLC did not check all reachable states
   because two distinct states had the same fingerprint:
@@ -16,5 +16,5 @@ Model checking completed. No error has been found.
 7 states generated, 4 distinct states found, 0 states left on queue.
 The depth of the complete state graph search is 3.
 The average outdegree of the complete state graph is 1 (minimum is 0, the maximum 2 and the 95th percentile is 2).
-Finished in 00s at (2026-12-03 08:20:23)
+Finished in 00s at (2026-12-08 14:10:00)
 
