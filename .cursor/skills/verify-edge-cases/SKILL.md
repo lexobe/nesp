@@ -45,4 +45,4 @@ Deleting the `order.client == address(0)` check makes `test_missing_order_deposi
 
 The withdraw fee-on-transfer case plants a credit with `vm.store` because a fee-on-transfer deposit is supposed to revert before a credit exists. The slot is `_balances[token][contractor]`, storage slot 7 of `NESPCore` after `pendingGovernance`, `paused`, `pendingPause`, `pauseEta`, and `feeValidator`. If a variable is inserted above `_balances`, this test becomes a modeling error: it will revert `ErrZeroAmount` instead of `Fee-on-transfer not supported`. Treat that as exit 1 until the slot in the harness is updated to the new layout. Do not point the store at a different slot to force a pass without checking `forge inspect NESPCore storage-layout`.
 
-Not checked: governance `withdrawForfeit` fee-on-transfer. That assertion lives in `verify-fund-conservation`.
+Not checked: governance `withdrawDonation` fee-on-transfer. That assertion lives in `verify-fund-conservation`.

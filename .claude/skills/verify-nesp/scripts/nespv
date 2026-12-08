@@ -39,6 +39,7 @@ ARTIFACTS = {
     "AlwaysYesValidator": "CONTRACTS/mocks/AlwaysYesValidator.sol:AlwaysYesValidator",
 }
 STATES = ["Initialized", "Executing", "Reviewing", "Disputing", "Settled", "Forfeited", "Cancelled"]
+POLICIES = ["Default", "Donate", "Lock"]  # ForfeitPolicy (WP §2.6); an order holds Donate or Lock
 ENUMS = {
     "OrderState": STATES,
     "SettleActor": ["Client", "Timeout", "Negotiated"],
@@ -48,6 +49,7 @@ ORDER_FIELDS = [
     ("client", "address"), ("contractor", "address"), ("tokenAddr", "address"), ("state", "state"),
     ("dueSec", "uint"), ("revSec", "uint"), ("escrow", "uint"), ("startTime", "uint"), ("readyAt", "uint"),
     ("disputeStart", "uint"), ("disSec", "uint"), ("feeRecipient", "address"), ("feeBps", "uint"),
+    ("forfeitPolicy", "policy"),
 ]
 
 ENV = dict(os.environ)
@@ -474,6 +476,8 @@ def read_order(st, oid):
             order[name] = label(st, "0x" + w[-40:])
         elif kind == "state":
             order[name] = STATES[v] if v < len(STATES) else str(v)
+        elif kind == "policy":
+            order[name] = POLICIES[v] if v < len(POLICIES) else str(v)
         else:
             order[name] = str(v)
     return order
@@ -704,10 +708,12 @@ def write_env(st):
             "export ETH='%s'" % ZERO,
             "export ZERO='%s'" % ZERO,
             'export PATH="%s:$PATH"' % _foundry,
-            "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16)'",
-            "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)'",
-            "export CREATE_ORDER_FOR='createOrderFor(address,address,address,uint48,uint48,uint48,address,uint16)'",
-            "export CREATE_AND_DEPOSIT_FOR='createAndDepositFor(address,address,address,uint48,uint48,uint48,address,uint16,uint256)'",
+            # forfeitPolicy (uint8 in the ABI): 0 Default (stored as Donate), 1 Donate, 2 Lock
+            "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16,uint8)'",
+            "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)'",
+            "export CREATE_ORDER_FOR='createOrderFor(address,address,address,uint48,uint48,uint48,address,uint16,uint8)'",
+            "export CREATE_AND_DEPOSIT_FOR='createAndDepositFor(address,address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)'",
+            "export WITHDRAW_DONATION='withdrawDonation(address,address,uint256)'",
             "export SETTLE_WITH_SIGS='settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)'",
         ] + ["export %s='%s'" % (k.upper(), v) for k, v in st["contracts"].items()] + [
             "export %s='%s'" % (r.upper(), st["roles"][r]["addr"]) for r in ROLES] + [
@@ -901,14 +907,16 @@ def cmd_balances(argv):
         w_eth = int(call_raw(st, "core", "withdrawableOf(address,address)", [ZERO, addr]), 16)
         w_tok = int(call_raw(st, "core", "withdrawableOf(address,address)", [token, addr]), 16)
         rows.append({"who": name, "address": addr, "eth_wei": eth, "token": str(tok), "withdrawable_eth": str(w_eth), "withdrawable_token": str(w_tok)})
-    pool = {"eth": str(int(call_raw(st, "core", "forfeitBalance(address)", [ZERO]), 16)),
-            "token": str(int(call_raw(st, "core", "forfeitBalance(address)", [token]), 16))}
+    pools = {kind: {"eth": str(int(call_raw(st, "core", "%s(address)" % kind, [ZERO]), 16)),
+                    "token": str(int(call_raw(st, "core", "%s(address)" % kind, [token]), 16))}
+             for kind in ("donationBalance", "lockedForfeitBalance")}
     n = seq(st)
-    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "rows": rows, "forfeitBalance": pool}, indent=2))
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "rows": rows, **pools}, indent=2))
     lines = ["[%s %s] balances (wei)" % (n, lab), "  %-10s %26s %26s %22s %22s" % ("who", "eth", "token", "withdrawable_eth", "withdrawable_token")]
     for r in rows:
         lines.append("  %-10s %26s %26s %22s %22s" % (r["who"][:10], r["eth_wei"], r["token"], r["withdrawable_eth"], r["withdrawable_token"]))
-    lines.append("  forfeitBalance eth=%s token=%s" % (pool["eth"], pool["token"]))
+    for kind, pool in pools.items():
+        lines.append("  %s eth=%s token=%s" % (kind, pool["eth"], pool["token"]))
     print("\n".join(lines))
     journal(st, "\n".join(lines))
     return 0

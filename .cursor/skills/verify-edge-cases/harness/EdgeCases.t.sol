@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 import {AlwaysYesValidator} from "mocks/AlwaysYesValidator.sol";
 
 contract FeeOnTransferToken {
@@ -51,7 +51,7 @@ contract EdgeCaseSkillTest is NESPHarness {
         core.withdraw(address(0));
         vm.prank(governance);
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
-        core.withdrawForfeit(address(0), governance, 0);
+        core.withdrawDonation(address(0), governance, 0);
     }
 
     function test_missing_order_deposit_reverts_not_found() public {
@@ -104,7 +104,7 @@ contract EdgeCaseSkillTest is NESPHarness {
         FeeOnTransferToken taxed = new FeeOnTransferToken();
         taxed.mint(client, 100 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         vm.startPrank(client);
         taxed.approve(address(core), 10 ether);
         vm.expectRevert(bytes("Transfer amount mismatch"));
@@ -145,20 +145,20 @@ contract EdgeCaseSkillTest is NESPHarness {
         core.setFeeValidator(address(0));
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 1);
+        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 1, ForfeitPolicy.Default);
         AlwaysYesValidator yes = new AlwaysYesValidator();
         vm.prank(governance);
         core.setFeeValidator(address(yes));
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 10_001);
+        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 10_001, ForfeitPolicy.Default);
     }
 
     function test_withdraw_eth_failure_restores_credit() public {
         RejectEth sink = new RejectEth();
         vm.deal(address(sink), 1);
         vm.prank(client);
-        uint256 id = core.createOrder(address(0), address(sink), DUE, REV, DIS, address(0), 0);
+        uint256 id = core.createOrder(address(0), address(sink), DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         vm.prank(client);
         core.depositEscrow{value: ONE}(id, ONE);
         vm.prank(address(sink));

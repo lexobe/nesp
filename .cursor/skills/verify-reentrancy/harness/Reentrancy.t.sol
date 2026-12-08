@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 
 contract CallbackToken {
     NESPCore public core;
@@ -76,7 +76,7 @@ contract ReenterPull {
     }
 
     function pullForfeit(uint256 amount) external {
-        core.withdrawForfeit(address(0), address(this), amount);
+        core.withdrawDonation(address(0), address(this), amount);
     }
 
     receive() external payable {
@@ -161,13 +161,13 @@ contract ClientDuringWithdraw {
     }
 }
 
-/// @notice Reentrancy across deposit, withdraw, withdrawForfeit, and the fee validator.
+/// @notice Reentrancy across deposit, withdraw, withdrawDonation, and the fee validator.
 contract ReentrancySkillTest is NESPHarness {
     function test_deposit_callback_cannot_cancel_or_rewrite_escrow() public {
         CallbackToken taxed = new CallbackToken(core);
         taxed.mint(client, 50 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         taxed.arm(id, abi.encodeWithSignature("cancelOrder(uint256)", id));
         vm.startPrank(client);
         taxed.approve(address(core), 4 ether);
@@ -188,7 +188,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.startPrank(client);
         taxed.approve(address(core), 2 ether);
         uint256 id = core.createAndDeposit(
-            address(taxed), contractor, DUE, REV, DIS, address(0), 0, 2 ether
+            address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default, 2 ether
         );
         vm.stopPrank();
         assertEq(id, predicted);
@@ -201,7 +201,7 @@ contract ReentrancySkillTest is NESPHarness {
         CallbackToken taxed = new CallbackToken(core);
         taxed.mint(client, 50 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         taxed.arm(id, abi.encodeWithSignature("acceptOrder(uint256)", id));
         vm.startPrank(client);
         taxed.approve(address(core), 1 ether);
@@ -222,7 +222,7 @@ contract ReentrancySkillTest is NESPHarness {
         ReenterPull puller = new ReenterPull(core, abi.encodeWithSignature("withdraw(address)", address(0)));
         vm.deal(address(puller), 1 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(0), address(puller), DUE, REV, DIS, address(0), 0);
+        uint256 id = core.createOrder(address(0), address(puller), DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         vm.prank(client);
         core.depositEscrow{value: ONE}(id, ONE);
         vm.prank(address(puller));
@@ -241,7 +241,7 @@ contract ReentrancySkillTest is NESPHarness {
     function test_withdraw_forfeit_callback_cannot_pull_twice() public {
         ReenterPull puller = new ReenterPull(core, "");
         puller.setPayload(
-            abi.encodeWithSignature("withdrawForfeit(address,address,uint256)", address(0), address(puller), ONE)
+            abi.encodeWithSignature("withdrawDonation(address,address,uint256)", address(0), address(puller), ONE)
         );
         vm.prank(governance);
         core.setGovernance(address(puller));
@@ -258,7 +258,7 @@ contract ReentrancySkillTest is NESPHarness {
         assertTrue(puller.entered());
         assertFalse(puller.secondOk());
         assertEq(address(puller).balance, before + ONE);
-        assertEq(core.forfeitBalance(address(0)), 0);
+        assertEq(core.donationBalance(address(0)), 0);
     }
 
     function test_fee_validator_staticcall_cannot_cancel() public {
@@ -271,7 +271,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.prank(client);
         (bool ok,) = address(core).call(
             abi.encodeWithSignature(
-                "createOrder(address,address,uint48,uint48,uint48,address,uint16)",
+                "createOrder(address,address,uint48,uint48,uint48,address,uint16, ForfeitPolicy.Default)",
                 address(0),
                 contractor,
                 DUE,
@@ -295,7 +295,7 @@ contract ReentrancySkillTest is NESPHarness {
         DepositDuringWithdraw puller = new DepositDuringWithdraw(core);
         vm.deal(address(puller), 1 ether);
         vm.prank(address(puller));
-        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         vm.prank(address(puller));
         core.depositEscrow{value: ONE}(refundId, ONE);
         vm.prank(address(puller));
@@ -314,14 +314,14 @@ contract ReentrancySkillTest is NESPHarness {
         ClientDuringWithdraw hook = new ClientDuringWithdraw(core);
         vm.deal(address(hook), 10 ether);
         vm.prank(address(hook));
-        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         vm.prank(address(hook));
         core.depositEscrow{value: ONE}(refundId, ONE);
         vm.prank(address(hook));
         core.cancelOrder(refundId);
 
         vm.prank(address(hook));
-        uint256 live = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
+        uint256 live = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
         vm.prank(address(hook));
         core.depositEscrow{value: 1}(live, 1);
         vm.prank(contractor);

@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 import {MockERC20} from "mocks/MockERC20.sol";
 import {AlwaysYesValidator} from "mocks/AlwaysYesValidator.sol";
 
@@ -49,17 +49,17 @@ abstract contract NESPHarness is Test {
 
     function _ethOrder() internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
+        id = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
     }
 
     function _ethOrderWithFee(uint16 bps) internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, bps);
+        id = core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, bps, ForfeitPolicy.Default);
     }
 
     function _erc20Order() internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0);
+        id = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
     }
 
     function _depositEth(uint256 id, uint256 amount) internal {
@@ -155,7 +155,8 @@ abstract contract NESPHarness is Test {
         for (uint256 i; i < users.length; i++) {
             sum += core.withdrawableOf(tokenAddr, users[i]);
         }
-        sum += core.forfeitBalance(tokenAddr);
+        sum += core.donationBalance(tokenAddr);
+        sum += core.lockedForfeitBalance(tokenAddr); // issue #8: forfeits of Lock orders stay in the contract
     }
 
     function _holdings(address tokenAddr) internal view returns (uint256) {
