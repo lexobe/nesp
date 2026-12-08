@@ -22,7 +22,7 @@ Preconditions:
 - No order has been created on this `NESP_VERIFY_RUN_ID`.
 - The drive happens immediately after launch, while the 86400-second due window is still open.
 
-- **Fund an order the contractor can accept.** Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as client --value 1ether --sig "createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0 --arg 1000000000000000000`. The command prints `status=1` and `orderId=1`.
+- **Fund an order the contractor can accept.** Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as client --value 1ether --sig "createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0 --arg 0 --arg 1000000000000000000`. The command prints `status=1` and `orderId=1`.
 - **Accept.** The contractor accepts. Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as contractor --sig "acceptOrder(uint256)" --arg 1`. The command prints `status=1`.
 - **Confirm execution.** Run `.cursor/skills/verify-nesp/scripts/control-nesp order 1`. Output contains `state=1`, `stateName=Executing`, `escrow=1000000000000000000`, and a `startTime` other than `0`.
 - **Mark ready.** The contractor marks the order ready. Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as contractor --sig "markReady(uint256)" --arg 1`. The command prints `status=1`.

@@ -1,24 +1,24 @@
 Compiling 55 files with Solc 0.8.24
-Solc 0.8.24 finished in 4.39s
+Solc 0.8.24 finished in 13.31s
 Compiler run successful with warnings:
 Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp/CONTRACTS/NESP.sol
+--> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/interfaces/INESP.sol
 
 Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp/CONTRACTS/interfaces/INESP.sol
+--> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/NESP.sol
 
 
 Ran 8 tests for harness/Reentrancy.t.sol:ReentrancySkillTest
-[PASS] test_client_can_extend_due_from_withdraw_callback() (gas: 920770)
-[PASS] test_create_and_deposit_callback_cannot_cancel() (gas: 1082045)
-[PASS] test_deposit_callback_cannot_cancel_or_rewrite_escrow() (gas: 1080762)
-[PASS] test_deposit_callback_cannot_reenter_guarded_entries() (gas: 1283998)
-[PASS] test_fee_validator_staticcall_cannot_cancel() (gas: 1040537947)
-[PASS] test_withdraw_callback_cannot_deposit_another_order() (gas: 836295)
-[PASS] test_withdraw_callback_cannot_withdraw_twice() (gas: 914223)
-[PASS] test_withdraw_forfeit_callback_cannot_pull_twice() (gas: 1150602)
-Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 8.79ms (4.57ms CPU time)
+[PASS] test_client_can_extend_due_from_withdraw_callback() (gas: 965376)
+[PASS] test_create_and_deposit_callback_cannot_cancel() (gas: 1104804)
+[PASS] test_deposit_callback_cannot_cancel_or_rewrite_escrow() (gas: 1103181)
+[PASS] test_deposit_callback_cannot_reenter_guarded_entries() (gas: 1306689)
+[PASS] test_fee_validator_staticcall_cannot_cancel() (gas: 646883)
+[PASS] test_withdraw_callback_cannot_deposit_another_order() (gas: 880867)
+[PASS] test_withdraw_callback_cannot_withdraw_twice() (gas: 936382)
+[PASS] test_withdraw_forfeit_callback_cannot_pull_twice() (gas: 1175233)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 17.59ms (2.01ms CPU time)
 
-Ran 1 test suite in 19.35ms (8.79ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
+Ran 1 test suite in 42.20ms (17.59ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.
