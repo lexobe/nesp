@@ -373,6 +373,7 @@ contract SpecLedgerSettleWithSigs is EscrowLedgerHarness {
         uint256 deadline,
         bool signaturesValid,
         uint256 feeChoice,
+        bytes calldata sigs,
         address probe
     ) external {
         Before memory b = _before(probe);
@@ -380,9 +381,11 @@ contract SpecLedgerSettleWithSigs is EscrowLedgerHarness {
         modelSignaturesValid = signaturesValid;
         modelFeeChoice = feeChoice;
         // The model reads no signature bytes: transformation (8) replaces both checks with the arbitrary verdict
-        // signaturesValid. Passing empty bytes therefore drops no behaviour, and keeps this function within the
-        // stack limit of the unoptimized build that forge coverage compiles.
-        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, msg.data[0:0], msg.data[0:0]);
+        // signaturesValid, so one calldata argument can stand for both signatures without dropping behaviour. One
+        // argument instead of two keeps this function within the stack limit of the unoptimized build that forge
+        // coverage compiles. Do not pass a slice such as msg.data[0:0] instead: with it the SMTChecker treated a
+        // settlement from an expired dispute as unreachable and proved P3 even with the expiry check removed.
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, sigs, sigs);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == b.escrow + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
