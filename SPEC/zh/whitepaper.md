@@ -397,7 +397,7 @@ function _safeTransferIn(token, subject, amount) internal {
   - Subject：治理模块地址。
   - Effects：更新全局验证器地址；对已存在订单无影响（仅影响新订单，不回溯）；验证器必须为只读合约（见 §12.1）。调用成功 MUST 触发事件 `FeeValidatorUpdated(prev, next)`。
   - Failure：MUST `revert`（`ErrUnauthorized/ErrZeroAddress` 等）。
-- `getOrder(orderId) view`：只读查询并返回 `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart, feeRecipient, feeBps, forfeitPolicy}`；`forfeitPolicy` 追加在末尾，前 13 个字段的顺序与含义不变；已创建订单的 `forfeitPolicy` 为 `Donate` 或 `Lock`。
+- `getOrder(orderId) view`：只读查询并返回 `Order` 结构，ABI 字段顺序为 `(client, contractor, tokenAddr, state, dueSec, revSec, escrow, startTime, readyAt, disputeStart, disSec, feeRecipient, feeBps, forfeitPolicy)`；`forfeitPolicy` 追加在末尾，前 13 个字段的顺序与含义与 #8 之前一致；已创建订单的 `forfeitPolicy` 为 `Donate` 或 `Lock`。（#8 之前此处按字段含义列举，顺序与 ABI 不同；解码以此处 ABI 顺序为准。）
 - `donationBalance(tokenAddr) view`、`lockedForfeitBalance(tokenAddr) view`：按资产读取捐赠池余额与永久锁定累计额（INV.8）。
 - `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 Payout/Refund/Fee），便于钱包等组件展示与核对。
 - `extendDue(orderId, newDueSec)`：client 单调延长履约窗口。触发事件：`DueExtended`（记录 old/new）。
@@ -530,7 +530,7 @@ function _safeTransferIn(token, subject, amount) internal {
   - 决定来源：issue #5 的最终决定是不锁死罚没款，继续由治理提取用于协议运营（2026‑12‑06 关闭）。issue #8 在这一基线上新增按订单主动选择的永久锁定去向，用户于 2026‑12‑08 批准实施；原罚没池改称捐赠池。
   - 目标：让交易对手可以把“不捐赠”作为接单条件，得到可查询、建单后不可变的可选承诺（§2.6）。不在目标内：保证所有订单的罚没款都不回流平台。协议不识别关联地址，不强制全局锁定，不增加双方另行签名或接单参数；默认仍为捐赠。
   - 影响面：§2.6（新参数 `forfeitPolicy`）→ §3.3 G.E13 与 §3.4（按选择分流）→ §4.3 INV.8（捐赠池与永久锁定两路记账；恒等式加入锁定额与额外资产）→ §6.1（四个创建入口新增 `forfeitPolicy`；`withdrawForfeit` 改为 `withdrawDonation`；`getOrder` 新增字段；新增两个余额读接口）→ §6.2（新增 `ForfeitPolicySet`，作为每个创建入口的最后一条事件，#4 既有事件的相对顺序与相邻关系不变；`ProtocolFeeWithdrawn` 改为 `DonationWithdrawn`；`OrderCreated` 与 `Forfeited` 不变）→ §7.1 MET.FP1–FP4。
-  - 迁移与兼容：ABI 不兼容（创建入口选择器、治理提款入口与事件）；`getOrder` 只在末尾追加 `forfeitPolicy`，前 13 个字段可按原结构解码。合约不可升级，以新版本部署；旧版本上的订单按旧规则结束，不迁移。
+  - 迁移与兼容：ABI 不兼容（创建入口选择器、治理提款入口与事件）；`getOrder` 只在末尾追加 `forfeitPolicy`，前 13 个字段可按原结构解码；按条数断言创建调用核心事件的消费者会多看到一条（`ForfeitPolicySet`，位于末尾）。合约不可升级，以新版本部署；旧版本上的订单按旧规则结束，不迁移。
   - 回滚：锁定款不可解锁是本变更的目的，新版本内没有回滚路径；撤销本变更只能以另一新版本替代。
 ### 8.3 兼容别名（信息性）
 - （预留）为降低集成断裂，可在小版本周期内提供入口别名，明确弃用周期与移除时点。
@@ -640,7 +640,7 @@ function _safeTransferIn(token, subject, amount) internal {
 - `feeRecipient/feeBps` 手续费参数（创建期固化；`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）；费用验证器（FeeValidator，MAY，仅创建期只读校验）；`payoutToSeller = A − fee`。
 
 ### 16.2 指标与事件口径表（简）
-- 事件：`OrderCreated/ForfeitPolicySet/OrderCreatedFor/EscrowDeposited/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/DonationWithdrawn`。
+- 事件：`OrderCreated/OrderCreatedFor/EscrowDeposited/ForfeitPolicySet/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/DonationWithdrawn`。
 
 ### 16.3 博弈附录：立即妥协的唯一 SPE（信息性）
 模型与前提（可检验）

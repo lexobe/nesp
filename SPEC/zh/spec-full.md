@@ -268,7 +268,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `withdrawDonation(tokenAddr, to, amount)`：治理模块调用，从捐赠池中提取指定资产，`amount ≤ donationBalance[tokenAddr]`（否则 `ErrInsufficientDonation`）；ERC‑20 转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚；成功时触发 `DonationWithdrawn`。永久锁定款与额外资产不可经本入口或任何其他入口提取。
   - （治理 setter 与更新事件）关于费用验证器与资产策略的参考配置见附录 §12.A/§12.B（信息性；不属最小函数集）。
   - `extendDue(orderId, newDueSec)`；`extendReview(orderId, newRevSec)`（单调延后）
-  - `getOrder(orderId) view`：返回 `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart, feeRecipient, feeBps, forfeitPolicy}`（`forfeitPolicy` 追加在末尾）。
+  - `getOrder(orderId) view`：返回 `Order` 结构，ABI 字段顺序为 `(client, contractor, tokenAddr, state, dueSec, revSec, escrow, startTime, readyAt, disputeStart, disSec, feeRecipient, feeBps, forfeitPolicy)`（`forfeitPolicy` 追加在末尾）。
   - `donationBalance(tokenAddr) view`；`lockedForfeitBalance(tokenAddr) view`：捐赠池余额与永久锁定累计额。
   - `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 `Payout/Refund/Fee`）。
 - 事件（建议的最小充分字段；单一清单）：

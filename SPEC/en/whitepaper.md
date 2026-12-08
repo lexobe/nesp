@@ -16,7 +16,7 @@ NESP delivers precisely that substrate: **negotiate off-chain, enforce on-chain.
 - Step 3 Approval & Full Payout (no dispute): the buyer approves the delivery and the protocol releases the entire escrow (E) to the seller.
 - Step 4 Raise Dispute (optional): either party raises a dispute within the configured window.
 - Step 5 Negotiated Settlement: during the dispute window the parties agree on a settlement amount A (A ≤ E); the contract pays A to the seller and refunds the remainder to the buyer.
-- Step 6 Timeout Deterrence: if no agreement is reached by the deadline, the entire escrow is forfeited symmetrically. The funds move into the ForfeitPool, default to remain inside the protocol, and may later be withdrawn via governance for protocol fees; any other use requires an explicit community mandate.
+- Step 6 Timeout Deterrence: if no agreement is reached by the deadline, the entire escrow is forfeited symmetrically (neither party gets it). Where the forfeited funds go is fixed by the forfeit policy chosen when the order was created. By default they are donated to the DonationPool, which the governance module may withdraw for protocol operations; any other use requires a community mandate. If the creator chose not to donate, the funds stay locked in the contract forever and nobody, governance included, can withdraw them. See §2.6, §4.3 INV.8 and the governance interface in Chapter 6.
 
 Note: This subsection is a reading aid. Chapters 3–6 (state machine, invariants, security, interfaces, and events) are normative. Anchor hints in this overview are non-normative.
 
@@ -84,7 +84,12 @@ Note: This subsection is a reading aid. Chapters 3–6 (state machine, invariant
 - Defaults: if `dueSec/revSec/disSec` are passed as 0, use protocol defaults `D_due = 1d = 86_400s`, `D_rev = 1d = 86_400s`, `D_dis = 7d = 604_800s`; store and emit the effective values.
 - Mutation rules: `E` may only increase; `D_due/D_rev` may extend monotonically before a dispute; `D_dis` is immutable once set.
 - Finiteness: all three MUST be finite and greater than zero. To resist chain reorgs, enforce `D_dis ≥ 2 · T_reorg` (deployment-specific estimate). Deadlines `startTime + D_due`, `readyAt + D_rev` and `disputeStart + D_dis` MUST be computed as exact integer sums. For any anchor and window value their storage types allow, the computation MUST NOT overflow, revert or truncate, and the §3.3 guards apply as written.
-- Zero-value convention: only creation entry points may take 0 as “use default”; persisted fields and other entry points MUST NOT hold zero.
+- Forfeit policy `forfeitPolicy` (normative): every order fixes one forfeit destination at creation, `Donate` (agree to donate, the default) or `Lock` (do not donate, lock forever). It only decides where the escrow goes after a G.E13 timeout forfeit (§4.3 INV.8). It does not change settlement, refunds, cancellation, signed settlement, deposits, or any timeout condition.
+  - Input: the creation entries take `forfeitPolicy` as one of `Default(0)`, `Donate(1)`, `Lock(2)`. `Default` means "use the default"; the creation entries MUST explicitly replace it with `Donate` before storing it, so the persisted field only holds `Donate` or `Lock`. Any other value MUST `revert`.
+  - Fixed: the choice is written into the order at creation, and no entry point (governance included) MAY change it afterwards. `getOrder` returns it and `ForfeitPolicySet(orderId, policy)` records the stored value, so the contractor can check it before `acceptOrder`.
+  - On-behalf creation: `createOrderFor/createAndDepositFor` store the caller's argument; the core does not replace or rewrite it. An upstream contract that creates orders for a buyer should pass the buyer's choice through unchanged (informative).
+  - Use (informative): a counterparty can make "do not donate" a condition for accepting an order. For example, when the other side is the platform or an affiliate, it can require the order to be created with `Lock` and check that immutable choice before accepting. If the order is then forfeited, the funds stay locked forever; the platform cannot recover them through a governance withdrawal and bears the actual loss of that forfeit. A party that does not accept the chosen destination can decline the order or ask for a new one. The protocol does not identify affiliated addresses, does not force any order to choose `Lock`, and does not require extra signatures from either party.
+- Zero-value convention: only creation entry points may take 0 as “use default” (`dueSec/revSec/disSec` and `forfeitPolicy`); persisted fields and other entry points MUST NOT hold zero.
 
 ### 2.7 “Cannot Reach Agreement” Triggers (Normative & Informative)
 - Normative trigger (sole): timeout expiry. WHEN `state = Disputing` AND `now ≥ disputeStart + D_dis`, `timeoutForfeit` MAY advance the state to `Forfeited`.
@@ -135,12 +140,13 @@ Note: This subsection is a reading aid. Chapters 3–6 (state machine, invariant
 - G.E9: `timeoutSettle` only when `state = Reviewing` AND `now ≥ readyAt + D_rev`.
 - G.E5/E10: `raiseDispute` may be invoked in Executing/Reviewing; side effect: `disputeStart = now`. Once in Disputing, escrow E is frozen and any deposit MUST revert (`ErrFrozen`).
 - G.E11: contractor `cancelOrder` only when `state = Reviewing`.
-- G.E13: `timeoutForfeit` only when `state = Disputing` AND `now ≥ disputeStart + D_dis`; side effect: transition to Forfeited, credit the escrow amount into the ForfeitPool balance, and leave the assets under governance custody for potential authorised withdrawals.
+- G.E13: `timeoutForfeit` only when `state = Disputing` AND `now ≥ disputeStart + D_dis`. Effects: transition to Forfeited and clear the order's `escrow`; the full former escrow goes to exactly one place, chosen by the order's `forfeitPolicy` (§4.3 INV.8): `Donate` adds it to the donation pool (`donationBalance[tokenAddr]`), `Lock` adds it to the permanent lock (`lockedForfeitBalance[tokenAddr]`). Nothing is credited to any user balance and nothing is transferred out. Condition, subject and failure are the same for both choices.
 - G.E6: client `cancelOrder` only when `readyAt` is unset AND `now ≥ startTime + D_due`.
 - G.E7: contractor `cancelOrder` is permitted (no further guards).
 
 ### 3.4 Terminal Constraints
 - `Settled`, `Forfeited`, and `Cancelled` are absorbing states. Once reached, further state changes or monetary adjustments are forbidden. Only withdrawal entry points may read and claim already credited balances.
+- Forfeited: the full former `escrow` goes to `donationBalance[tokenAddr]` (donate) or `lockedForfeitBalance[tokenAddr]` (permanent lock), by the order's `forfeitPolicy`; it is never credited to a user balance.
 
 ## 4. Settlement & Invariants (Pull Semantics)
 
@@ -168,7 +174,13 @@ function _safeTransferIn(token, payer, amount) internal {
 Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equality `post - pre == amount` cannot hold, the call MUST fail explicitly.
 
 ### 4.3 Fund Destination & Compatibility
-- INV.8 Forfeiture destination: `escrow → ForfeitPool` (governance-controlled withdrawals). The ForfeitPool is a logical account; forfeited assets stay in the contract balance by default and may only be withdrawn through `withdrawForfeitPool` after validating governance authorisation (governance contract/Timelock/Snapshot proof), with `amount ≤ forfeitPoolBalance`. Each withdrawal MUST emit `ForfeitPoolWithdrawn` including `governanceRef` (the decision handle) and `reasonHash` (purpose fingerprint). ETH and ERC-20 share identical semantics and must not burn additional value.
+- INV.8 Forfeit destination: donation pool and permanent lock (normative):
+  - Path: on Forfeited, `escrow` goes, by the order's `forfeitPolicy` (§2.6), to one of two in-contract logical accounts kept per `tokenAddr`: `Donate → donation pool donationBalance[tokenAddr]`, `Lock → permanent lock lockedForfeitBalance[tokenAddr]`. The split happens at forfeit time; locked funds never pass through the donation pool. Both stay in the contract balance.
+  - Donation pool outflow (sole): with governance authorisation (protocol operations, or another use approved by a community mandate), the governance module MAY transfer donation-pool assets out through `withdrawDonation` (Chapter 6); one withdrawal MUST NOT exceed the current `donationBalance[tokenAddr]`.
+  - Permanent lock (MUST): `lockedForfeitBalance[tokenAddr]` only grows. User withdrawals, donation-pool withdrawals and every other entry point cannot withdraw, unlock or reclassify locked funds; neither can governance. The lock MUST NOT be implemented as a transfer to the zero address or a token burn call, and no burn entry may be added for it.
+  - Bookkeeping: on Forfeited, increase `donationBalance` or `lockedForfeitBalance` (one of them) by `tokenAddr` and amount; a donation-pool withdrawal decreases `donationBalance` accordingly; both MUST stay ≥ 0.
+  - Separation: a donation-pool withdrawal does not touch any order's `owed/refund` or aggregated withdrawable balances and emits no `Balance{Credited,Withdrawn}`.
+  - Identity, per `tokenAddr`: `contract asset balance = Σ escrow of non-terminal orders + Σ aggregated user withdrawable balances + donationBalance + lockedForfeitBalance + extra assets`. "Non-terminal" means `state ∈ {Initialized, Executing, Reviewing, Disputing}`. "Extra assets" are assets that entered the contract without a creation or deposit entry (plain transfers, ETH received by `receive`, forced transfers); they belong to no order, user, donation pool or lock account, no entry point can withdraw them, they are reconciled separately, and they MUST NOT be treated as a withdrawable donation.
 - INV.9 Ratio settlement (optional): `amountToSeller = floor(escrow * num / den)` with the remainder refunded to the buyer. Implementations MUST use safe “mulDiv down” or equivalent overflow-safe logic; any overflow/underflow MUST revert. No rounding up or precision adjustments.
 - INV.10 Pull semantics: state changes only credit claimable balances (`balance[token][addr]`). Actual transfers occur solely via `withdraw(token)`. State-changing entry points MUST NOT transfer value inline.
 - INV.11 One-shot anchors: once `startTime/readyAt/disputeStart` are set, they MUST NOT be modified or rewound.
@@ -178,10 +190,10 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 
 #### Audit Tips (Informative)
 - HOW (≤3):
-  1) For forfeiture paths, group by `tokenAddr` and verify “contract balance delta = Σ(Forfeited.amount)” with no subsequent `BalanceCredited/BalanceWithdrawn` outflow.
+  1) For forfeiture paths, group by `tokenAddr` and the order's `forfeitPolicy`, and verify "`donationBalance` delta = Σ(Forfeited.amount, Donate)" and "`lockedForfeitBalance` delta = Σ(Forfeited.amount, Lock)", with the order's `escrow` cleared and no later `BalanceCredited/BalanceWithdrawn` outflow for that order. For donation-pool withdrawals, verify "`donationBalance` decrease == amount actually sent" with no user-balance outflow event.
   2) Confirm per-order `owed/refund` fields clear to zero.
   3) Apply identical balance + event checks for ETH and ERC-20.
-- WHAT: forfeited assets remain inside the contract until an authorised governance withdrawal occurs; cross-check `ForfeitPoolWithdrawn` events, `governanceRef`, and contract balance deltas to confirm legitimacy.
+- WHAT: donated funds stay in the contract and the donation-pool governance withdrawal is their only outflow (Chapter 6 governance interface); locked funds stay in the contract forever with no outflow at all; no other external distribution or burn is allowed.
 
 ## 5. Security & Threat Model
 
@@ -235,7 +247,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `ErrInvalidState`, `ErrExpired`, `ErrBadSig`, `ErrOverEscrow`, `ErrFrozen`, `ErrFeeForbidden`, `ErrAssetUnsupported`, `ErrReplay`, `ErrUnauthorized`, `ErrOrderNotFound`.
 
 ### 5.3 Call Order & Reentrancy
-- Withdrawals (including governance withdrawals) and the deposit entries (`depositEscrow/createAndDeposit/createAndDepositFor`, whose ERC-20 pull calls the external token) are `nonReentrant` and follow the checks-effects-interactions (CEI) pattern. Timeout entry points run before other actions when overdue. Withdrawals use `call` and MUST check return values.
+- Withdrawals (including donation-pool governance withdrawals) and the deposit entries (`depositEscrow/createAndDeposit/createAndDepositFor`, whose ERC-20 pull calls the external token) are `nonReentrant` and follow the checks-effects-interactions (CEI) pattern. Timeout entry points run before other actions when overdue. Withdrawals use `call` and MUST check return values.
 - CEI scope (normative): apart from withdrawal and ERC-20 `transferFrom`, all state-changing entry points MUST NOT transfer value to or call untrusted contracts inline. Every entry point obeys “validate → mutate → interact”.
 
 ### 5.4 Time Bounds & Residual Risks
@@ -246,12 +258,13 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ## 6. API & Events (Minimal Sufficient Set)
 
 ### 6.1 Functions (Minimal Set)
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec) -> orderId`: creates an order whose `client` is the caller (`subject`) and fixes asset and timer anchors. Emits `OrderCreated`.
-- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, amount)` (payable): creates an order and immediately deposits `amount`. For ETH require `msg.value == amount`; for ERC-20 perform `transferFrom(subject, this, amount)`. Emits `OrderCreated` and `EscrowDeposited` in the same transaction.
-- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps) -> orderId`: creates an order on behalf of `client`. The order's `client` is the argument, not the caller; every other parameter is fixed exactly as in `createOrder`. Any address may call it (no whitelist). Emits `OrderCreated`, then `OrderCreatedFor`. Buyer and payer rules: §6.3.
-- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)` (payable): creates an order on behalf of `client` and immediately deposits `amount`. The caller (`subject`) pays (ETH: `msg.value == amount`; ERC-20: `SafeERC20.safeTransferFrom(subject, this, amount)`); it MUST NOT debit `client`. Emits, in order, `OrderCreated`, `OrderCreatedFor` and `EscrowDeposited` (`from` = caller).
+- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy) -> orderId`: creates an order whose `client` is the caller (`subject`) and fixes the asset and timer anchors, the fee parameters, and the forfeit policy (§2.6; `Default` is stored as `Donate`). Emits `OrderCreated`, then `ForfeitPolicySet`.
+- `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy, amount)` (payable): creates an order and immediately deposits `amount`. For ETH require `msg.value == amount`; for ERC-20 perform `SafeERC20.safeTransferFrom(subject, this, amount)`. Emits, in order, `OrderCreated`, `EscrowDeposited`, `ForfeitPolicySet`.
+- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy) -> orderId`: creates an order on behalf of `client`. The order's `client` is the argument, not the caller; every other parameter (including `forfeitPolicy`) is fixed exactly as in `createOrder`. Any address may call it (no whitelist). Emits, in order, `OrderCreated`, `OrderCreatedFor`, `ForfeitPolicySet`. Buyer and payer rules: §6.3.
+- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy, amount)` (payable): creates an order on behalf of `client` and immediately deposits `amount`. The caller (`subject`) pays (ETH: `msg.value == amount`; ERC-20: `SafeERC20.safeTransferFrom(subject, this, amount)`); it MUST NOT debit `client`. Emits, in order, `OrderCreated`, `OrderCreatedFor`, `EscrowDeposited` (`from` = caller), `ForfeitPolicySet`.
   - Failure (all four creation entries): `contractor == client` MUST revert (suggested error: `ErrSelfDealing`).
   - Failure (on-behalf entries only): `client == address(0)` MUST revert (suggested error: `ErrZeroAddress`).
+  - Failure (all four creation entries): `forfeitPolicy ∉ {Default, Donate, Lock}` MUST revert.
 - `depositEscrow(orderId, amount)` (payable): tops up escrow for the client or third-party gifts. Respects asset and freeze guards; an `orderId` that was never created MUST revert (suggested error: `ErrOrderNotFound`). Emits `EscrowDeposited`.
 - `acceptOrder(orderId)`: contractor accepts the order, sets `startTime`, and emits `Accepted`.
 - `markReady(orderId)`: contractor declares readiness, sets `readyAt`, starts the review window, and emits `ReadyMarked`.
@@ -259,12 +272,17 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `timeoutSettle(orderId)`: any address may trigger full settlement after review expiry. Emits `Settled(actor = Timeout)` and subsequent `BalanceCredited`.
 - `raiseDispute(orderId)`: enters Disputing for either party, records `disputeStart`, and emits `DisputeRaised`.
 - `settleWithSigs(orderId, payload, sig1, sig2)`: during the dispute window, settles amount A via signatures (`A ≤ escrow`). Emits `AmountSettled` and the corresponding `BalanceCredited/Refund` (terminal state `Settled`). Signers may be externally owned accounts (ECDSA) or contract wallets (ERC-1271), see §5.1.
-  - Dispute window: when `now ≥ disputeStart + D_dis` it MUST revert (`ErrExpired`), even if the signatures' own `deadline` is later (§3.3). From then on the escrow can only go to the ForfeitPool via `timeoutForfeit`, and only governance can withdraw it.
-- `timeoutForfeit(orderId)`: any address may trigger symmetric forfeiture after the dispute deadline. Emits `Forfeited`.
+  - Dispute window: when `now ≥ disputeStart + D_dis` it MUST revert (`ErrExpired`), even if the signatures' own `deadline` is later (§3.3). From then on the escrow can only go, through `timeoutForfeit` and by the order's `forfeitPolicy`, to the donation pool or the permanent lock (INV.8).
+- `timeoutForfeit(orderId)`: any address may trigger symmetric forfeiture after the dispute deadline. The forfeited escrow goes to the donation pool or the permanent lock by the order's `forfeitPolicy` (G.E13, INV.8); both choices have the same guards and the same instant. Emits `Forfeited(orderId, tokenAddr, amount)`.
 - `cancelOrder(orderId)`: client or contractor cancels according to guards G.E6/G.E7/G.E11. Emits `Cancelled`.
 - `withdraw(tokenAddr)`: withdraws accumulated payouts or refunds (pull semantics, `nonReentrant`). Emits `BalanceWithdrawn`.
-- `withdrawForfeitPool(to, tokenAddr, amount, governanceProof, reasonHash)`: governance-controlled withdrawal of forfeited funds. Validates the governance proof (e.g., Timelock execution, DAO proposal, Snapshot attestation), enforces `amount ≤ forfeitPoolBalance`, and emits `ForfeitPoolWithdrawn`. For ERC-20 the contract's own balance MUST drop by exactly `amount`; otherwise the whole withdrawal reverts and the pool balance is unchanged (same rule as `withdraw`).
-- `getOrder(orderId) view`: read-only query returning `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart}`.
+- (Governance interface) `withdrawDonation(tokenAddr, to, amount)`: donation-pool governance withdrawal, for protocol operations or another use approved by a community mandate.
+  - Condition: `onlyGovernance`; `amount > 0`; `donationBalance[tokenAddr] ≥ amount`.
+  - Effects: `donationBalance[tokenAddr] -= amount`; transfer to `to` (ETH with `call{value:amount}`, ERC-20 with `SafeERC20.safeTransfer`); the contract's own balance MUST drop by exactly `amount`, otherwise the whole withdrawal reverts and `donationBalance` is unchanged (same rule as `withdraw`). Emits `DonationWithdrawn` on success.
+  - Locked funds (`lockedForfeitBalance`) and extra assets cannot be withdrawn through this entry (INV.8); when one `tokenAddr` holds both donated and locked funds, this entry transfers at most `donationBalance[tokenAddr]`.
+  - Failure: MUST `revert` (`ErrUnauthorized/ErrZeroAmount/ErrInsufficientDonation`, etc.; names are examples, semantics and guards are normative).
+- `getOrder(orderId) view`: read-only query returning the `Order` struct; ABI field order `(client, contractor, tokenAddr, state, dueSec, revSec, escrow, startTime, readyAt, disputeStart, disSec, feeRecipient, feeBps, forfeitPolicy)`. `forfeitPolicy` is appended last, so the first 13 fields keep their pre-#8 order and meaning; an issued order holds `Donate` or `Lock`.
+- `donationBalance(tokenAddr) view`, `lockedForfeitBalance(tokenAddr) view`: per-asset donation-pool balance and permanent-lock total (INV.8).
 - `withdrawableOf(tokenAddr, account) view`: read-only query exposing the aggregated withdrawable balance (Payout/Refund) for wallets and monitoring tools.
 - `extendDue(orderId, newDueSec)`: client extends the performance window monotonically. Emits `DueExtended` with old/new values.
 - `extendReview(orderId, newRevSec)`: contractor extends the review window monotonically. Emits `ReviewExtended` with old/new values.
@@ -272,6 +290,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ### 6.2 Events (Minimal Fields)
 - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, ts)`: emitted on creation, fixing roles and timing parameters.
 - `OrderCreatedFor(orderId, creator)`: emitted only by the on-behalf entries (`createOrderFor`/`createAndDepositFor`), right after the same order's `OrderCreated`; `creator` is the caller (`subject`). Emission depends only on the entry: the direct entries (`createOrder`/`createAndDeposit`) never emit it, and the on-behalf entries emit it even when `client == creator`. `OrderCreated` is unchanged; its `client` is always the order's buyer.
+- `ForfeitPolicySet(orderId, policy)`: emitted by all four creation entries, once per order, as the last event of the creating call (after the same order's `OrderCreated`, `OrderCreatedFor` and `EscrowDeposited`, never between them); `policy` is the stored value (`Donate` or `Lock`; `Default` already replaced by `Donate`). `OrderCreated` fields and meaning are unchanged.
 - `EscrowDeposited(orderId, from, amount, newEscrow, ts, via)`: emitted after escrow top-up; records funding source and call channel.
 - `Accepted(orderId, escrow, ts)`: emitted when the order enters Executing via acceptance; confirms current escrow and sets `startTime`.
 - `ReadyMarked(orderId, readyAt, ts)`: emitted when the contractor marks readiness, entering Reviewing and persisting `readyAt`.
@@ -280,11 +299,12 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `ReviewExtended(orderId, oldRevSec, newRevSec, ts, actor)`: emitted when the contractor extends the review window (strictly increasing). `actor` MUST equal the order’s contractor.
 - `Settled(orderId, amountToSeller, escrow, ts, actor)` with `actor ∈ {Client, Timeout}`: emitted for non-dispute settlement or review timeout.
 - `AmountSettled(orderId, proposer, acceptor, amountToSeller, nonce, ts)`: emitted when signatures agree on amount A.
-- `Forfeited(orderId, ts)`: emitted when the dispute times out and forfeiture occurs.
+- `Forfeited(orderId, tokenAddr, amount)`: emitted when the dispute times out and forfeiture occurs; `amount` is the order's escrow at that moment. Fields unchanged by #8; the destination follows from the same order's `forfeitPolicy` (see `ForfeitPolicySet` and `getOrder`).
 - `Cancelled(orderId, ts, cancelledBy)` with `cancelledBy ∈ {Client, Contractor}`: emitted when an order is cancelled.
 - `BalanceCredited(orderId, to, tokenAddr, amount, kind, ts)` with `kind ∈ {Payout, Refund}`: emitted when funds are credited to withdrawable balances.
 - `BalanceWithdrawn(to, tokenAddr, amount, ts)`: emitted on successful withdrawals.
-- `ForfeitPoolWithdrawn(governanceRef, to, tokenAddr, amount, reasonHash, ts)`: emitted on governance-authorised ForfeitPool usage; `governanceRef` points to the decision artefact and `reasonHash` fingerprints the intended purpose.
+- `DonationWithdrawn(tokenAddr, to, amount, actor)`: emitted on a successful donation-pool governance withdrawal; `actor` is the governance caller.
+- Governance entries (such as `withdrawDonation`) do not accept forwarding or multi-hop calls; the governance address must call them directly (`msg.sender == governance`; if governance is a contract, any call whose `msg.sender` is that contract counts as direct).
 
 ### 6.3 Authorisation & Provenance (optional trusted paths)
 - `EscrowDeposited.via` defaults to `address(0)` for direct calls (`msg.sender == tx.origin`). Deployments MAY opt into trusted forwarding (e.g., ERC-2771 forwarders or ERC-4337 EntryPoints); when enabled, `via` captures the configured contract address.
@@ -319,10 +339,14 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - GOV.2 `A/E` baseline distribution, measured when entering Reviewing/Disputing.
 - MET.6 Transition latency/throughput (non-terminal transitions such as E1/E3/E5/E10).
 - GOV.3 Dispute duration distribution: windowed statistics (P50/P95/histogram) of `DisputeRaised.ts → Settled/Forfeited.ts` for orders that entered Disputing.
-- GOV.4 ForfeitPool ledger: cumulative forfeitures, governance-authorised withdrawals, `reasonHash` fingerprints, and remaining balance sanity checks.
+- GOV.4 Donation pool and permanent lock ledger (informative):
+  - MET.FP1 Forfeit inflow (system level, not de-duplicated per order): `Σ(Forfeited.amount)` per window by `tokenAddr` and by the order's `forfeitPolicy` (from the same order's `ForfeitPolicySet`), reported as FP1(Donate) and FP1(Lock).
+  - MET.FP2 Donation-pool outflow: `Σ(DonationWithdrawn.amount)` per window by `tokenAddr`.
+  - MET.FP3 Donation-pool outstanding: `FP3 = cumulative FP1(Donate) − cumulative FP2`; must match on-chain `donationBalance[tokenAddr]`.
+  - MET.FP4 Permanent-lock total: `FP4 = cumulative FP1(Lock)`; must match on-chain `lockedForfeitBalance[tokenAddr]` and never decreases.
 
 #### Counting & De-duplication Rules (Semantic Constraints)
-- Once per order: `OrderCreated`, `Accepted`, `ReadyMarked`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`; `OrderCreatedFor` at most once per order (on-behalf orders only).
+- Once per order: `OrderCreated`, `ForfeitPolicySet`, `Accepted`, `ReadyMarked`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`; `OrderCreatedFor` at most once per order (on-behalf orders only).
 - `BalanceCredited`: deduplicate by `kind ∈ {Payout, Refund}`—at most one per kind per order (max two credits per order).
 - Repeatable events per order:
   - `EscrowDeposited` (multiple top-ups or gifts).
@@ -348,6 +372,12 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 
 ### 8.2 Change Tickets (CHG)
 - Record impact radius (state machine → interfaces/events → invariants → metric chains), migration/rollback steps, and compatibility windows.
+- CHG-2026-12-08 Forfeit policy and donation pool (issue #8):
+  - Origin: issue #5 finally kept governance withdrawal of forfeits for protocol operations (closed 2026-12-06). Issue #8 adds, on that baseline, a permanent-lock destination each order can opt into; the user approved implementation on 2026-12-08. The former forfeit pool is renamed the donation pool.
+  - Goal: a counterparty can make "do not donate" a condition for accepting an order and gets a queryable commitment that is immutable after creation (§2.6). Not a goal: guaranteeing that no order's forfeit ever returns to the platform. The protocol does not identify affiliated addresses, does not force a global lock, and adds no extra signature or acceptance parameter; the default stays donate.
+  - Impact: §2.6 (new `forfeitPolicy` parameter) → §3.3 G.E13 and §3.4 (route by choice) → §4.3 INV.8 (donation pool and permanent lock; the identity adds the locked total and extra assets) → §6.1 (`forfeitPolicy` on the four creation entries; `withdrawForfeit` becomes `withdrawDonation`; `getOrder` gains a last field; two balance views) → §6.2 (new `ForfeitPolicySet`, the last event of each creation entry, so #4's existing order and adjacency `OrderCreated → OrderCreatedFor → EscrowDeposited` are unchanged; `ProtocolFeeWithdrawn` becomes `DonationWithdrawn`; `OrderCreated` and `Forfeited` unchanged) → §7.1 MET.FP1–FP4.
+  - Migration and compatibility: ABI-incompatible (creation selectors, the governance withdrawal entry and its event); `getOrder` only appends `forfeitPolicy`, so its first 13 fields decode as before. A consumer that asserted the exact number of core events of a creation call sees one more (`ForfeitPolicySet`, last). The contract is not upgradeable: deploy as a new version; orders on an old version finish under the old rules and are not migrated.
+  - Rollback: locked funds that cannot be unlocked are the point of this change, so there is no rollback inside a version; undoing it means replacing it with another new version.
 
 ### 8.3 Compatibility Aliases (Informative)
 - Reserved: to reduce integration breakage, minor release cycles may temporarily expose alias entry points with clear deprecation and removal timelines.
@@ -404,14 +434,16 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - Implement the minimal interface, events, and errors defined in Chapter 6.
 - Bind signature domains to order/asset/amount/deadline/chain identifiers/nonces; test cross-order, cross-chain, expired, and domain-mismatch failure paths.
 - Pull/CEI/authorisation/replay controls: zero balances before transfer, enforce `nonReentrant`, perform authorisation checks, and record provenance.
+- Forfeit destination and donation-pool withdrawal: resolve and fix `forfeitPolicy` at creation (`Default → Donate`); on forfeit credit `donationBalance` or `lockedForfeitBalance` by the choice; the donation-pool withdrawal has `onlyGovernance`, CEI with `nonReentrant`, an ETH/ERC-20 balance-delta check, and only decreases `donationBalance`; `lockedForfeitBalance` has no decreasing path; failures use custom errors (such as `ErrUnauthorized/ErrInsufficientDonation`).
 - Non-standard assets: handle through adapter layers and whitelists; abnormal asset flows MUST fail explicitly.
 
 ### 12.2 Testing & Verification (Representative)
 - Representative scenarios: dispute-free full settlement, signed negotiated settlement, timeout forfeiture. Cover A ≤ E, timer boundaries, pull/CEI behaviour, authorisation, and replay resistance.
-- On-behalf creation (`createOrderFor/createAndDepositFor`): the order's `client` equals the argument; the caller pays and the client's balance and allowance are unchanged; `client == address(0)` and `contractor == client` revert; `creator` holds no order permission and cancellation/settlement refunds go to `client`; events in order `OrderCreated → OrderCreatedFor → EscrowDeposited`; the direct entries behave as before.
-- Dispute expiry: from `now == disputeStart + D_dis`, `settleWithSigs` reverts `ErrExpired` even with a later signature `deadline`, and still settles one second earlier; after expiry only `timeoutForfeit` applies, and only governance can withdraw the forfeited funds via `withdrawForfeit`; neither party nor the on-behalf caller has a withdrawable balance.
+- On-behalf creation (`createOrderFor/createAndDepositFor`): the order's `client` equals the argument; the caller pays and the client's balance and allowance are unchanged; `client == address(0)` and `contractor == client` revert; `creator` holds no order permission and cancellation/settlement refunds go to `client`; events in order `OrderCreated → OrderCreatedFor → EscrowDeposited → ForfeitPolicySet`; the direct entries behave as before.
+- Dispute expiry: from `now == disputeStart + D_dis`, `settleWithSigs` reverts `ErrExpired` even with a later signature `deadline`, and still settles one second earlier; after expiry only `timeoutForfeit` applies, and the forfeited funds go by the order's choice to the donation pool (only governance can withdraw it, via `withdrawDonation`) or the permanent lock (nobody can withdraw it); neither party nor the on-behalf caller has a withdrawable balance.
 - Contract-wallet signatures (ERC-1271): a wallet can settle as `client` or `contractor`; a wallet that rejects, reverts, returns short data, or writes state during the check, and a contract without ERC-1271, all revert `ErrBadSig`; a signer with code gets no ECDSA fallback; high-`s` EOA signatures are still rejected.
-- Deposits and forfeit withdrawals: depositing to an unknown order reverts `ErrOrderNotFound`; reentering a deposit entry from a token callback is rejected; `withdrawForfeit` reverts as a whole when the ERC-20 balance delta differs from `amount`.
+- Deposits and donation-pool withdrawals: depositing to an unknown order reverts `ErrOrderNotFound`; reentering a deposit entry from a token callback is rejected; `withdrawDonation` reverts as a whole when the ERC-20 balance delta differs from `amount`.
+- Forfeit destination (CHG-2026-12-08): on all four creation entries the default (`Default → Donate`) and an explicit `Donate/Lock` are stored as given, cannot change after creation and can be read; out-of-range values revert; `timeoutForfeit` has the same guards and instant for both choices; donated funds only enter the donation pool and locked funds only the lock account, neither enters a user balance; a second forfeit reverts; no mixing across orders or assets; with donate 100 and lock 200 in one asset the donation pool pays out at most 100, after which the contract still holds 200 that no entry point can take out; directly transferred assets do not enter the donation pool; ETH and ERC-20 both covered; settlement, refunds, cancellation, signed settlement and timeout conditions do not depend on the choice.
 
 ## 13. Phased Opening & Governance
 
@@ -436,10 +468,10 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ### 16.1 Glossary & Symbols (Selection)
 - `E` escrow amount; `A` settlement amount; `V` buyer value; `C` seller cost.
 - `D_due/D_rev/D_dis` performance/review/dispute windows; `startTime/readyAt/disputeStart` anchors.
-- `ForfeitPool` logical forfeiture account (defaults to protocol custody; withdrawals require governance authorisation).
+- `forfeitPolicy` forfeit destination (`Donate` default / `Lock`; fixed at creation, immutable); `DonationPool` donation pool (`donationBalance`, withdrawn only by governance through `withdrawDonation`, for protocol operations by default, other uses need a community mandate); permanent lock (`lockedForfeitBalance`, only grows, no outflow).
 
 ### 16.2 Metric & Event Catalogue (Summary)
-- Events: `OrderCreated`, `OrderCreatedFor`, `EscrowDeposited`, `Accepted`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`, `Balance{Credited,Withdrawn}`, `ForfeitPoolWithdrawn`.
+- Events: `OrderCreated`, `OrderCreatedFor`, `EscrowDeposited`, `ForfeitPolicySet`, `Accepted`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`, `Balance{Credited,Withdrawn}`, `DonationWithdrawn`.
 
 ### 16.3 Game-Theory Appendix: Immediate Compromise as the Unique SPE (Informative)
 Model & premises (verifiable):
@@ -483,7 +515,7 @@ Notes & references (informative):
 - Example 1: E4 (Executing → Settled via `approveReceipt`) → `Settled` → INV.1 → MET.1 / MET.3.
 - Example 2: E12 (Disputing → Settled via `settleWithSigs`) → `AmountSettled` (terminal Settled) → INV.2 → MET.4.
 - Example 3: E13 (Disputing → Forfeited via `timeoutForfeit`) → `Forfeited` → INV.8 → GOV.1 / GOV.3 (dispute duration).
-- Example 4: Governance withdrawal (`withdrawForfeitPool`) → `ForfeitPoolWithdrawn` → INV.8 → GOV.4 (usage audit).
+- Example 4: Donation-pool governance withdrawal (`withdrawDonation`) → `DonationWithdrawn` → INV.8 → GOV.4 / MET.FP2–FP3 (usage audit).
 
 ### 16.5 Goals-to-Clause Mapping (WHY → WHAT)
 
