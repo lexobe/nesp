@@ -4,7 +4,7 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
-> 2026‑12‑06 增量：issue #4 代下单见第 11 节；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，uint48 时间窗溢出及其修复见第 15 节。当前 19 个套件、266 个测试全部通过。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节（已随 issue #9 退役）；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，uint48 时间窗溢出及其修复见第 15 节，issue #8 罚没去向策略见第 16 节，issue #9 两步建单见第 17 节。当前 20 个套件、275 个测试全部通过（第 17 节）。下方概览与覆盖率仍是 2025‑10‑24 的快照。
 
 ---
 
@@ -348,7 +348,7 @@
 | 本地 `nespv launch`，第 15 节修复后 | anvil 31337 | 192 / 81 | 行 274/274、语句 347/347、分支 110/110、函数 42/42 |
 | Base Sepolia 正式运行 | 84532 | 未运行（等待测试 ETH 到账） | 未测 |
 
-演练记录 `rehearsal-reh-1.json` 录自修复前的字节码，在修复后的构建上逐笔重放结果完全相同，覆盖率仍为上表数字。演练替代了测试链上的这些环节，它们在正式运行前都没有验证过：公共 RPC 的延迟与限流、Base 的 L1 数据费、`PAUSE_DELAY` 的 1 天等待（演练里用 `evm_increaseTime` 拨过去）、水龙头转账（演练里用 `anvil_setBalance`）。
+演练记录 `rehearsal-reh-1.json` 录自修复前的字节码，在修复后的构建上逐笔重放结果完全相同，覆盖率仍为上表数字。issue #8、#9 改了入口签名后它不再适用，已由 `rehearsal-reh-10.json` 取代（第 17 节），原文件见 `git show 9a77b32:TESTS/onchain/runs/rehearsal-reh-1.json`。演练替代了测试链上的这些环节，它们在正式运行前都没有验证过：公共 RPC 的延迟与限流、Base 的 L1 数据费、`PAUSE_DELAY` 的 1 天等待（演练里用 `evm_increaseTime` 拨过去）、水龙头转账（演练里用 `anvil_setBalance`）。
 
 **范围与含义**：覆盖率在 forge 的无优化构建上测量，链上是优化构建，两者靠运行时代码核对和逐笔结果相等联系起来。部署脚本不在链上覆盖率范围内，它在 `attach` 时真实执行，覆盖率由 `DeployScriptTest` 给出。
 
@@ -371,6 +371,58 @@
 **不在本次修复范围**：锚点写入仍是 `uint48(block.timestamp)`，链上时间超过 `2^48−1` 秒（约 892 万年后）时会截断，所以边界测试在超出 uint48 的时刻只调用不写锚点的入口。是否给窗口设协议上限属于产品取舍，未纳入。
 
 **修复后的其它检查**：不变量加深运行、覆盖率、5 个功能流程、本地链上流程与两份回放都与修复前一致（见第 13、14 节）。形式化模型重新生成后，托管账本 58/58 证明（`SpecLedgerApproveReceipt` 需单查询 600 s，120 s 下有 2 个超时），`SpecForPayouts` 的 2 个 unknown 与修复前相同，0 个反例，见 `TESTS/formal/README.md`。
+
+### 16. 罚没去向策略与捐赠池（issue #8，2026‑12‑08 增量）
+**来源**：issue #8；SPEC/zh 白皮书 §2.6、§3.3 G.E13、§4.3 INV.8、§6.1、§6.2。
+
+**合约改动**：
+- 两个建单入口在 `feeBps` 之后多一个 `forfeitPolicy`（Default 0、Donate 1、Lock 2）。Default 按 Donate 存储，Donate、Lock 原样存储，建单后不再改变；越界值在 ABI 解码时回滚，没有返回数据。
+- `timeoutForfeit` 按订单策略把托管额记入 `donationBalance[token]`（Donate）或 `lockedForfeitBalance[token]`（Lock）。锁定余额没有任何提取入口，也不销毁。
+- `withdrawDonation(token, to, amount)` 取代 `withdrawForfeit`，只有治理能调用，只减少捐赠池；超过捐赠池余额回滚 `ErrInsufficientDonation`，成功时发出 `DonationWithdrawn`。
+- `getOrder` 末尾追加 `forfeitPolicy`，承接方接单前即可读取；每个建单入口最后发出 `ForfeitPolicySet`。
+- 直接转入的 ETH（`receive()`）不记到任何人名下，也不进两个池，单独计算。
+
+**测试**：
+- `ForfeitPolicyTest`（13）：`TESTS/unit/ForfeitPolicy.t.sol`。每个入口存储并发出解析后的策略、事件顺序、越界策略回滚、`getOrder` 末位字段、策略在整个生命周期内不变、ETH 与 ERC‑20 的罚没按策略分流、两种策略都不能重复罚没、两种策略的超时守卫相同、捐赠 100 与锁定 200 时治理最多提出 100、只有治理能提取、额外资产单列、非罚没路径与策略无关（差分）、罚没分流的模糊测试。
+- `ForfeitPoolTest`（20）改为捐赠池与 `withdrawDonation`；其余套件的建单调用改为传入策略。
+- InvariantTest 新增 `invariant_DonationIsDonateForfeitsLessWithdrawn`、`invariant_LockedIsLockForfeits`、`invariant_PolicyFixedAtCreation`、`invariant_OnlyGovernanceWithdrawsDonation`。
+- 形式化：托管账本规约增加 P4 至 P8（罚没只进策略指定的账户、两个池的帧条件、策略不变、已签发订单不存 Default、`withdrawDonation` 只减少捐赠池），见 `TESTS/formal/README.md`。
+- 验证工具：`nespv`、链上覆盖流程和 5 个功能流程按策略传参，覆盖每种资产的 Lock 罚没并确认锁定余额无法提取；`.cursor` 的资金守恒检查把额外 ETH 单列，并存档 `307292f` 上的 M‑2 反例。
+
+结果见第 17 节的最终运行。
+
+### 17. 两步建单，退役代下单入口（issue #9，2026‑12‑08 增量）
+**来源**：issue #9；SPEC/zh 白皮书 §6.1 至 §6.4，变更卡 CHG‑2026‑12‑08b。
+
+**合约改动**：删除 `createOrderFor`、`createAndDepositFor` 与 `OrderCreatedFor`。`createOrder`、`createAndDeposit` 是仅有的建单入口，`client` 恒为 `msg.sender`（EOA 或合约钱包），不取 `tx.origin`、转发器结果或参数；`_createOrder` 不再接收 client，不可达的零 client 检查随之删除。第三方仍可以 `depositEscrow` 赠款（不获得任何权限，退款归 client）、触发超时入口、中继 `settleWithSigs`。ERC‑1271、充值重入锁、uint48 修复和第 16 节不变。
+
+**测试**：`CreateOrderFor.t.sol`（47 个，最后版本在 `9a77b32`）改为 `DirectCreate.t.sol`（43 个）。
+- 37 个在直接入口上断言同一性质：买方身份、付款方、只从调用者扣款、事件顺序、自成交与零承包方回滚、暂停、手续费校验器、ETH 金额不符与零金额、ERC‑20 拒收 ETH、建单重入、局外人赠款后退款仍归 client、局外人在三个状态下都没有权限也不能签名结算、client 与承包方的取消、验收、超时结算、争议罚没和签名结算。原来的 creator 由一个只做 `depositEscrow` 赠款的局外人代替。
+- 3 个旧入口对照用例（`test_OldCreateOrder_ClientIsCaller`、`test_OldCreateAndDeposit_PullsFromCaller`、`test_OldCreateOrder_SelfDealingStillRejected`）与上面的直接入口用例重合，并入。
+- 7 个只关于被删除的接口，随之退役：`test_CreateOrderFor_SharesOrderIdSequence`、`test_DirectEntries_DoNotEmitOrderCreatedFor`、`test_CreateOrderFor_ClientIsCaller_StillEmits`、`test_CreateOrderFor_RevertsOnZeroClient`、`test_CreateAndDepositFor_RevertsOnZeroClient`、`test_CreateOrderFor_CallerMayBeContractor`、`testFuzz_CreateOrderFor_MatchesCreateOrder`。原文见 `git show 9a77b32:TESTS/unit/CreateOrderFor.t.sol`。
+- 新增 6 个：合约钱包调用时 client 是钱包而不是 `tx.origin`；两个退役选择器调用即回滚；白皮书 §6.4 的读数检查 4 个（未知订单全零、状态码、费用校验器更换后固定字段不变、零手续费字段不收费）。
+- InvariantTest 的 creator 换成赠款的局外人，`invariant_CreatorHasNoClaims` 改为 `invariant_OutsiderHasNoClaims`，共 16 个 invariant。
+- `ERC1271SettlementTest`、`DisputeExpiryTest` 改为钱包或 client 自己建单。
+- 形式化：`CreateOrderForSpec.sol` 改为 `DirectCreateSpec.sol`，只涉及代下单的证明退役，其余性质改在直接入口上证明，见 `TESTS/formal/README.md`。
+
+**最终运行**（2026‑12‑08，forge 1.10.1，solc 0.8.24；合约自 `9a3fd04` 起未变，以下在 `0f1e641` 至 `e42a957` 上运行）：
+- `forge test`：20 个套件，275 个测试全部通过，退出码 0（`0f1e641` 与 `e42a957` 上各跑一次，结果相同）。
+- `forge coverage --no-match-coverage '(TESTS/|lib/)'`（`0f1e641` 与 `e42a957` 上各跑一次，数字相同，退出码 0）：
+
+| 文件 | 行 | 语句 | 分支 | 函数 |
+|---|---|---|---|---|
+| CONTRACTS/core/NESPCore.sol | 247/247 | 325/325 | 104/104 | 31/31 |
+| CONTRACTS/mocks/AlwaysYesValidator.sol | 1/1 | 1/1 | 0/0 | 1/1 |
+| CONTRACTS/mocks/MockERC1271Wallet.sol | 22/22 | 20/20 | 8/8 | 6/6 |
+| CONTRACTS/mocks/MockERC20.sol | 2/2 | 1/1 | 0/0 | 2/2 |
+| script/DeployBaseSepolia.s.sol | 39/39 | 40/40 | 2/2 | 2/2 |
+| 合计 | 311/311（100%） | 387/387（100%） | 114/114（100%） | 42/42（100%） |
+
+- 加深的不变量运行（`FOUNDRY_INVARIANT_RUNS=1024 FOUNDRY_INVARIANT_DEPTH=30`）：16 个 invariant 全部通过，30,720 次调用，0 revert。
+- 链上覆盖：`nespv attach base-sepolia` 在本地 anvil（chain id 84532，2 秒出块）上演练，记录为 `TESTS/onchain/runs/rehearsal-reh-10.json`（241 步，207 笔交易，其中 83 笔回滚），取代第 14 节录自 `307292f` 的 `rehearsal-reh-1.json`。逐笔重放后 `CONTRACTS/` 覆盖率为行 272/272、语句 347/347、分支 112/112、函数 40/40。
+- `verify-nesp` 的 5 个功能流程全部通过；`.cursor` 的 7 项检查（含 TLC）结论均为 pass；evmbench 各项得分 1.0；`check_payouts_split.py` 通过。
+- 形式化（solc 0.8.31，CHC；详见 `TESTS/formal/README.md` 与 `TESTS/formal/results/e42a957/`）：建单与权限 39 个断言全部证明；托管账本 138 个断言中 CHC 证明 121 个，另外 17 个是不写池的入口的池帧条件（P4、P5），由 `check_pool_frame.py` 的结构检查覆盖；13 个变异体全部得到反例；0 个反例。途中发现 `0f1e641` 的签名结算规约有空真（P3 在去掉到期检查后仍被“证明”），已在 `e42a957` 修正并重跑。
+- Base Sepolia 正式运行：未运行（没有测试 ETH；暂停时间锁的 24 小时也未开始）。
 ---
 
 ## 🎯 关键不变量验证

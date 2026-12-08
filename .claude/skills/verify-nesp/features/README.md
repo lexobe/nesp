@@ -40,8 +40,8 @@ Keep implementation details out of the map. Name only user paths, required state
 
 | Feature | Covers | Last full run |
 |---|---|---|
-| [Create and fund an order](./create-and-fund.md) | Creation by EOAs and contract wallets (client is the sender), forfeit policy, ETH and ERC-20 funding, gifts, creation guards | 2026-12-06 at 9fadae7, PASS (run `proof-create-and-fund`) |
-| [Delivery and settlement](./delivery-and-settlement.md) | Accept, mark ready, approve, review timeout, fee split, window extensions, withdraw | 2026-12-06 at 9fadae7, PASS (run `proof-delivery-and-settlement-2`) |
-| [Cancel and refund](./cancel-and-refund.md) | Who may cancel in each state, refunds to the client, withdraw | 2026-12-06 at 9fadae7, PASS (run `proof-cancel-and-refund`) |
-| [Dispute and signed settlement](./dispute-and-signed-settlement.md) | Raise dispute, EIP-712 and ERC-1271 settlement, dispute expiry, forfeit to the donation pool or the locked total | 2026-12-06 at 9fadae7, PASS (run `proof-dispute-and-signed-settlement`) |
-| [Governance](./governance.md) | Donation withdrawal (never the locked total), pause timelock, fee validator, two-step governance transfer | 2026-12-06 at 9fadae7, PASS (run `proof-governance`) |
+| [Create and fund an order](./create-and-fund.md) | Creation by EOAs and contract wallets (client is the sender), forfeit policy, ETH and ERC-20 funding, gifts, creation guards | 2026-12-09 at e42a957, PASS (run `proof10-create-and-fund`) |
+| [Delivery and settlement](./delivery-and-settlement.md) | Accept, mark ready, approve, review timeout, fee split, window extensions, withdraw | 2026-12-09 at e42a957, PASS (run `proof10-delivery-and-settlement`) |
+| [Cancel and refund](./cancel-and-refund.md) | Who may cancel in each state, refunds to the client, withdraw | 2026-12-09 at e42a957, PASS (run `proof10-cancel-and-refund`) |
+| [Dispute and signed settlement](./dispute-and-signed-settlement.md) | Raise dispute, EIP-712 and ERC-1271 settlement, dispute expiry, forfeit to the donation pool or the locked total | 2026-12-09 at e42a957, PASS (run `proof10-dispute-and-signed-settlement`) |
+| [Governance](./governance.md) | Donation withdrawal (never the locked total), pause timelock, fee validator, two-step governance transfer | 2026-12-09 at e42a957, PASS (run `proof10-governance`) |
