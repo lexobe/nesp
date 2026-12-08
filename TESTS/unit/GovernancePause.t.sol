@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
+import {ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 /**
  * @title GovernancePauseTest
@@ -22,7 +23,7 @@ contract GovernancePauseTest is BaseTest {
         // 新建订单应被阻止
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrPaused.selector);
-        core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
+        core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
 
         // 新增托管应被阻止
         vm.prank(client);

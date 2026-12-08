@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
-import {OrderState, BalanceKind, SettleActor} from "../core/Types.sol";
+import {OrderState, BalanceKind, SettleActor, ForfeitPolicy} from "../core/Types.sol";
 
 interface INESPEvents {
     event OrderCreated(
@@ -16,6 +16,7 @@ interface INESPEvents {
         uint16 feeBps
     );
 
+    event ForfeitPolicySet(uint256 indexed orderId, ForfeitPolicy policy);
     event OrderCreatedFor(uint256 indexed orderId, address indexed creator);
 
     event EscrowDeposited(uint256 indexed orderId, address indexed from, uint256 amount, uint256 newEscrow, address via);
@@ -32,7 +33,7 @@ interface INESPEvents {
     event Cancelled(uint256 indexed orderId, address cancelledBy);
     event BalanceCredited(uint256 indexed orderId, address indexed to, address tokenAddr, uint256 amount, BalanceKind kind);
     event BalanceWithdrawn(address indexed to, address tokenAddr, uint256 amount);
-    event ProtocolFeeWithdrawn(address indexed tokenAddr, address to, uint256 amount, address actor);
+    event DonationWithdrawn(address indexed tokenAddr, address to, uint256 amount, address actor);
     event FeeValidatorUpdated(address prev, address next);
     event GovernanceTransferStarted(address indexed prevGovernance, address indexed newGovernance);
     event GovernanceTransferred(address indexed prevGovernance, address indexed newGovernance);

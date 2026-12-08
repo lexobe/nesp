@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState, SettleActor} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, SettleActor, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 /**
  * @title EdgeCasesTest
@@ -80,7 +80,7 @@ contract EdgeCasesTest is BaseTest {
 
         // 验证状态和罚没
         _assertState(orderId, OrderState.Forfeited);
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT, "Funds should be forfeited");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "Funds should be forfeited");
     }
 
     /**
@@ -110,7 +110,8 @@ contract EdgeCasesTest is BaseTest {
             1,          // disSec: 1 秒
             address(0),
             0
-        );
+        ,
+            ForfeitPolicy.Default);
 
         _depositETH(orderId, ESCROW_AMOUNT, client);
         _toExecuting(orderId);
@@ -142,7 +143,8 @@ contract EdgeCasesTest is BaseTest {
             oneYear, // disSec: 1 年
             address(0),
             0
-        );
+        ,
+            ForfeitPolicy.Default);
 
         _depositETH(orderId, ESCROW_AMOUNT, client);
         _toExecuting(orderId);
@@ -175,7 +177,8 @@ contract EdgeCasesTest is BaseTest {
             maxUint48, // disSec: 最大值
             address(0),
             0
-        );
+        ,
+            ForfeitPolicy.Default);
 
         _depositETH(orderId, ESCROW_AMOUNT, client);
 
@@ -308,7 +311,7 @@ contract EdgeCasesTest is BaseTest {
      */
     function test_EdgeCase_IncrementalDeposit() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0);
+        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0, ForfeitPolicy.Default);
 
         // 第一次 deposit
         _depositETH(orderId, 10 ether, client);
@@ -390,7 +393,7 @@ contract EdgeCasesTest is BaseTest {
      */
     function test_EdgeCase_GasBenchmark_MultipleDeposits() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0);
+        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0, ForfeitPolicy.Default);
 
         // 10 次 deposit
         for (uint256 i = 0; i < 10; i++) {

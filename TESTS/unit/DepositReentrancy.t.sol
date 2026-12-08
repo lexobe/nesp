@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 contract ReentrantCancelToken {
     string public constant name = "ReentrantCancelToken";
@@ -81,7 +81,7 @@ contract DepositReentrancyTest is BaseTest {
 
     function test_DepositEscrow_ReentrancyCannotCancelInitializedOrder() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(reentrantToken), address(reentrantToken), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
+        uint256 orderId = core.createOrder(address(reentrantToken), address(reentrantToken), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
 
         vm.startPrank(client);
         reentrantToken.approve(address(core), ESCROW_AMOUNT);
@@ -113,6 +113,7 @@ contract DepositReentrancyTest is BaseTest {
             DIS_SEC,
             address(0),
             0,
+            ForfeitPolicy.Default,
             ESCROW_AMOUNT
         );
         vm.stopPrank();

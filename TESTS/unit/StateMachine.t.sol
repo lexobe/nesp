@@ -415,7 +415,7 @@ contract StateMachineTest is BaseTest {
         _assertState(orderId, OrderState.Forfeited);
 
         // 验证托管额进入 ForfeitPool
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT, "ForfeitPool should receive escrow");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "ForfeitPool should receive escrow");
     }
 
     function test_E13_TimeoutForfeit_RevertWhen_NotTimeout() public {
@@ -498,11 +498,11 @@ contract StateMachineTest is BaseTest {
         _assertState(orderId, OrderState.Forfeited);
 
         // 5. 验证 ForfeitPool 接收托管额
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT);
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
 
         // 6. 治理提款
         vm.prank(governance);
-        core.withdrawForfeit(address(0), governance, ESCROW_AMOUNT);
+        core.withdrawDonation(address(0), governance, ESCROW_AMOUNT);
 
         _assertETHBalance(governance, INITIAL_BALANCE + ESCROW_AMOUNT);
     }

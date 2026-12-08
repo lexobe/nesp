@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState, SettleActor} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, SettleActor, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {console2} from "forge-std/Test.sol";
 
 /**
@@ -86,6 +86,7 @@ contract SignaturesTest is BaseTest {
             DIS_SEC,
             address(0),
             0,
+            ForfeitPolicy.Default,
             ESCROW_AMOUNT
         );
 
@@ -500,7 +501,7 @@ contract SignaturesTest is BaseTest {
         vm.prank(signingClient);
         uint256 orderId = core.createAndDeposit{value: ESCROW_AMOUNT}(
             address(0), signingContractor, DUE_SEC, REV_SEC, DIS_SEC,
-            address(0), 0, ESCROW_AMOUNT
+            address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
 
         // 订单在 Initialized 状态

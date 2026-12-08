@@ -4,7 +4,7 @@ pragma solidity ^0.8.24;
 import {Vm} from "forge-std/Vm.sol";
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {INESPEvents} from "../../CONTRACTS/interfaces/INESPEvents.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
@@ -31,7 +31,7 @@ contract ReentrantForToken is ERC20 {
     function transferFrom(address from, address to, uint256 value) public override returns (bool) {
         if (armed) {
             armed = false;
-            core.createAndDepositFor(reClient, address(this), reContractor, 0, 0, 0, address(0), 0, 1);
+            core.createAndDepositFor(reClient, address(this), reContractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 1);
         }
         return super.transferFrom(from, to, value);
     }
@@ -51,7 +51,7 @@ contract CreateOrderForTest is BaseTest {
     function _orderForETH(uint256 amount) internal returns (uint256 orderId) {
         vm.prank(creator);
         orderId = core.createAndDepositFor{value: amount}(
-            client, address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, amount
+            client, address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, amount
         );
     }
 
@@ -59,7 +59,7 @@ contract CreateOrderForTest is BaseTest {
         vm.startPrank(creator);
         token.approve(address(core), amount);
         orderId = core.createAndDepositFor(
-            client, address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, amount
+            client, address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, amount
         );
         vm.stopPrank();
     }
@@ -113,7 +113,7 @@ contract CreateOrderForTest is BaseTest {
         vm.prank(creator);
         uint256 orderId = core.createOrderFor(
             client, address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, provider, uint16(FEE_BPS)
-        );
+        , ForfeitPolicy.Default);
 
         Order memory o = core.getOrder(orderId);
         assertEq(o.client, client, "client must be the parameter");
@@ -133,7 +133,7 @@ contract CreateOrderForTest is BaseTest {
 
     function test_CreateOrderFor_ZeroWindowsUseDefaults() public {
         vm.prank(creator);
-        uint256 orderId = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0);
+        uint256 orderId = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
 
         Order memory o = core.getOrder(orderId);
         assertEq(o.dueSec, core.DEFAULT_DUE_SEC());
@@ -144,7 +144,7 @@ contract CreateOrderForTest is BaseTest {
     function test_CreateOrderFor_SharesOrderIdSequence() public {
         uint256 a = _createETHOrder();
         vm.prank(creator);
-        uint256 b = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0);
+        uint256 b = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
         uint256 c = _createETHOrder();
         assertEq(b, a + 1);
         assertEq(c, b + 1);
@@ -161,7 +161,7 @@ contract CreateOrderForTest is BaseTest {
         emit INESPEvents.OrderCreatedFor(expectedId, creator);
 
         vm.prank(creator);
-        core.createOrderFor(client, address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
+        core.createOrderFor(client, address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
     }
 
     function test_CreateAndDepositFor_ETH_EventOrder() public {
@@ -179,11 +179,13 @@ contract CreateOrderForTest is BaseTest {
         vm.recordLogs();
         _orderForETH(ESCROW_AMOUNT);
 
+        // Issue #8 appends ForfeitPolicySet as the last core event; the first three keep #4's order and adjacency.
         bytes32[] memory t = _coreTopics(vm.getRecordedLogs());
-        assertEq(t.length, 3, "exactly three core events");
+        assertEq(t.length, 4, "#4's three core events, then ForfeitPolicySet");
         assertEq(t[0], INESPEvents.OrderCreated.selector);
         assertEq(t[1], INESPEvents.OrderCreatedFor.selector);
         assertEq(t[2], INESPEvents.EscrowDeposited.selector);
+        assertEq(t[3], INESPEvents.ForfeitPolicySet.selector);
     }
 
     function test_CreateAndDepositFor_ERC20_EventOrder() public {
@@ -193,11 +195,13 @@ contract CreateOrderForTest is BaseTest {
         _orderForERC20(ESCROW_AMOUNT);
         Vm.Log[] memory logs = vm.getRecordedLogs();
 
+        // Issue #8 appends ForfeitPolicySet as the last core event; the first three keep #4's order and adjacency.
         bytes32[] memory t = _coreTopics(logs);
-        assertEq(t.length, 3, "exactly three core events");
+        assertEq(t.length, 4, "#4's three core events, then ForfeitPolicySet");
         assertEq(t[0], INESPEvents.OrderCreated.selector);
         assertEq(t[1], INESPEvents.OrderCreatedFor.selector);
         assertEq(t[2], INESPEvents.EscrowDeposited.selector);
+        assertEq(t[3], INESPEvents.ForfeitPolicySet.selector);
 
         for (uint256 i = 0; i < logs.length; i++) {
             if (logs[i].emitter == address(core) && logs[i].topics[0] == INESPEvents.OrderCreatedFor.selector) {
@@ -228,47 +232,47 @@ contract CreateOrderForTest is BaseTest {
         emit INESPEvents.OrderCreatedFor(expectedId, client);
 
         vm.prank(client);
-        uint256 orderId = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0);
+        uint256 orderId = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
         assertEq(core.getOrder(orderId).client, client);
     }
 
     function test_CreateOrderFor_RevertsOnZeroClient() public {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
-        core.createOrderFor(address(0), address(0), contractor, 0, 0, 0, address(0), 0);
+        core.createOrderFor(address(0), address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
     }
 
     function test_CreateAndDepositFor_RevertsOnZeroClient() public {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
         core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            address(0), address(0), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
+            address(0), address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
     }
 
     function test_CreateOrderFor_RevertsOnSelfDealing() public {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
-        core.createOrderFor(client, address(0), client, 0, 0, 0, address(0), 0);
+        core.createOrderFor(client, address(0), client, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
     }
 
     function test_CreateAndDepositFor_RevertsOnSelfDealing() public {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
         core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            contractor, address(0), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
+            contractor, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
     }
 
     function test_CreateOrderFor_RevertsOnZeroContractor() public {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
-        core.createOrderFor(client, address(0), address(0), 0, 0, 0, address(0), 0);
+        core.createOrderFor(client, address(0), address(0), 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
     }
 
     function test_CreateOrderFor_CallerMayBeContractor() public {
         vm.prank(contractor);
-        uint256 orderId = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0);
+        uint256 orderId = core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
         Order memory o = core.getOrder(orderId);
         assertEq(o.client, client);
         assertEq(o.contractor, contractor);
@@ -278,7 +282,7 @@ contract CreateOrderForTest is BaseTest {
         _pause();
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrPaused.selector);
-        core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0);
+        core.createOrderFor(client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
     }
 
     function test_CreateAndDepositFor_RevertsWhenPaused() public {
@@ -286,7 +290,7 @@ contract CreateOrderForTest is BaseTest {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrPaused.selector);
         core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            client, address(0), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
+            client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
     }
 
@@ -296,7 +300,7 @@ contract CreateOrderForTest is BaseTest {
 
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrderFor(client, address(0), contractor, 0, 0, 0, provider, uint16(FEE_BPS));
+        core.createOrderFor(client, address(0), contractor, 0, 0, 0, provider, uint16(FEE_BPS), ForfeitPolicy.Default);
     }
 
     function test_CreateAndDepositFor_ETH_FundedByCaller() public {
@@ -316,14 +320,14 @@ contract CreateOrderForTest is BaseTest {
         vm.prank(creator);
         vm.expectRevert(bytes("ETH mismatch"));
         core.createAndDepositFor{value: ESCROW_AMOUNT - 1}(
-            client, address(0), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
+            client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
     }
 
     function test_CreateAndDepositFor_ZeroAmountReverts() public {
         vm.prank(creator);
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
-        core.createAndDepositFor(client, address(0), contractor, 0, 0, 0, address(0), 0, 0);
+        core.createAndDepositFor(client, address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 0);
     }
 
     function test_CreateAndDepositFor_ERC20_PullsFromCallerNotClient() public {
@@ -354,7 +358,7 @@ contract CreateOrderForTest is BaseTest {
                 IERC20Errors.ERC20InsufficientAllowance.selector, address(core), 0, ESCROW_AMOUNT
             )
         );
-        core.createAndDepositFor(client, address(token), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT);
+        core.createAndDepositFor(client, address(token), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
 
         assertEq(token.balanceOf(client), clientBefore);
     }
@@ -364,7 +368,7 @@ contract CreateOrderForTest is BaseTest {
         token.approve(address(core), ESCROW_AMOUNT);
         vm.expectRevert(bytes("No ETH for ERC20"));
         core.createAndDepositFor{value: 1}(
-            client, address(token), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
+            client, address(token), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.stopPrank();
     }
@@ -451,7 +455,7 @@ contract CreateOrderForTest is BaseTest {
 
         vm.prank(signingCreator);
         uint256 orderId = core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            client, address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
+            client, address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         _toDisputing(orderId);
 
@@ -569,7 +573,7 @@ contract CreateOrderForTest is BaseTest {
 
         vm.warp(core.getOrder(orderId).disputeStart + DIS_SEC);
         core.timeoutForfeit(orderId);
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT);
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
         _assertWithdrawable(address(0), client, 0);
         _assertWithdrawable(address(0), creator, 0);
     }
@@ -582,7 +586,7 @@ contract CreateOrderForTest is BaseTest {
 
         vm.prank(creator);
         uint256 orderId = core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            sClient, address(0), sContractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
+            sClient, address(0), sContractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.prank(sContractor);
         core.acceptOrder(orderId);
@@ -619,7 +623,7 @@ contract CreateOrderForTest is BaseTest {
     function test_OldCreateOrder_SelfDealingStillRejected() public {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
-        core.createOrder(address(0), client, 0, 0, 0, address(0), 0);
+        core.createOrder(address(0), client, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
     }
 
     function test_CreateAndDepositFor_ReentrancyBlocked() public {
@@ -630,7 +634,7 @@ contract CreateOrderForTest is BaseTest {
         vm.startPrank(creator);
         re.approve(address(core), ESCROW_AMOUNT);
         vm.expectRevert(NESPCore.ErrReentrant.selector);
-        core.createAndDepositFor(client, address(re), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT);
+        core.createAndDepositFor(client, address(re), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
         vm.stopPrank();
 
         assertEq(core.nextOrderId(), 1, "no order persisted");
@@ -643,7 +647,7 @@ contract CreateOrderForTest is BaseTest {
         vm.assume(client_ != address(0) && contractor_ != address(0) && contractor_ != client_);
 
         vm.prank(caller);
-        uint256 orderId = core.createOrderFor(client_, address(0), contractor_, 0, 0, 0, address(0), 0);
+        uint256 orderId = core.createOrderFor(client_, address(0), contractor_, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
 
         Order memory o = core.getOrder(orderId);
         assertEq(o.client, client_);
@@ -653,7 +657,7 @@ contract CreateOrderForTest is BaseTest {
     function testFuzz_CreateOrderFor_RevertsIffInvalid(address caller, address client_, address contractor_) public {
         bool valid = client_ != address(0) && contractor_ != address(0) && contractor_ != client_;
         vm.prank(caller);
-        try core.createOrderFor(client_, address(0), contractor_, 0, 0, 0, address(0), 0) returns (uint256) {
+        try core.createOrderFor(client_, address(0), contractor_, 0, 0, 0, address(0), 0, ForfeitPolicy.Default) returns (uint256) {
             assertTrue(valid, "invalid parameters were accepted");
         } catch {
             assertFalse(valid, "valid parameters were rejected");
@@ -664,10 +668,10 @@ contract CreateOrderForTest is BaseTest {
         public
     {
         vm.prank(client);
-        uint256 a = core.createOrder(address(token), contractor, dueSec, revSec, disSec, provider, uint16(FEE_BPS));
+        uint256 a = core.createOrder(address(token), contractor, dueSec, revSec, disSec, provider, uint16(FEE_BPS), ForfeitPolicy.Default);
         vm.prank(caller);
         uint256 b =
-            core.createOrderFor(client, address(token), contractor, dueSec, revSec, disSec, provider, uint16(FEE_BPS));
+            core.createOrderFor(client, address(token), contractor, dueSec, revSec, disSec, provider, uint16(FEE_BPS), ForfeitPolicy.Default);
 
         assertEq(keccak256(abi.encode(core.getOrder(a))), keccak256(abi.encode(core.getOrder(b))));
     }

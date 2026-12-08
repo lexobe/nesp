@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {SigTestBase} from "../SigTestBase.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {OrderState} from "../../CONTRACTS/core/Types.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
@@ -50,7 +50,7 @@ contract DisputeExpiryTest is SigTestBase {
         }
         vm.prank(creator);
         orderId = core.createAndDepositFor{value: value}(
-            buyer, tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
+            buyer, tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.startPrank(seller);
         core.acceptOrder(orderId);
@@ -91,13 +91,13 @@ contract DisputeExpiryTest is SigTestBase {
 
         _submit(s);
         assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
-        assertEq(core.forfeitBalance(address(0)), 0, "nothing forfeited");
+        assertEq(core.donationBalance(address(0)), 0, "nothing forfeited");
     }
 
     function test_SettleWithSigs_RevertAtExpiry_DisputeFromExecuting() public {
         vm.prank(creator);
         uint256 id = core.createAndDepositFor{value: ESCROW_AMOUNT}(
-            buyer, address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
+            buyer, address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.prank(seller);
         core.acceptOrder(id);
@@ -123,14 +123,14 @@ contract DisputeExpiryTest is SigTestBase {
         _submit(s);
 
         core.timeoutForfeit(id);
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT, "escrow forfeited");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "escrow forfeited");
         assertEq(core.withdrawableOf(address(0), buyer), 0, "buyer credited");
         assertEq(core.withdrawableOf(address(0), seller), 0, "seller credited");
     }
 
     function test_AfterExpiry_OnlyGovernanceCanTakeEscrow() public {
         uint256 id = _forfeited(address(0));
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT);
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
 
         Settlement memory s = _settlement(id, 5 ether, buyer, buyerPk, seller, sellerPk, block.timestamp + 1 days);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
@@ -144,13 +144,13 @@ contract DisputeExpiryTest is SigTestBase {
             core.withdraw(address(0));
             vm.prank(others[i]);
             vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-            core.withdrawForfeit(address(0), others[i], ESCROW_AMOUNT);
+            core.withdrawDonation(address(0), others[i], ESCROW_AMOUNT);
         }
 
         vm.prank(governance);
-        core.withdrawForfeit(address(0), treasury, ESCROW_AMOUNT);
+        core.withdrawDonation(address(0), treasury, ESCROW_AMOUNT);
         assertEq(treasury.balance, ESCROW_AMOUNT, "treasury");
-        assertEq(core.forfeitBalance(address(0)), 0, "pool");
+        assertEq(core.donationBalance(address(0)), 0, "pool");
     }
 
     function testFuzz_WithdrawForfeit_RevertWhen_NotGovernance(address caller, uint256 amount) public {
@@ -160,8 +160,8 @@ contract DisputeExpiryTest is SigTestBase {
 
         vm.prank(caller);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.withdrawForfeit(address(0), caller, amount);
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT);
+        core.withdrawDonation(address(0), caller, amount);
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
     }
 
     function test_WithdrawForfeit_ERC20_DebitsExactAmount() public {
@@ -169,17 +169,17 @@ contract DisputeExpiryTest is SigTestBase {
         uint256 before = token.balanceOf(address(core));
 
         vm.prank(governance);
-        core.withdrawForfeit(address(token), treasury, ESCROW_AMOUNT);
+        core.withdrawDonation(address(token), treasury, ESCROW_AMOUNT);
 
         assertEq(before - token.balanceOf(address(core)), ESCROW_AMOUNT, "core debit");
         assertEq(token.balanceOf(treasury), ESCROW_AMOUNT, "treasury");
-        assertEq(core.forfeitBalance(address(token)), 0, "pool");
+        assertEq(core.donationBalance(address(token)), 0, "pool");
     }
 
     function _depositUnrelatedEscrow(address tokenAddr) internal {
         vm.startPrank(creator);
         IERC20(tokenAddr).approve(address(core), ESCROW_AMOUNT);
-        core.createAndDepositFor(buyer, tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT);
+        core.createAndDepositFor(buyer, tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
         vm.stopPrank();
     }
 
@@ -192,9 +192,9 @@ contract DisputeExpiryTest is SigTestBase {
 
         vm.prank(governance);
         vm.expectRevert(bytes("Fee-on-transfer not supported"));
-        core.withdrawForfeit(address(foe), treasury, ESCROW_AMOUNT);
+        core.withdrawDonation(address(foe), treasury, ESCROW_AMOUNT);
 
-        assertEq(core.forfeitBalance(address(foe)), ESCROW_AMOUNT, "pool debited");
+        assertEq(core.donationBalance(address(foe)), ESCROW_AMOUNT, "pool debited");
         assertEq(foe.balanceOf(address(core)), coreBefore, "core balance moved");
         assertEq(foe.balanceOf(treasury), 0, "treasury paid");
     }

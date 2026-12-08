@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {SigTestBase} from "../SigTestBase.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {OrderState} from "../../CONTRACTS/core/Types.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {MockERC1271Wallet} from "../../CONTRACTS/mocks/MockERC1271Wallet.sol";
 
 contract StateChangingWallet {
@@ -32,7 +32,7 @@ contract ERC1271SettlementTest is SigTestBase {
     /// @notice 钱包代发的调用失败时，原样抛出目标合约的回滚数据
     function test_WalletMock_ExecuteBubblesRevert() public {
         bytes memory call = abi.encodeCall(
-            NESPCore.createOrderFor, (address(0), address(0), seller, uint48(0), uint48(0), uint48(0), address(0), uint16(0))
+            NESPCore.createOrderFor, (address(0), address(0), seller, uint48(0), uint48(0), uint48(0), address(0), uint16(0), ForfeitPolicy.Default)
         );
         vm.prank(buyer);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
@@ -73,7 +73,7 @@ contract ERC1271SettlementTest is SigTestBase {
         }
         vm.prank(creator);
         orderId = core.createAndDepositFor{value: value}(
-            clientAddr, tokenAddr, contractorAddr, DUE_SEC, REV_SEC, DIS_SEC, feeRecipient, feeBps, ESCROW_AMOUNT
+            clientAddr, tokenAddr, contractorAddr, DUE_SEC, REV_SEC, DIS_SEC, feeRecipient, feeBps, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.startPrank(contractorAddr);
         core.acceptOrder(orderId);
@@ -135,7 +135,7 @@ contract ERC1271SettlementTest is SigTestBase {
         MockERC1271Wallet cw = new MockERC1271Wallet(seller);
         vm.prank(buyer);
         uint256 id = core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), address(cw), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
+            address(0), address(cw), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
         );
         vm.startPrank(seller);
         cw.execute(address(core), 0, abi.encodeCall(core.acceptOrder, (id)));

@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {SigTestBase} from "../SigTestBase.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {OrderState} from "../../CONTRACTS/core/Types.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 /// 白皮书 §3.3：截止时间是时间锚点与窗口的数学和。窗口取到 uint48 上限、截止时间超出 uint48 时，
 /// 订单仍按守卫退出，不因相加溢出而回滚。
@@ -13,7 +13,7 @@ contract WindowOverflowTest is SigTestBase {
 
     function _funded(uint48 due, uint48 rev, uint48 dis) internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createAndDeposit{value: AMOUNT}(address(0), contractor, due, rev, dis, address(0), 0, AMOUNT);
+        id = core.createAndDeposit{value: AMOUNT}(address(0), contractor, due, rev, dis, address(0), 0, ForfeitPolicy.Default, AMOUNT);
         vm.prank(contractor);
         core.acceptOrder(id);
     }
@@ -248,6 +248,6 @@ contract WindowOverflowTest is SigTestBase {
         _submit(late);
         core.timeoutForfeit(id);
         _assertState(id, OrderState.Forfeited, "forfeit at the deadline");
-        assertEq(core.forfeitBalance(address(0)), AMOUNT);
+        assertEq(core.donationBalance(address(0)), AMOUNT);
     }
 }
