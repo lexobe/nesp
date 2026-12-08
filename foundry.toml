@@ -18,7 +18,8 @@ fuzz = { runs = 256 }
 invariant = { runs = 256, depth = 15 }
 
 # 部署脚本把合约地址写进 deployments/；不给写权限，forge script 在模拟阶段就失败，不会广播
-fs_permissions = [{ access = "read", path = "./out" }, { access = "read-write", path = "./deployments" }]
+# 链上回放测试读取 nespv export-replay 导出的交易序列
+fs_permissions = [{ access = "read", path = "./out" }, { access = "read-write", path = "./deployments" }, { access = "read", path = "./TESTS/onchain/runs" }]
 
 # Gas 报告
 gas_reports = ["*"]
