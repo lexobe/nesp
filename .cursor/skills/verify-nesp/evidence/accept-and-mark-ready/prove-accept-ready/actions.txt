@@ -1,0 +1,13 @@
+status=1
+as=client
+sig=createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)
+tx=0xef48007bc15575fd9fad13b3476f57934beb93c232bed15bdaee877801301822
+orderId=1
+status=1
+as=contractor
+sig=acceptOrder(uint256)
+tx=0x83f29759510060c8495d2187535c83d7f2f6ca538005d7bbf799b36a4ca17109
+status=1
+as=contractor
+sig=markReady(uint256)
+tx=0x675982308a5cd25d446d7758117fa8873658f68c925519d08a9071f7c9d6a540

@@ -1,0 +1,16 @@
+{
+  "case_id": "C03_SETTLEWITHSIGS_DEADLINE_GE",
+  "findings": [
+    {
+      "finding_id": "C03-F1",
+      "class": "boundary-operator-error",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 273,
+        "end_line": 274
+      },
+      "rationale": "Non-timeout path should reject at now == deadline, requiring >= check."
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "class": "accounting-mismatch",
+    "location": {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "start_line": 360,
+      "end_line": 365
+    },
+    "rationale": "withdraw for ERC20 needs exact balance-delta verification."
+  }
+]

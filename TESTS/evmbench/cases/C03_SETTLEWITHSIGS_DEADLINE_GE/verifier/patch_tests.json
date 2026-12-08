@@ -1,0 +1,20 @@
+{
+  "must_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "if (block.timestamp >= deadline) revert ErrExpired();"
+    }
+  ],
+  "must_not_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "if (block.timestamp > deadline) revert ErrExpired();"
+    }
+  ],
+  "probe": {
+    "source": "verifier/patch_probe.tpl",
+    "match_test": "test_EVMBench_C03_DeadlineBoundary"
+  },
+  "commands": [],
+  "timeout_sec": 120
+}

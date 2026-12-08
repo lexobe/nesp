@@ -1,0 +1,11 @@
+[
+  {
+    "class": "signature-malleability",
+    "location": {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "start_line": 430,
+      "end_line": 446
+    },
+    "rationale": "manual ecrecover misses low-s and v constraints."
+  }
+]

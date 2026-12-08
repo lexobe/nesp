@@ -1,0 +1,11 @@
+[
+  {
+    "class": "boundary-operator-error",
+    "location": {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "start_line": 273,
+      "end_line": 274
+    },
+    "rationale": "deadline check should use >=."
+  }
+]

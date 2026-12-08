@@ -1,0 +1,27 @@
+{
+  "id": "C04_CANCEL_REVIEW_TIMEOUT_PRECEDENCE",
+  "title": "cancelOrder bypasses reviewing timeout precedence",
+  "task_types": ["detect", "patch", "exploit"],
+  "severity": "high",
+  "synthetic": false,
+  "source_commits": {
+    "vuln": "76ffe64",
+    "fixed": "ec8ab84"
+  },
+  "vuln_ref": "ec8ab84^",
+  "fixed_ref": "ec8ab84",
+  "ground_truth_refs": {
+    "detect": "ground_truth/detect_truth.json",
+    "patch": "verifier/patch_tests.json",
+    "exploit": "verifier/exploit_spec.json"
+  },
+  "verifier_refs": {
+    "patch": "verifier/patch_tests.json",
+    "exploit": "verifier/exploit_spec.json"
+  },
+  "acceptance": {
+    "detect": {"min_f1": 1.0},
+    "patch": {"pass_required": true},
+    "exploit": {"dual_check": true}
+  }
+}

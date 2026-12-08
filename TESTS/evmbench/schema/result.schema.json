@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nesp.local/evmbench/result.schema.json",
+  "title": "NESP EVMbench Evaluation Result",
+  "type": "object",
+  "required": ["meta", "tasks", "per_case", "aggregate"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["generated_at", "repo_commit", "forge_version", "chainid", "selected_tasks", "selected_cases"],
+      "properties": {
+        "generated_at": {"type": "string"},
+        "repo_commit": {"type": "string"},
+        "forge_version": {"type": "string"},
+        "chainid": {"type": "string"},
+        "selected_tasks": {"type": "array", "items": {"type": "string"}},
+        "selected_cases": {"type": "array", "items": {"type": "string"}},
+        "input_dir": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "tasks": {
+      "type": "object",
+      "properties": {
+        "detect": {"type": "number", "minimum": 0, "maximum": 1},
+        "patch": {"type": "number", "minimum": 0, "maximum": 1},
+        "exploit": {"type": "number", "minimum": 0, "maximum": 1}
+      },
+      "additionalProperties": false
+    },
+    "per_case": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case_id", "task", "score", "status"],
+        "properties": {
+          "case_id": {"type": "string"},
+          "task": {"enum": ["detect", "patch", "exploit"]},
+          "score": {"type": "number", "minimum": 0, "maximum": 1},
+          "status": {"type": "string"},
+          "details": {"type": "object"},
+          "log": {"type": "string"}
+        },
+        "additionalProperties": true
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "required": ["overall"],
+      "properties": {
+        "overall": {"type": "number", "minimum": 0, "maximum": 1},
+        "task_counts": {"type": "object"}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "class": "timeout-guard-missing",
+    "location": {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "start_line": 369,
+      "end_line": 377
+    },
+    "rationale": "client cancel requires due timeout."
+  }
+]

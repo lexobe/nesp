@@ -1,0 +1,21 @@
+{
+  "must_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "ECDSA.tryRecover"
+    }
+  ],
+  "must_not_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "address recovered = ecrecover(digest, v, r, s);"
+    }
+  ],
+  "probe": {
+    "source": "verifier/patch_probe.tpl",
+    "match_test": "test_EVMBench_C05_SignatureMalleabilityRejected",
+    "forge_args": "--via-ir -q"
+  },
+  "commands": [],
+  "timeout_sec": 120
+}
