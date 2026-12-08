@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# run-feature FEATURE_MD [RUN_ID]
+# Launches a fresh local chain, runs doctor, runs the bash blocks under the
+# feature's "## Driving it with nespv" heading in order, then cleans up.
+# Evidence stays in the run's evidence directory, printed at the end.
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+feature="${1:?usage: run-feature FEATURE_MD [RUN_ID]}"
+run_id="${2:-$(basename "$feature" .md)-$(date +%Y%m%d-%H%M%S)}"
+launch_out="$("$here/nespv" launch "$run_id")" || { printf '%s\n' "$launch_out"; exit 2; }
+printf '%s\n' "$launch_out"
+NESPV_RUN="$(printf '%s\n' "$launch_out" | sed -n 's/^export NESPV_RUN=//p')"
+export NESPV_RUN
+journey="$NESPV_RUN/evidence/journey.sh"
+python3 - "$feature" > "$journey" <<'PY'
+import re, sys, textwrap
+text = open(sys.argv[1]).read()
+m = re.search(r"^## Driving it with nespv\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+if not m:
+    sys.exit("no '## Driving it with nespv' section in " + sys.argv[1])
+print('source "$NESPV_RUN/state/env.sh"')
+for block in re.findall(r"^[ ]*```bash\n(.*?)^[ ]*```", m.group(1), re.S | re.M):
+    print(textwrap.dedent(block), end="")
+PY
+status=$?
+if [ "$status" -eq 0 ]; then
+  "$here/nespv" doctor && bash -eu -o pipefail "$journey"
+  status=$?
+fi
+"$here/nespv" cleanup
+if [ "$status" -eq 0 ]; then echo "feature $(basename "$feature"): PASS"; else echo "feature $(basename "$feature"): FAIL (exit $status)"; fi
+echo "evidence: $NESPV_RUN/evidence"
+exit "$status"

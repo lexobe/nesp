@@ -1,0 +1,47 @@
+# NESP verification map
+
+This directory is the maintained source for verifying what NESP users can do. Read this index before driving, then use the matching feature file as the recipe. The helper and its commands are described in `../SKILL.md`.
+
+## Baseline preconditions
+
+- Every feature starts from a fresh `nespv launch`. Order ids in the recipes assume `nextOrderId = 1`.
+- `nespv doctor` passes, and the fingerprint line matches the checkout.
+- `source "$NESPV_RUN/state/env.sh"` has run in the driving shell.
+- Never drive a node that this run did not launch.
+
+## Driving conventions
+
+- Run recipe blocks in order. Later blocks use orders and shell variables from earlier ones.
+- Send each action from the role that would send it in production. Anyone may call `timeoutSettle`, `timeoutForfeit` and `executePause`, so the recipes use `outsider` for them.
+- Treat every command as literal, including labels, amounts and signatures.
+- Use `nespv warp` to pass time. Never write storage or impersonate accounts.
+- To rerun a whole feature as a regression, use `scripts/run-feature <feature file>`.
+
+## Proof and skip reporting
+
+- A transaction proof is the `nespv send` output with its decoded events, plus a second read of the resulting state.
+- A revert proof is the `nespv expect-revert` PASS line with the decoded error.
+- Funds proof comes from `withdrawableOf`, `balanceOf`, ETH balances or `forfeitBalance`, not from events alone.
+- Cite evidence by run id and `NNN-label` file name.
+- Report an unreachable step with the command you ran and the unmet precondition. Do not report a skipped entry point as verified through another path.
+
+## Feature entry contract
+
+Each feature file starts with an H1 title and one paragraph describing the user-visible behavior. It then uses exactly four H2 sections in this order.
+
+1. `Sub-features` lists short IDs with one line for each behavior.
+2. `How to get to it (user POV)` lists every user entry point.
+3. `Driving it with nespv` starts with `Preconditions:`, then uses labeled bullets. Each bullet pairs a user action with an exact bash block and its observable result. `run-feature` executes these blocks, so keep them runnable.
+4. `Gotchas` lists traps that can waste or invalidate a verification run.
+
+Keep implementation details out of the map. Name only user paths, required state, commands and observable proof.
+
+## Features
+
+| Feature | Covers | Last full run |
+|---|---|---|
+| [Create and fund an order](./create-and-fund.md) | Direct and on-behalf creation, ETH and ERC-20 funding, gifts, creation guards | 2026-12-06 at 9fadae7, PASS (run `proof-create-and-fund`) |
+| [Delivery and settlement](./delivery-and-settlement.md) | Accept, mark ready, approve, review timeout, fee split, window extensions, withdraw | 2026-12-06 at 9fadae7, PASS (run `proof-delivery-and-settlement-2`) |
+| [Cancel and refund](./cancel-and-refund.md) | Who may cancel in each state, refunds to the client, withdraw | 2026-12-06 at 9fadae7, PASS (run `proof-cancel-and-refund`) |
+| [Dispute and signed settlement](./dispute-and-signed-settlement.md) | Raise dispute, EIP-712 and ERC-1271 settlement, dispute expiry, forfeit | 2026-12-06 at 9fadae7, PASS (run `proof-dispute-and-signed-settlement`) |
+| [Governance](./governance.md) | Forfeit withdrawal, pause timelock, fee validator, two-step governance transfer | 2026-12-06 at 9fadae7, PASS (run `proof-governance`) |
