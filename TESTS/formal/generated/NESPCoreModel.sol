@@ -7,7 +7,7 @@
 // arbitrary fixed verdict; (6) _credit records each credit in ghost variables.
 pragma solidity ^0.8.24;
 
-import {Order, OrderState, BalanceKind, SettleActor} from "../../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, BalanceKind, SettleActor, ForfeitPolicy} from "../../../CONTRACTS/core/Types.sol";
 import {INESPEvents} from "../../../CONTRACTS/interfaces/INESPEvents.sol";
 
 contract NESPCoreModel is INESPEvents {
@@ -20,7 +20,7 @@ contract NESPCoreModel is INESPEvents {
     error ErrOverEscrow();
     error ErrAssetUnsupported();
     error ErrZeroAmount();
-    error ErrInsufficientForfeit();
+    error ErrInsufficientDonation();
     error ErrZeroAddress();
     error ErrSelfDealing();
     error ErrOrderNotFound();
@@ -38,7 +38,8 @@ contract NESPCoreModel is INESPEvents {
     uint256 public nextOrderId;
     mapping(uint256 => Order) internal _orders;
     mapping(address => mapping(address => uint256)) internal _balances; // token => user => amount
-    mapping(address => uint256) public forfeitBalance; // token => amount
+    mapping(address => uint256) public donationBalance; // token => amount (WP §4.3 INV.8: donation pool)
+    mapping(address => uint256) public lockedForfeitBalance; // token => amount; only grows, nothing withdraws it
 
     modifier nonReentrant() {
         if (_locked != 1) revert("ErrReentrant");
@@ -92,9 +93,11 @@ contract NESPCoreModel is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps
+        uint16 feeBps,
+        ForfeitPolicy forfeitPolicy
     ) internal returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
+        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
     }
 
     function createOrderFor(
@@ -105,10 +108,12 @@ contract NESPCoreModel is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps
+        uint16 feeBps,
+        ForfeitPolicy forfeitPolicy
     ) internal returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         emit OrderCreatedFor(orderId, msg.sender);
+        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
     }
 
     function _createOrder(
@@ -119,7 +124,8 @@ contract NESPCoreModel is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps
+        uint16 feeBps,
+        ForfeitPolicy forfeitPolicy
     ) internal returns (uint256 orderId) {
         if (paused) revert("ErrPaused");
         if (client == address(0)) revert("ErrZeroAddress");
@@ -129,6 +135,7 @@ contract NESPCoreModel is INESPEvents {
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
         if (disSec == 0) disSec = DEFAULT_DIS_SEC;
+        if (forfeitPolicy == ForfeitPolicy.Default) forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6
 
         // Creation-time fee validation
         if (feeRecipient != address(0) && feeBps > 0) {
@@ -143,6 +150,7 @@ contract NESPCoreModel is INESPEvents {
         _orders[orderId].contractor = contractor;
         _orders[orderId].tokenAddr = tokenAddr;
         _orders[orderId].state = OrderState.Initialized;
+        _orders[orderId].forfeitPolicy = forfeitPolicy;
         _orders[orderId].escrow = 0;
         _orders[orderId].dueSec = dueSec;
         _orders[orderId].revSec = revSec;
@@ -161,10 +169,12 @@ contract NESPCoreModel is INESPEvents {
         uint48 disSec,
         address feeRecipient,
         uint16 feeBps,
+        ForfeitPolicy forfeitPolicy,
         uint256 amount
     ) internal nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         _depositEscrow(orderId, amount, msg.sender, address(0));
+        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
     }
 
     function createAndDepositFor(
@@ -176,11 +186,13 @@ contract NESPCoreModel is INESPEvents {
         uint48 disSec,
         address feeRecipient,
         uint16 feeBps,
+        ForfeitPolicy forfeitPolicy,
         uint256 amount
     ) internal nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
         emit OrderCreatedFor(orderId, msg.sender);
         _depositEscrow(orderId, amount, msg.sender, address(0));
+        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
     }
 
     function depositEscrow(uint256 orderId, uint256 amount) internal nonReentrant {
@@ -297,7 +309,12 @@ contract NESPCoreModel is INESPEvents {
         uint256 amount = _orders[orderId].escrow;
         if (amount > 0) {
             _orders[orderId].escrow = 0; // terminal clear
-            forfeitBalance[_orders[orderId].tokenAddr] += amount;
+            // WP §4.3 INV.8: the order's policy, fixed at creation, picks the one account the escrow goes to.
+            if (_orders[orderId].forfeitPolicy == ForfeitPolicy.Lock) {
+                lockedForfeitBalance[_orders[orderId].tokenAddr] += amount;
+            } else {
+                donationBalance[_orders[orderId].tokenAddr] += amount;
+            }
         }
         emit Forfeited(orderId, _orders[orderId].tokenAddr, amount);
     }
