@@ -17,6 +17,9 @@ verbosity = 2
 fuzz = { runs = 256 }
 invariant = { runs = 256, depth = 15 }
 
+# 部署脚本把合约地址写进 deployments/；不给写权限，forge script 在模拟阶段就失败，不会广播
+fs_permissions = [{ access = "read", path = "./out" }, { access = "read-write", path = "./deployments" }]
+
 # Gas 报告
 gas_reports = ["*"]
 gas_reports_ignore = ["test"]

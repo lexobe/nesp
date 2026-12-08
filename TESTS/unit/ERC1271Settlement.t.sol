@@ -18,6 +18,27 @@ contract StateChangingWallet {
 contract NoERC1271 {}
 
 contract ERC1271SettlementTest is SigTestBase {
+    /// @notice 测试钱包只听 owner 的：别人不能改模式，也不能借它发交易
+    function test_WalletMock_OnlyOwnerControls() public {
+        vm.startPrank(seller);
+        vm.expectRevert(bytes("wallet: not owner"));
+        clientWallet.setMode(MockERC1271Wallet.Mode.Reject);
+        vm.expectRevert(bytes("wallet: not owner"));
+        clientWallet.execute(address(core), 0, "");
+        vm.stopPrank();
+        assertEq(uint8(clientWallet.mode()), uint8(MockERC1271Wallet.Mode.Valid));
+    }
+
+    /// @notice 钱包代发的调用失败时，原样抛出目标合约的回滚数据
+    function test_WalletMock_ExecuteBubblesRevert() public {
+        bytes memory call = abi.encodeCall(
+            NESPCore.createOrderFor, (address(0), address(0), seller, uint48(0), uint48(0), uint48(0), address(0), uint16(0))
+        );
+        vm.prank(buyer);
+        vm.expectRevert(NESPCore.ErrZeroAddress.selector);
+        clientWallet.execute(address(core), 0, call);
+    }
+
     uint256 internal constant SECP256K1_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141;
 
     uint256 internal buyerPk = 0xA11CE;
