@@ -26,23 +26,24 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "TESTS" / "formal"))
 import extract_model  # noqa: E402
 
-CREATE = ["SpecLedgerCreateOrder", "SpecLedgerCreateOrderFor", "SpecLedgerCreateAndDeposit", "SpecLedgerCreateAndDepositFor"]
+CREATE = ["SpecLedgerCreateOrder", "SpecLedgerCreateAndDeposit"]
 SETTLE = ["SpecLedgerApproveReceipt", "SpecLedgerTimeoutSettle", "SpecLedgerSettleWithSigs"]
 ALL = "SpecLedger*"
 LEDGER_SPEC = "TESTS/formal/EscrowLedgerSpec.sol"
 # Contracts that time out under the runner defaults. Measured at bb824c0: SpecLedgerApproveReceipt proves 10 of 12
 # at 120 s per query and 12 of 12 at 600 s (689 s in total, under a 2.6 GB cap).
-SLOW = {"SpecLedgerApproveReceipt": {"SMT_TIMEOUT_MS": "600000", "LEDGER_MEM_KB": "2600000"}}
+# At 9a3fd04 (the forfeit policy and the donation pool, issue #8), the two pool asserts (P5) of the create proofs and
+# of SpecLedgerTimeoutForfeit stayed unknown at 120 s per query; they get the same limits.
+_LONG = {"SMT_TIMEOUT_MS": "600000", "LEDGER_MEM_KB": "2600000"}
+SLOW = {c: _LONG for c in ["SpecLedgerApproveReceipt", "SpecLedgerCreateOrder", "SpecLedgerCreateAndDeposit", "SpecLedgerTimeoutForfeit"]}
 
 # NESPCore function -> SpecLedger contracts whose proofs run it.
 COVERAGE = {
     "createOrder": ["SpecLedgerCreateOrder"],
-    "createOrderFor": ["SpecLedgerCreateOrderFor"],
     "_createOrder": CREATE,
     "createAndDeposit": ["SpecLedgerCreateAndDeposit"],
-    "createAndDepositFor": ["SpecLedgerCreateAndDepositFor"],
     "depositEscrow": ["SpecLedgerDepositEscrow"],
-    "_depositEscrow": ["SpecLedgerCreateAndDeposit", "SpecLedgerCreateAndDepositFor", "SpecLedgerDepositEscrow"],
+    "_depositEscrow": ["SpecLedgerCreateAndDeposit", "SpecLedgerDepositEscrow"],
     "acceptOrder": ["SpecLedgerAcceptOrder"],
     "markReady": ["SpecLedgerMarkReady"],
     "raiseDispute": ["SpecLedgerRaiseDispute"],
@@ -55,11 +56,12 @@ COVERAGE = {
     "_credit": SETTLE + ["SpecLedgerCancelOrder"],
     "cancelOrder": ["SpecLedgerCancelOrder"],
     "timeoutForfeit": ["SpecLedgerTimeoutForfeit"],
+    "withdrawDonation": ["SpecLedgerWithdrawDonation"],
 }
 # Functions the proofs leave out on purpose (see SKILL.md "Not covered"), or replace with an oracle.
 NOT_COVERED = {
     "getOrder", "withdrawableOf", "withdraw", "setGovernance", "acceptGovernance", "schedulePause",
-    "executePause", "cancelPause", "setFeeValidator", "withdrawForfeit", "_verifySignature",
+    "executePause", "cancelPause", "setFeeValidator", "_verifySignature",
 }
 
 

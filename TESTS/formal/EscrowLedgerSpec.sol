@@ -94,7 +94,7 @@ abstract contract EscrowLedgerHarness is NESPCoreEscrowModel {
     }
 
     // The pools and the policy before a call, in one memory value; used where a prove* function would
-    // otherwise run out of stack slots (settleWithSigs takes eleven arguments).
+    // otherwise run out of stack slots (settleWithSigs takes eight arguments).
     struct Before {
         uint256 escrow;
         bool expired;
@@ -373,15 +373,16 @@ contract SpecLedgerSettleWithSigs is EscrowLedgerHarness {
         uint256 deadline,
         bool signaturesValid,
         uint256 feeChoice,
-        bytes calldata proposerSig,
-        bytes calldata acceptorSig,
         address probe
     ) external {
         Before memory b = _before(probe);
         (b.escrow, b.expired) = _begin();
         modelSignaturesValid = signaturesValid;
         modelFeeChoice = feeChoice;
-        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, proposerSig, acceptorSig);
+        // The model reads no signature bytes: transformation (8) replaces both checks with the arbitrary verdict
+        // signaturesValid. Passing empty bytes therefore drops no behaviour, and keeps this function within the
+        // stack limit of the unoptimized build that forge coverage compiles.
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, msg.data[0:0], msg.data[0:0]);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == b.escrow + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
