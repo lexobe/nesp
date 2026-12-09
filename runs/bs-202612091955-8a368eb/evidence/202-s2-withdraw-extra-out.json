@@ -1,0 +1,70 @@
+{
+  "label": "s2-withdraw-extra-out",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "sig": "withdraw(address)",
+    "args": [
+      "0x699e56cce52a9d56211e6162e027302832912e73"
+    ],
+    "value": null
+  },
+  "expected_revert": "Fee-on-transfer not supported",
+  "error": "Fee-on-transfer not supported",
+  "revert_data": "0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d4665652d6f6e2d7472616e73666572206e6f7420737570706f72746564000000",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x0",
+    "cumulativeGasUsed": "0xe62d5",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xccfcca5969ecb79952432c28f3588455a2eec607029bce8347601732f0d3e024",
+    "transactionIndex": "0x7",
+    "blockHash": "0x5f3cbd281688b3cbebb288f7751198a33f309a3e48cbe56de7f301de0b7ac2de",
+    "blockNumber": "0x42660e3",
+    "gasUsed": "0x12d97",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "contractAddress": null,
+    "l1GasPrice": "0x50bc",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x1f504",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x570",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "outcome": "revert",
+  "replay": {
+    "kind": "tx",
+    "label": "s2-withdraw-extra-out",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "value": "0",
+    "data": "0x51cff8d9000000000000000000000000699e56cce52a9d56211e6162e027302832912e73",
+    "block": 69624035,
+    "timestamp": 1796846675,
+    "ok": false,
+    "ret": "0x08c379a00000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001d4665652d6f6e2d7472616e73666572206e6f7420737570706f72746564000000",
+    "tx": "0xccfcca5969ecb79952432c28f3588455a2eec607029bce8347601732f0d3e024",
+    "logs": []
+  },
+  "checks": [
+    {
+      "check": "expected revert Fee-on-transfer not supported",
+      "pass": true
+    },
+    {
+      "check": "mined and reverted in block 69624035",
+      "pass": true
+    },
+    {
+      "check": "not out of gas (77207 of 1500000)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

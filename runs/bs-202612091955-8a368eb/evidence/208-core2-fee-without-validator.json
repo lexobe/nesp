@@ -1,0 +1,76 @@
+{
+  "label": "core2-fee-without-validator",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+    "sig": "createOrder(address,address,uint48,uint48,uint48,address,uint16)",
+    "args": [
+      "0x0000000000000000000000000000000000000000",
+      "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+      "0",
+      "0",
+      "0",
+      "0xf437675214dBbFD8ed937A6eD3231a914745e4f7",
+      "100"
+    ],
+    "value": null
+  },
+  "expected_revert": "ErrUnauthorized",
+  "error": "ErrUnauthorized",
+  "revert_data": "0xcc12cef6",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x0",
+    "cumulativeGasUsed": "0x19dc3",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xa15829629b98c3da0627e7bd164e1c376f0943f1a60066ba4eb0174f4a46d2c1",
+    "transactionIndex": "0x2",
+    "blockHash": "0x5719aa85a02abee512b378a4fcc6802aa7d4fe2e8dc7f9dcc9321327eaa4d32c",
+    "blockNumber": "0x426612c",
+    "gasUsed": "0x6d78",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xba6a",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+    "contractAddress": null,
+    "l1GasPrice": "0x4c3d",
+    "l1GasUsed": "0x6b2",
+    "l1Fee": "0x2192d",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x590",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "outcome": "revert",
+  "replay": {
+    "kind": "tx",
+    "label": "core2-fee-without-validator",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+    "value": "0",
+    "data": "0x9d87d621000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f437675214dbbfd8ed937a6ed3231a914745e4f70000000000000000000000000000000000000000000000000000000000000064",
+    "block": 69624108,
+    "timestamp": 1796846690,
+    "ok": false,
+    "ret": "0xcc12cef6",
+    "tx": "0xa15829629b98c3da0627e7bd164e1c376f0943f1a60066ba4eb0174f4a46d2c1",
+    "logs": []
+  },
+  "checks": [
+    {
+      "check": "expected revert ErrUnauthorized",
+      "pass": true
+    },
+    {
+      "check": "mined and reverted in block 69624108",
+      "pass": true
+    },
+    {
+      "check": "not out of gas (28024 of 1500000)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

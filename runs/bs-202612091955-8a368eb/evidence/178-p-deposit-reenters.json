@@ -1,0 +1,133 @@
+{
+  "label": "p-deposit-reenters",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "sig": "depositEscrow(uint256,uint256)",
+    "args": [
+      "20",
+      "1000000000000000000"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x109668",
+    "logs": [
+      {
+        "address": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "0x000000000000000000000000355cf406f859b2fd7fb0355364e7f98d37ddf774"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000",
+        "blockHash": "0x1c89c6aa661d64a4b1f5f8eddb8a04c2989249e939955b82b7037193a1017d17",
+        "blockNumber": "0x4265fd5",
+        "blockTimestamp": "0x6b19b41d",
+        "transactionHash": "0x0e9139e55bf5e842ee47c66bc1e77fe1daa4904a71ec7d78905c786a3a58a5b6",
+        "transactionIndex": "0x5",
+        "logIndex": "0x11",
+        "removed": false,
+        "blockTimestampMs": "0x1a25c679468"
+      },
+      {
+        "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+        "topics": [
+          "0x5b029ed81b1f7048fe98026ef1b2d2863793fc47fda2eb611a291f71bfd9d064",
+          "0x0000000000000000000000000000000000000000000000000000000000000014",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000",
+        "blockHash": "0x1c89c6aa661d64a4b1f5f8eddb8a04c2989249e939955b82b7037193a1017d17",
+        "blockNumber": "0x4265fd5",
+        "blockTimestamp": "0x6b19b41d",
+        "transactionHash": "0x0e9139e55bf5e842ee47c66bc1e77fe1daa4904a71ec7d78905c786a3a58a5b6",
+        "transactionIndex": "0x5",
+        "logIndex": "0x12",
+        "removed": false,
+        "blockTimestampMs": "0x1a25c679468"
+      }
+    ],
+    "logsBloom": "0x00000020080000000000000000000000000000010000000000000000000200000000000000000000010000000000400800002000000000000000000000200000000000000000000000000008000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000200000000000000000000000000000400000000000000000000000000000200000020000000000000000000000000200008000000000000000000000002000000000000000000000000000000000080000200000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x0e9139e55bf5e842ee47c66bc1e77fe1daa4904a71ec7d78905c786a3a58a5b6",
+    "transactionIndex": "0x5",
+    "blockHash": "0x1c89c6aa661d64a4b1f5f8eddb8a04c2989249e939955b82b7037193a1017d17",
+    "blockNumber": "0x4265fd5",
+    "gasUsed": "0x8df42",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "contractAddress": null,
+    "l1GasPrice": "0x5a2e",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x2512d",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x695",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 65,
+  "events": [
+    {
+      "event": "Transfer",
+      "address": "probe",
+      "args": {
+        "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)",
+        "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774(core)",
+        "value": "1000000000000000000"
+      }
+    },
+    {
+      "event": "EscrowDeposited",
+      "address": "core",
+      "args": {
+        "orderId": "20",
+        "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)",
+        "amount": "1000000000000000000",
+        "newEscrow": "1000000000000000000",
+        "via": "0x0000000000000000000000000000000000000000(ETH/zero)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "p-deposit-reenters",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "value": "0",
+    "data": "0x11e0003a00000000000000000000000000000000000000000000000000000000000000140000000000000000000000000000000000000000000000000de0b6b3a7640000",
+    "block": 69623765,
+    "timestamp": 1796846621,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x0e9139e55bf5e842ee47c66bc1e77fe1daa4904a71ec7d78905c786a3a58a5b6",
+    "logs": [
+      {
+        "emitter": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "0x000000000000000000000000355cf406f859b2fd7fb0355364e7f98d37ddf774"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000"
+      },
+      {
+        "emitter": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+        "topics": [
+          "0x5b029ed81b1f7048fe98026ef1b2d2863793fc47fda2eb611a291f71bfd9d064",
+          "0x0000000000000000000000000000000000000000000000000000000000000014",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "checks": [],
+  "pass": true
+}

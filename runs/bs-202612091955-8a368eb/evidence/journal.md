@@ -708,3 +708,180 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x355c
   evidence: 165-w1-malformed-signature.json
 [166 w1-mode-1] outsider setMode ok tx=0x1a845b0147b9621a7750d7756ee3926be9528422be3fc20e78655a01cd19ed5d block=69623618 gas=43661
   evidence: 166-w1-mode-1.json
+[167 w1-mode-1-refuses] contractor settleWithSigs REVERT ErrBadSig tx=0x34c5816171655bb343f78f54688964c426d933d32dd901fa53a896a721ac6042 block=69623630
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 69623630: PASS
+  not out of gas (71662 of 1500000): PASS
+  evidence: 167-w1-mode-1-refuses.json
+[168 w1-mode-2] outsider setMode ok tx=0x865c1032c5216fb945aa427d43fe3772813136f25261e7730b9991e793d8200a block=69623642 gas=26561
+  evidence: 168-w1-mode-2.json
+[169 w1-mode-2-refuses] contractor settleWithSigs REVERT ErrBadSig tx=0x95e78284270d58524c8f326b08838904c9c638f2fa76ff869243fee3fc2e4387 block=69623654
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 69623654: PASS
+  not out of gas (71548 of 1500000): PASS
+  evidence: 169-w1-mode-2-refuses.json
+[170 w1-mode-3] outsider setMode ok tx=0xfcca8f21b66e5d6891ed7be210ec9cb41cb24d39013dbee019bfac603d6901d1 block=69623666 gas=26561
+  evidence: 170-w1-mode-3.json
+[171 w1-mode-3-refuses] contractor settleWithSigs REVERT ErrBadSig tx=0x08b574185a00e49fdc5fe27306ccb2adee5890e08f87b243feb3e701f9f70ade block=69623678
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 69623678: PASS
+  not out of gas (71511 of 1500000): PASS
+  evidence: 171-w1-mode-3-refuses.json
+[172 w1-mode-valid] outsider setMode ok tx=0x95716523be3b0335eea1edd88ea154d70dc79fc3fbf69f34d5a212214b258af7 block=69623690 gas=21749
+  evidence: 172-w1-mode-valid.json
+[173 w1-settle] contractor settleWithSigs ok tx=0x05be30d428958923a880b7132f647556de47dcfc062d5cbe605befb311e24b52 block=69623702 gas=118377
+  AmountSettled orderId=19 proposer=0x0b38d50151a458b7d2952173dc72a37ddc4dfd05(wallet) acceptor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) amountToSeller=300000000000 nonce=0
+  BalanceCredited orderId=19 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=300000000000 kind=Payout
+  BalanceCredited orderId=19 to=0x0b38d50151a458b7d2952173dc72a37ddc4dfd05(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=700000000000 kind=Refund
+  Settled orderId=19 amountToSeller=300000000000 escrow=1000000000000 actor=Negotiated
+  events AmountSettled,BalanceCredited,BalanceCredited,Settled (saw AmountSettled,BalanceCredited,BalanceCredited,Settled): PASS
+  expect AmountSettled.proposer=wallet: PASS
+  evidence: 173-w1-settle.json
+[174 w1-wallet-withdraw] outsider execute ok tx=0x50a0d1136bbfb38e4e7f60380e84f177d15f4fc2bfbe135eb8db3b4f2adf49b0 block=69623715 gas=37801
+  BalanceWithdrawn to=0x0b38d50151a458b7d2952173dc72a37ddc4dfd05(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=700000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  expect BalanceWithdrawn.to=wallet: PASS
+  evidence: 174-w1-wallet-withdraw.json
+[175 w1-wallet-withdraw-again] outsider execute REVERT ErrZeroAmount tx=0x8c8ab783134d73fbda3f6a3ad2a80ec216fed3f337d77fbe2c09183a34d6f8cd block=69623728
+  expected revert ErrZeroAmount: PASS
+  mined and reverted in block 69623728: PASS
+  not out of gas (33414 of 1500000): PASS
+  evidence: 175-w1-wallet-withdraw-again.json
+[176 p-create] client createOrder ok tx=0x652e6c9e8a173121e3a0ecc935cae2c8c2820c61a542efb5eddfce0b6c62f41f block=69623740 gas=172130
+  OrderCreated orderId=20 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x6937b199b93f323aae9f6dec9e8d191782dc4093(probe) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=20 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  evidence: 176-p-create.json
+[177 p-arm] client arm ok tx=0x43165a6ddd8e5f3d6df252e2c1bb9a845d27981bf76c4999d0f8f861c2df01b2 block=69623753 gas=1238847
+  evidence: 177-p-arm.json
+[178 p-deposit-reenters] client depositEscrow ok tx=0x0e9139e55bf5e842ee47c66bc1e77fe1daa4904a71ec7d78905c786a3a58a5b6 block=69623765 gas=581442
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x355cf406f859b2fd7fb0355364e7f98d37ddf774(core) value=1000000000000000000
+  EscrowDeposited orderId=20 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  evidence: 178-p-deposit-reenters.json
+[179 p-reentries-refused] errorCount  = 13, want 13: PASS
+[180 p-reentries-succeeded] succeeded  = 0, want 0: PASS
+[181 p-reentry-0] errors 0 = 0x4aca85c5, want 0x4aca85c5: PASS
+[182 p-reentry-1] errors 1 = 0x4aca85c5, want 0x4aca85c5: PASS
+[183 p-reentry-2] errors 2 = 0x4aca85c5, want 0x4aca85c5: PASS
+[184 p-reentry-3] errors 3 = 0x4aca85c5, want 0x4aca85c5: PASS
+[185 p-reentry-4] errors 4 = 0x4aca85c5, want 0x4aca85c5: PASS
+[186 p-reentry-5] errors 5 = 0x4aca85c5, want 0x4aca85c5: PASS
+[187 p-reentry-6] errors 6 = 0x4aca85c5, want 0x4aca85c5: PASS
+[188 p-reentry-7] errors 7 = 0x4aca85c5, want 0x4aca85c5: PASS
+[189 p-reentry-8] errors 8 = 0x4aca85c5, want 0x4aca85c5: PASS
+[190 p-reentry-9] errors 9 = 0x4aca85c5, want 0x4aca85c5: PASS
+[191 p-reentry-10] errors 10 = 0x4aca85c5, want 0x4aca85c5: PASS
+[192 p-reentry-11] errors 11 = 0x4aca85c5, want 0x4aca85c5: PASS
+[193 p-reentry-12] errors 12 = 0x4aca85c5, want 0x4aca85c5: PASS
+[194 p-order] order 20
+  state        Initialized, want Initialized: PASS
+  escrow       1000000000000000000, want 1000000000000000000: PASS
+  forfeitPolicy Donate, want Donate: PASS
+[195 r-rejector-creates] outsider exec ok tx=0xa54847fe5aa8c9cd8bf4223812adb1442f8d46ba6cca5972208f4dfaf8cd5b66 block=69623799 gas=176362
+  OrderCreated orderId=21 client=0x739868e9ee22cd02cf7754ec2912b9be0add2931(rejector) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=21 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect OrderCreated.client=rejector: PASS
+  evidence: 195-r-rejector-creates.json
+[196 r-gift] outsider depositEscrow ok tx=0xb63f7e39228281493c99b246066fe0f92e11a48bffeba998964629432b58b82f block=69623812 gas=56039
+  EscrowDeposited orderId=21 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  evidence: 196-r-gift.json
+[197 r-contractor-cancel] contractor cancelOrder ok tx=0x8045bfda765818f1c0ef684d5e333b65c9e449f432f9afb568a971b6290a06c0 block=69623824 gas=60289
+  BalanceCredited orderId=21 to=0x739868e9ee22cd02cf7754ec2912b9be0add2931(rejector) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=21 cancelledBy=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  evidence: 197-r-contractor-cancel.json
+[198 r-withdraw-eth-fails] outsider exec REVERT ETH transfer failed tx=0xa365f72ce476d2fc08d8a0149a7408a08e593da5808ac71309a873016212b4a8 block=69623836
+  expected revert ETH transfer failed: PASS
+  mined and reverted in block 69623836: PASS
+  not out of gas (43201 of 1500000): PASS
+  evidence: 198-r-withdraw-eth-fails.json
+[199 s2-create] client createAndDeposit ok tx=0x9ab251e7c27107a2ca3cf929b8f3db697487ceef016316ef6893b10493927338 block=69623848 gas=221648
+  OrderCreated orderId=22 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x699e56cce52a9d56211e6162e027302832912e73(skim) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x355cf406f859b2fd7fb0355364e7f98d37ddf774(core) value=1000000000000000000
+  EscrowDeposited orderId=22 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=22 policy=1
+  evidence: 199-s2-create.json
+[200 s2-contractor-cancel] contractor cancelOrder ok tx=0x2c50a1ab2a3dddc1f4d40aec078050c31264b80a398e575ad44f16b4c0e44c66 block=69624011 gas=60289
+  BalanceCredited orderId=22 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x699e56cce52a9d56211e6162e027302832912e73(skim) amount=1000000000000000000 kind=Refund
+  Cancelled orderId=22 cancelledBy=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  evidence: 200-s2-contractor-cancel.json
+[201 skim-extra-out] gov configure ok tx=0xea7e36b93a644ec1232de2e254f74894bbcd191fcb299017c8220722f0d87bd1 block=69624023 gas=27394
+  evidence: 201-skim-extra-out.json
+[202 s2-withdraw-extra-out] client withdraw REVERT Fee-on-transfer not supported tx=0xccfcca5969ecb79952432c28f3588455a2eec607029bce8347601732f0d3e024 block=69624035
+  expected revert Fee-on-transfer not supported: PASS
+  mined and reverted in block 69624035: PASS
+  not out of gas (77207 of 1500000): PASS
+  evidence: 202-s2-withdraw-extra-out.json
+[203 skim-in] gov configure ok tx=0x215eac334ff7e268ce79d6f1e9973818d23661c96989042a107c205fde7147ec block=69624047 gas=27394
+  evidence: 203-skim-in.json
+[204 s3-create] client createOrder ok tx=0x6b199e6e4b6302c7fa6c180e4cc3b8a84fd55c92aab79c097de75bee59829f79 block=69624059 gas=172130
+  OrderCreated orderId=23 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x699e56cce52a9d56211e6162e027302832912e73(skim) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=23 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  evidence: 204-s3-create.json
+[205 s3-deposit-short] client depositEscrow REVERT Transfer amount mismatch tx=0xf9a9a4f4665e21bb305ed5573eeab358fe8c222cf5f0a74703a3c6854df31600 block=69624072
+  expected revert Transfer amount mismatch: PASS
+  mined and reverted in block 69624072: PASS
+  not out of gas (81736 of 1500000): PASS
+  evidence: 205-s3-deposit-short.json
+[206 skim-plain-again] gov configure ok tx=0x3287dfb817ca35572fbcb3164f7167c34c22a7918c453b17b61a297a35a15987 block=69624084 gas=27382
+  evidence: 206-skim-plain-again.json
+[207 s2-withdraw] client withdraw ok tx=0x6dc38747c87c555e7ec13ff86137b54347d705385a9d74449161132593f36676 block=69624096 gas=46612
+  Transfer from=0x355cf406f859b2fd7fb0355364e7f98d37ddf774(core) to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) value=1000000000000000000
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x699e56cce52a9d56211e6162e027302832912e73(skim) amount=1000000000000000000
+  evidence: 207-s2-withdraw.json
+[208 core2-fee-without-validator] client createOrder REVERT ErrUnauthorized tx=0xa15829629b98c3da0627e7bd164e1c376f0943f1a60066ba4eb0174f4a46d2c1 block=69624108
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 69624108: PASS
+  not out of gas (28024 of 1500000): PASS
+  evidence: 208-core2-fee-without-validator.json
+[209 core2-outsider-set-validator] outsider setFeeValidator REVERT ErrUnauthorized tx=0x47cd58969ea0f9d41ea573e193dd619678c88b67e146b46824e8ee4427a9f496 block=69624120
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 69624120: PASS
+  not out of gas (24002 of 1500000): PASS
+  evidence: 209-core2-outsider-set-validator.json
+[210 core2-set-reject-validator] gov setFeeValidator ok tx=0x89a007414d26057bf5d6f4439c493b1b30c6fb05eda8a451cecf780d8be09e21 block=69624132 gas=47480
+  FeeValidatorUpdated prev=0x0000000000000000000000000000000000000000(ETH/zero) next=0x779dacd7436b3faf39424b7213fc258a84162d38(rejectv)
+  events FeeValidatorUpdated (saw FeeValidatorUpdated): PASS
+  evidence: 210-core2-set-reject-validator.json
+[211 core2-fee-rejected] client createOrder REVERT ErrUnauthorized tx=0xaeb928fe34171a30c6ef1480e181b16871b7c5b2c6062d469b74029ae83096be block=69624144
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 69624144: PASS
+  not out of gas (31346 of 1500000): PASS
+  evidence: 211-core2-fee-rejected.json
+[212 core2-order] client createOrder ok tx=0x691aa041d67a6146bab3df4b1c99f8ea074547f9c7bbcdf514712eccec1390f5 block=69624156 gas=171890
+  OrderCreated orderId=1 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=1 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  evidence: 212-core2-order.json
+[213 core2-outsider-set-governance] outsider setGovernance REVERT ErrUnauthorized tx=0x97048c6ab96a4094ac29d590542fc609496beaa9abec24870450b5d174fb3d3f block=69624169
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 69624169: PASS
+  not out of gas (23958 of 1500000): PASS
+  evidence: 213-core2-outsider-set-governance.json
+[214 core2-set-governance-zero] gov setGovernance REVERT ErrZeroAddress tx=0x975c2b68baefb71fdd3db88e58378eabce4948c4780ba1b9dfaa27cb780dd5b4 block=69624181
+  expected revert ErrZeroAddress: PASS
+  mined and reverted in block 69624181: PASS
+  not out of gas (23753 of 1500000): PASS
+  evidence: 214-core2-set-governance-zero.json
+[215 core2-set-governance] gov setGovernance ok tx=0x1555560fca452ff05eef61e64675b1364c7c57de2699a2d7641ace5e3d40f673 block=69624193 gas=47752
+  GovernanceTransferStarted prevGovernance=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov) newGovernance=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events GovernanceTransferStarted (saw GovernanceTransferStarted): PASS
+  evidence: 215-core2-set-governance.json
+[216 core2-outsider-accept-governance] outsider acceptGovernance REVERT ErrUnauthorized tx=0x99132dac3c51ada792fdce3296bdb7aad8bdef1f0ee637fad65a9b68f6f9457c block=69624205
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 69624205: PASS
+  not out of gas (23478 of 1500000): PASS
+  evidence: 216-core2-outsider-accept-governance.json
+[217 core2-accept-governance] newgov acceptGovernance ok tx=0xc020b1e6461b0c7f02d964887247e4742b1c46d8e18e6446a9ccf2b1ad38dc40 block=69624218 gas=28267
+  GovernanceTransferred prevGovernance=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov) newGovernance=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events GovernanceTransferred (saw GovernanceTransferred): PASS
+  evidence: 217-core2-accept-governance.json
+[218 core2-old-governance-schedules] gov schedulePause REVERT ErrUnauthorized tx=0xe82c29dadf355314d3a60acf336e6982e0f89bcf1007283f18af80e882926174 block=69624230
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 69624230: PASS
+  not out of gas (23799 of 1500000): PASS
+  evidence: 218-core2-old-governance-schedules.json

@@ -1,0 +1,59 @@
+{
+  "label": "skim-extra-out",
+  "action": {
+    "role": "gov",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x699e56cce52a9d56211e6162e027302832912e73",
+    "sig": "configure(address,bool,bool)",
+    "args": [
+      "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+      "false",
+      "true"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x25dd2",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xea7e36b93a644ec1232de2e254f74894bbcd191fcb299017c8220722f0d87bd1",
+    "transactionIndex": "0x3",
+    "blockHash": "0x5cc84b196e5884e41ca1e44eed4d92af5a6de251e2c66086ec733e59f78527df",
+    "blockNumber": "0x42660d7",
+    "gasUsed": "0x6b02",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0xf78137cdb920bf021ffce964bf4d48e729991dca",
+    "to": "0x699e56cce52a9d56211e6162e027302832912e73",
+    "contractAddress": null,
+    "l1GasPrice": "0x50bc",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x1f504",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x570",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 22,
+  "events": [],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "skim-extra-out",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x699e56cce52a9d56211e6162e027302832912e73",
+    "value": "0",
+    "data": "0x7e3d8603000000000000000000000000355cf406f859b2fd7fb0355364e7f98d37ddf77400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001",
+    "block": 69624023,
+    "timestamp": 1796846673,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xea7e36b93a644ec1232de2e254f74894bbcd191fcb299017c8220722f0d87bd1",
+    "logs": []
+  },
+  "checks": [],
+  "pass": true
+}

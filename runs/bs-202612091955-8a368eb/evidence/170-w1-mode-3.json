@@ -1,0 +1,57 @@
+{
+  "label": "w1-mode-3",
+  "action": {
+    "role": "outsider",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "sig": "setMode(uint8)",
+    "args": [
+      "3"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x3ef514",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xfcca8f21b66e5d6891ed7be210ec9cb41cb24d39013dbee019bfac603d6901d1",
+    "transactionIndex": "0x6",
+    "blockHash": "0xc502b656c3620848095f4dce68d13890b6399f47caafcc6d5b09b50d1d76a4ed",
+    "blockNumber": "0x4265f72",
+    "gasUsed": "0x67c1",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x96211b8c00003070da8740c280791774ec0caf7b",
+    "to": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "contractAddress": null,
+    "l1GasPrice": "0x5eb2",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x27749",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x70a",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 31,
+  "events": [],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "w1-mode-3",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "value": "0",
+    "data": "0x21175b4a0000000000000000000000000000000000000000000000000000000000000003",
+    "block": 69623666,
+    "timestamp": 1796846602,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xfcca8f21b66e5d6891ed7be210ec9cb41cb24d39013dbee019bfac603d6901d1",
+    "logs": []
+  },
+  "checks": [],
+  "pass": true
+}
