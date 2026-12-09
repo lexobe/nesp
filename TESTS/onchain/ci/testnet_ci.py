@@ -6,6 +6,7 @@
                          --actions-run URL [--stop-after STAGE] [--force-new] [--retry]
     testnet_ci.py report --state DIR --actions-run URL --job-result RESULT [--gate-result RESULT] [--run-id ID] --out FILE
     testnet_ci.py check-build --state DIR --run-id ID --manifest FILE
+    testnet_ci.py block --state DIR --run-id ID --reason TEXT --actions-run URL
 
 The state lives on the orphan branch testnet-state, checked out at DIR: current.json (the runs and which one is active) and
 runs/<run-id>/ (the nespv run directory without state/mnemonic.txt: run state, signed transactions waiting for a receipt,
@@ -192,9 +193,13 @@ def gate(a):
     if not cand:
         out["reason"] = "no active run, and main has no successful CI build to deploy"
         return emit(out)
-    done = [rid for rid, r in st.cur["runs"].items() if r["runtime_sha256"] == cand["core"] and r.get("status") == "done"]
-    if done and not a.force_new:
-        out["reason"] = "NESPCore runtime %s of main %s was already deployed and verified by run %s" % (cand["core"][:12], cand["commit"][:7], done[-1])
+    # a finished run of the same bytecode, passed or failed, is never redeployed on its own: a failed acceptance needs a
+    # person to look, and a schedule that redeployed it every two hours would spend the budget on the same failure
+    ended = [(rid, r.get("status")) for rid, r in st.cur["runs"].items() if r["runtime_sha256"] == cand["core"] and r.get("stage") == "done"]
+    if ended and not a.force_new:
+        rid, status = ended[-1]
+        out["reason"] = "NESPCore runtime %s of main %s was already deployed by run %s, which ended %s%s" % (
+            cand["core"][:12], cand["commit"][:7], rid, status, "" if status == "done" else "; dispatch with force_new to deploy it again")
         return emit(out)
     rid = "bs-%s-%s" % (datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M"), cand["commit"][:7])
     out.update(act="true", mode="new", run_id=rid, commit=cand["commit"], stage="new", ci_run=cand["ci_run"],
@@ -204,6 +209,50 @@ def gate(a):
 
 
 # ---------------------------------------------------------------------------------------------------------------- step
+
+def role_keys(mnemonic, count=6):
+    """Hex private keys of the HD roles 0..count-1, only to make sure none of them reaches the state branch."""
+    keys = []
+    for i in range(count):
+        p = subprocess.run(["cast", "wallet", "private-key", "--mnemonic", mnemonic, "--mnemonic-index", str(i)], capture_output=True, text=True)
+        k = p.stdout.strip().lower()
+        if p.returncode != 0 or not k.startswith("0x"):
+            die("cannot derive role key %d to guard the state branch" % i)
+        keys.append(k[2:].encode())
+    return keys
+
+
+def push_state(root, msg):
+    g = ["git", "-C", str(root)]
+    sh(g + ["add", "-A"])
+    if sh(g + ["diff", "--cached", "--quiet"], check=False).returncode == 0:
+        return
+    sh(g + ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+            "commit", "-q", "-m", msg])
+    if os.environ.get("TESTNET_STATE_PUSH", "1") != "1":
+        return
+    for attempt in range(4):
+        if sh(g + ["push", "-q", "origin", "HEAD:refs/heads/testnet-state"], check=False).returncode == 0:
+            return
+        time.sleep(5 * (attempt + 1))
+    die("pushing the state branch failed")
+
+
+def block(a):
+    """Record that a signing job refused to run (untrusted code, for example), so the schedule stops retrying it."""
+    st = State(a.state)
+    r = st.cur["runs"].get(a.run_id)
+    if not r:
+        die("no run %s" % a.run_id)
+    r["status"] = "blocked"
+    r["last_error"] = {"stage": r["stage"], "kind": "blocked", "attempt": 0, "at": now_iso(), "actions_run": a.actions_run, "detail": a.reason}
+    r["event"] = {"key": "%s:blocked:%s:%s" % (a.run_id, r["stage"], a.actions_run), "summary": "blocked at %s: %s" % (r["stage"], a.reason),
+                  "at": now_iso(), "actions_run": a.actions_run}
+    st.save()
+    push_state(st.root, "%s: blocked: %s" % (a.run_id, a.reason))
+    print("run %s blocked: %s" % (a.run_id, a.reason))
+    return 0
+
 
 def read_mnemonic():
     env = os.environ.get("NESPV_TESTNET_ENV")
@@ -226,6 +275,7 @@ class Runner:
         self.mnemonic = read_mnemonic()
         if len(self.mnemonic.split()) < 12:
             die("NESPV_TESTNET_ENV holds no NESP_TESTNET_MNEMONIC")
+        self.keys = role_keys(self.mnemonic)
         if chain_id() != CHAIN_ID:
             die("%s is not chain %d" % (RPC, CHAIN_ID))
         local = load_json(a.manifest)
@@ -303,27 +353,20 @@ class Runner:
             self.state.save()
             write_json(dst / "status.json", self.status())
             self.secret_scan()
-            g = ["git", "-C", str(self.state.root)]
-            sh(g + ["add", "-A"])
-            if sh(g + ["diff", "--cached", "--quiet"], check=False).returncode == 0:
-                return
-            sh(g + ["-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-                    "commit", "-q", "-m", "%s: %s" % (self.rid, msg)])
-            if os.environ.get("TESTNET_STATE_PUSH", "1") != "1":
-                return
-            for attempt in range(4):
-                if sh(g + ["push", "-q", "origin", "HEAD:refs/heads/testnet-state"], check=False).returncode == 0:
-                    return
-                time.sleep(5 * (attempt + 1))
-            die("pushing the state branch failed")
+            push_state(self.state.root, "%s: %s" % (self.rid, msg))
 
     def secret_scan(self):
+        """The mnemonic, or the hex private key of any role, anywhere in the state branch stops the push."""
         needle = " ".join(self.mnemonic.split()).encode()
         for f in self.state.root.rglob("*"):
             if ".git" in f.parts or not f.is_file():
                 continue
-            if needle in f.read_bytes() or (f.name == "mnemonic.txt"):
+            data = f.read_bytes()
+            if f.name == "mnemonic.txt" or needle in data:
                 die("refusing to persist: %s holds the mnemonic" % f)
+            low = data.lower()
+            if any(k in low for k in self.keys):
+                die("refusing to persist: %s holds a role's private key" % f)
 
     def keep_persisting(self, stop):
         while not stop.wait(PERSIST_EVERY):
@@ -627,7 +670,8 @@ def check_build(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["gate", "step", "report", "check-build"])
+    ap.add_argument("cmd", choices=["gate", "step", "report", "check-build", "block"])
+    ap.add_argument("--reason", default="")
     ap.add_argument("--state", required=True)
     ap.add_argument("--candidate", default="")
     ap.add_argument("--candidate-run", default="")
@@ -652,6 +696,8 @@ def main():
         return report(a)
     if a.cmd == "check-build":
         return check_build(a)
+    if a.cmd == "block":
+        return block(a)
     return Runner(a).step()
 
 

@@ -85,11 +85,14 @@ jobs:
           OUT_DIR=out/smtchecker TESTS/formal/run-smtchecker.sh "$CONTRACT" 2>&1 | tee run.log
           code=${PIPESTATUS[0]}
           set -e
-          counts=$(grep -oE 'proved=[0-9]+ unproved=[0-9]+ counterexamples=[0-9]+ errors=[0-9]+' run.log | tail -1)
-          printf '{"contract": "%s", "exit": %d, "counts": "%s", "timeout_ms": %s, "commit": "%s"}\n' "$CONTRACT" "$code" "$counts" "$SMT_TIMEOUT_MS" "$GITHUB_SHA" > result.json
+          # run-smtchecker.sh pads the counts with runs of spaces
+          counts=$(grep -oE 'proved=[0-9]+ +unproved=[0-9]+ +counterexamples=[0-9]+ +errors=[0-9]+' run.log | tail -1 | tr -s ' ')
+          at=$(sed -n 's|.*unproved or violated at --> TESTS/formal/\([^:]*:[0-9]*\).*|\1|p' run.log | paste -sd ' ' -)
+          python3 -c 'import json, sys; k = ["contract", "exit", "counts", "at", "timeout_ms", "commit"]; v = sys.argv[1:]; v[1] = int(v[1]); v[4] = int(v[4]); print(json.dumps(dict(zip(k, v))))' \
+            "$CONTRACT" "$code" "$counts" "$at" "$SMT_TIMEOUT_MS" "$GITHUB_SHA" > result.json
           case $code in
             0) echo "$CONTRACT: every assert proved ($counts)" ;;
-            3) echo "::warning title=$CONTRACT unknown::some asserts are unknown, not proved ($counts)" ;;
+            3) echo "::warning title=$CONTRACT unknown::some asserts are unknown, not proved ($counts; at $at; timeout $SMT_TIMEOUT_MS ms)" ;;
             *) echo "::error title=$CONTRACT::counterexample or tool error ($counts)"; exit 1 ;;
           esac
 
@@ -118,10 +121,10 @@ jobs:
           {
             echo "### Formal results at ${GITHUB_SHA}"
             echo
-            echo '| contract | result | counts |'
-            echo '|---|---|---|'
+            echo '| contract | result | counts | unproved at | timeout ms |'
+            echo '|---|---|---|---|---|'
             for f in results/*/result.json; do
-              python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("| %s | %s | %s |" % (r["contract"], {0: "proved", 3: "UNKNOWN (not proved)"}.get(r["exit"], "FAILED (exit %d)" % r["exit"]), r["counts"]))' "$f"
+              python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("| %s | %s | %s | %s | %s |" % (r["contract"], {0: "proved", 3: "UNKNOWN (not proved)"}.get(r["exit"], "FAILED (exit %d)" % r["exit"]), r["counts"], r.get("at", ""), r.get("timeout_ms", "")))' "$f"
             done
             echo
             echo 'Unknown means the solver did not decide within the timeout; it is not a pass.'

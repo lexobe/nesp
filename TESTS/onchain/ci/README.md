@@ -15,6 +15,7 @@
 testnet.yml 的作业：
 
 1. `gate`（`contents: read`、`actions: read`，无密钥）。候选是 main 的当前提交，且必须有该提交 push 触发的成功 CI 运行；从该运行下载字节码清单。读取状态分支，决定继续进行中的运行、为新的 NESPCore 字节码开新运行，或什么都不做。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（7500 秒）就不启动签名作业。
+   gate 同时决定签名作业检出哪份代码。main 当前提交的 CI 已通过时用它；否则用该运行自己的提交，前提是 `trusted_commit.sh` 确认这个提交在 main 上、且它推送到 main 时 CI 通过（状态分支没有保护，它记的提交不能直接信）。不满足时 gate 失败，并把原因写到 #13。
 2. `deploy` 与 `run`（环境 `base-sepolia`，`contents: write` 只为推送状态分支，`actions: read` 只为下载清单）。只有这两个作业读得到环境密钥。`deploy` 部署、校验、给角色拨款后停止；`run` 继续 journey，直到完成或遇到时间锁。
 3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到 #13。
 
@@ -37,14 +38,20 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 - replayed 导出全部链上交易，在 forge coverage 下回放，NESPCore 四项覆盖率必须 100%。
 - swept 把各角色剩余的 ETH 转回 gov（每个角色最多留 1e13 wei 付转账费）。
 
-状态分支 `testnet-state`（孤儿分支）保存 `current.json`（全部运行与当前运行）和 `runs/<run-id>/`（nespv 运行目录，不含 `state/mnemonic.txt`）：`state/run.json`、待确认的已签名交易 `state/pending/`、证据 `evidence/`、`evidence/deployment.json`（部署清单）、`status.json`。签名作业在每个阶段后和阶段中每 120 秒推送一次；推送前扫描助记词，发现即拒绝推送。
+状态分支 `testnet-state`（孤儿分支）保存 `current.json`（全部运行与当前运行）和 `runs/<run-id>/`（nespv 运行目录，不含 `state/mnemonic.txt`）：`state/run.json`、待确认的已签名交易 `state/pending/`、证据 `evidence/`、`evidence/deployment.json`（部署清单）、`status.json`。签名作业在每个阶段后和阶段中每 120 秒推送一次；推送前扫描助记词和六个角色私钥的十六进制（不分大小写），发现任何一个即拒绝推送。
 
 ## 中断、重复与重试
 
 - runner 丢失：下一个作业从状态分支恢复，`nespv recover` 按各角色 nonce 找出已上链但未记录的交易，由原来的步骤认领，不重签；已有证据的步骤直接回放证据。
-- 重复触发：同一 NESPCore 字节码已有完成的运行时，gate 不再部署；进行中的运行只会被继续。
+- 重复触发：同一 NESPCore 字节码已有结束的运行时，无论验收通过还是失败，gate 都不再自动部署，只有 workflow_dispatch 的 `force_new` 能重新部署；进行中的运行只会被继续。
 - 失败：可重试的错误（RPC、回执超时）记为 `retry`，下一个定时作业重试，最多 4 次；步骤失败或余额不足记为 `failed` 或 `blocked`，修复后用 workflow_dispatch 的 `retry` 继续，或用 `force_new` 放弃并重新部署。
-- 签名作业优先用最新 main 的脚本，前提是它构建出的字节码与该运行部署的相同；否则检出该运行自己的提交。每个作业的脚本提交记在 `jobs` 里。
+- 签名作业优先用 gate 选定的代码，前提是它构建出的字节码与该运行部署的相同；否则改用该运行自己的提交，且必须通过 `trusted_commit.sh`，不通过就把运行记为 blocked、不签名。每个作业的脚本提交记在 `jobs` 里。
+
+## 信任边界
+
+- 签名作业运行的代码只来自 main，且该提交推送到 main 时 CI 已通过。
+- 平台限制：私有仓库在当前 GitHub 方案下不能给 main 设分支保护（API 返回 403）。所以"受信任的 main"实际等于有仓库写权限的人能推送的内容，状态分支 `testnet-state` 同理。解除这个限制需要付费方案或公开仓库，两者都未授权。
+- 签名助记词只放测试币，与主网无关；资金上限就是 gov 地址里的余额。
 
 ## 预算
 

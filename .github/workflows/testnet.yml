@@ -59,6 +59,7 @@ jobs:
       stage: ${{ steps.gate.outputs.stage }}
       ci_run: ${{ steps.gate.outputs.ci_run }}
       main_sha: ${{ steps.main.outputs.sha }}
+      code_ref: ${{ steps.code.outputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -113,6 +114,26 @@ jobs:
           python3 TESTS/onchain/ci/testnet_ci.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
           { echo '### Gate'; echo; grep -E '^(act|mode|run_id|stage|reason)=' "$GITHUB_OUTPUT" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # the signing jobs run main's tip only once CI passed on it; otherwise the run's own commit, and only when that commit
+      # is on main and passed CI there, since the state branch that names it is not protected
+      - name: Code for the signing jobs
+        id: code
+        if: steps.gate.outputs.act == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN_SHA: ${{ steps.main.outputs.sha }}
+          MAIN_CI: ${{ steps.main.outputs.ci_run }}
+          RUN_COMMIT: ${{ steps.gate.outputs.commit }}
+        run: |
+          if [ -n "$MAIN_CI" ]; then
+            ref=$MAIN_SHA; why="main $MAIN_SHA, CI run $MAIN_CI"
+          else
+            why=$(bash TESTS/onchain/ci/trusted_commit.sh "$RUN_COMMIT")
+            ref=$RUN_COMMIT; why="main $MAIN_SHA has no successful CI; the run's own commit ($why)"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "- code for the signing jobs: $why" >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     needs: gate
     if: needs.gate.outputs.act == 'true' && needs.gate.outputs.stage == 'new'
@@ -125,7 +146,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.gate.outputs.main_sha }}
+          ref: ${{ needs.gate.outputs.code_ref }}
           submodules: recursive
       - uses: ./.github/actions/testnet-sign
         with:
@@ -140,6 +161,7 @@ jobs:
           expect_gov: ${{ vars.NESP_TESTNET_GOV }}
           rpc_url: ${{ secrets.BASE_SEPOLIA_RPC_URL }}
           token: ${{ github.token }}
+          actions_run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   report-deploy:
     needs: [gate, deploy]
@@ -167,7 +189,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.gate.outputs.main_sha }}
+          ref: ${{ needs.gate.outputs.code_ref }}
           submodules: recursive
       - uses: ./.github/actions/testnet-sign
         with:
@@ -182,6 +204,7 @@ jobs:
           expect_gov: ${{ vars.NESP_TESTNET_GOV }}
           rpc_url: ${{ secrets.BASE_SEPOLIA_RPC_URL }}
           token: ${{ github.token }}
+          actions_run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
   report:
     needs: [gate, run]

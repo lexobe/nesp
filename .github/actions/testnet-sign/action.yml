@@ -1,5 +1,7 @@
-# One signing job of testnet.yml: install Foundry, check out the state branch, pick the code (the newest main when it
-# builds the bytecode the run deployed, else the run's own commit), then run TESTS/onchain/ci/sign_job.sh.
+# One signing job of testnet.yml: install Foundry, check out the state branch, pick the code, then run
+# TESTS/onchain/ci/sign_job.sh. The job checks out the code the gate chose (main's tip once CI passed on it, else the run's
+# own commit). When that code builds another bytecode than the run deployed, the job falls back to the run's own commit,
+# and only when trusted_commit.sh accepts it; otherwise it marks the run blocked and signs nothing.
 name: testnet-sign
 description: Run one stage window of the Base Sepolia run with the environment's signing mnemonic
 inputs:
@@ -14,6 +16,7 @@ inputs:
   expect_gov: {required: true, description: environment variable NESP_TESTNET_GOV}
   rpc_url: {required: false, default: '', description: optional RPC secret}
   token: {required: true, description: github.token}
+  actions_run: {required: true, description: URL of this Actions run}
 runs:
   using: composite
   steps:
@@ -47,12 +50,20 @@ runs:
         MODE: ${{ inputs.mode }}
         RUN_ID: ${{ inputs.run_id }}
         RUN_COMMIT: ${{ inputs.run_commit }}
+        GH_TOKEN: ${{ inputs.token }}
+        ACTIONS_RUN: ${{ inputs.actions_run }}
       run: |
         forge build > /dev/null
         python3 TESTS/onchain/ci/manifest.py "$RUNNER_TEMP/main-manifest.json" > /dev/null
         if [ -f "$STATE/current.json" ] && python3 -c 'import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1]))["runs"] else 1)' "$STATE/current.json" "$RUN_ID"; then
           if ! python3 TESTS/onchain/ci/testnet_ci.py check-build --state "$STATE" --run-id "$RUN_ID" --manifest "$RUNNER_TEMP/main-manifest.json"; then
-            echo "using the run's own commit $RUN_COMMIT"
+            if ! why=$(bash TESTS/onchain/ci/trusted_commit.sh "$RUN_COMMIT" 2>&1); then
+              echo "::error::$why"
+              python3 TESTS/onchain/ci/testnet_ci.py block --state "$STATE" --run-id "$RUN_ID" --actions-run "$ACTIONS_RUN" \
+                --reason "main builds another bytecode than the run deployed, and the run's commit cannot be used: $why"
+              exit 1
+            fi
+            echo "using the run's own commit: $why"
             git fetch --no-tags --depth=1 origin "$RUN_COMMIT"
             git checkout --detach FETCH_HEAD
             git submodule update --init --recursive
@@ -74,7 +85,7 @@ runs:
         NESP_TESTNET_MNEMONIC: ${{ inputs.mnemonic }}
         NESPV_EXPECT_GOV: ${{ inputs.expect_gov }}
         BASE_SEPOLIA_RPC_URL: ${{ inputs.rpc_url }}
-        ACTIONS_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        ACTIONS_RUN: ${{ inputs.actions_run }}
         NESPV_ROOT: ${{ runner.temp }}/nesp-verify
         NESPV_MAX_WAIT: ${{ env.NESPV_MAX_WAIT }}
       run: bash TESTS/onchain/ci/sign_job.sh
