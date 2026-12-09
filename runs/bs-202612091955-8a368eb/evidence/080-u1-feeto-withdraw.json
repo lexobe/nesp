@@ -1,0 +1,98 @@
+{
+  "label": "u1-feeto-withdraw",
+  "action": {
+    "role": "feeto",
+    "from": "0xf437675214dBbFD8ed937A6eD3231a914745e4f7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "sig": "withdraw(address)",
+    "args": [
+      "0x0000000000000000000000000000000000000000"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0xcfcccd",
+    "logs": [
+      {
+        "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+        "topics": [
+          "0x50630162af2fe1b3638257703351230fbe331ec0b7368aba0eb78f2dabd03c0c",
+          "0x000000000000000000000000f437675214dbbfd8ed937a6ed3231a914745e4f7"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005d21dba00",
+        "blockHash": "0x1aa7c86c4bc179e28df59bb4fb03bae347568f3009830c5bd8602550f1e560be",
+        "blockNumber": "0x4265b9e",
+        "blockTimestamp": "0x6b19b346",
+        "transactionHash": "0x8481e706b0da7048d7795ad23f599254ceae191fbf59fc1bfaf94aa32cf2df30",
+        "transactionIndex": "0x6",
+        "logIndex": "0x26",
+        "removed": false,
+        "blockTimestampMs": "0x1a25c644970"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000008000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020200000000000000000000000000000000000000800000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000008200000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x8481e706b0da7048d7795ad23f599254ceae191fbf59fc1bfaf94aa32cf2df30",
+    "transactionIndex": "0x6",
+    "blockHash": "0x1aa7c86c4bc179e28df59bb4fb03bae347568f3009830c5bd8602550f1e560be",
+    "blockNumber": "0x4265b9e",
+    "gasUsed": "0x8171",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0xf437675214dbbfd8ed937a6ed3231a914745e4f7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "contractAddress": null,
+    "l1GasPrice": "0x56c7",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x21b7f",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x5dc",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 0,
+  "events": [
+    {
+      "event": "BalanceWithdrawn",
+      "address": "core",
+      "args": {
+        "to": "0xf437675214dbbfd8ed937a6ed3231a914745e4f7(feeto)",
+        "tokenAddr": "0x0000000000000000000000000000000000000000(ETH/zero)",
+        "amount": "25000000000"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "u1-feeto-withdraw",
+    "from": "0xf437675214dBbFD8ed937A6eD3231a914745e4f7",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "value": "0",
+    "data": "0x51cff8d90000000000000000000000000000000000000000000000000000000000000000",
+    "block": 69622686,
+    "timestamp": 1796846406,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x8481e706b0da7048d7795ad23f599254ceae191fbf59fc1bfaf94aa32cf2df30",
+    "logs": [
+      {
+        "emitter": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+        "topics": [
+          "0x50630162af2fe1b3638257703351230fbe331ec0b7368aba0eb78f2dabd03c0c",
+          "0x000000000000000000000000f437675214dbbfd8ed937a6ed3231a914745e4f7"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005d21dba00"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events BalanceWithdrawn (saw BalanceWithdrawn)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
