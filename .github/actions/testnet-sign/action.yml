@@ -28,12 +28,14 @@ runs:
       shell: bash
       run: |
         STATE="$RUNNER_TEMP/testnet-state"
-        if git ls-remote --exit-code --heads origin testnet-state >/dev/null; then
-          git fetch --no-tags --depth=1 origin testnet-state
-          git worktree add --detach "$STATE" FETCH_HEAD
-        else
-          git worktree add --orphan -b testnet-state "$STATE"
-        fi
+        # exit 2 means no such branch; any other failure must not start an empty state over the real one
+        rc=0; git ls-remote --exit-code --heads origin testnet-state > /dev/null || rc=$?
+        case $rc in
+          0) git fetch --no-tags --depth=1 origin testnet-state
+             git worktree add --detach "$STATE" FETCH_HEAD ;;
+          2) git worktree add --orphan -b testnet-state "$STATE" ;;
+          *) echo "::error::cannot read the state branch (git ls-remote exit $rc)"; exit 1 ;;
+        esac
         echo "STATE=$STATE" >> "$GITHUB_ENV"
 
     - if: inputs.mode == 'new'

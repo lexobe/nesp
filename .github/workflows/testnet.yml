@@ -75,7 +75,9 @@ jobs:
           sha=$(git rev-parse HEAD)
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$sha" \
                 --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          state=$(gh api "repos/$GITHUB_REPOSITORY/branches/testnet-state" --jq .name 2>/dev/null || true)
+          # an empty list when the branch is absent; any API error fails the step instead of reading as "absent"
+          n=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/testnet-state" --jq '[.[] | select(.ref == "refs/heads/testnet-state")] | length')
+          state=; if [ "$n" = 1 ]; then state=testnet-state; fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "ci_run=$run" >> "$GITHUB_OUTPUT"
           echo "state=$state" >> "$GITHUB_OUTPUT"
