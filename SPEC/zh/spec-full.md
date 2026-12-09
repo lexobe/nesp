@@ -15,7 +15,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 - Step 3 验收放款（无争议）：买方验收通过，托管款一次性全额打给卖方（E）（若订单固化了 `feeRecipient, feeBps`，卖方实际可提为 `E − fee`，其中 `fee = floor(E * feeBps / 10_000)`；详见 §4 INV.14）。
 - Step 4 发起争议（如有）：在限定时间内提出分歧。
 - Step 5 限时协商：双方在争议期内商定付款数额 A（A≤E）→ 按 A 付款，剩余返还买方。
-- Step 6 超时威慑：若超时仍未达成一致，则对称没收这笔托管款（双方都拿不到）。罚没款按订单创建时固化的罚没去向选择分流：默认捐赠，计入捐赠池（DonationPool），可由治理模块提取用于协议运营，其他用途须经社区决议授权；选择不捐赠时永久锁定在合约内，任何人（含治理）都不能提取（白皮书 §2.6、§4.3 INV.8）。
+- Step 6 超时威慑：若超时仍未达成一致，则对称没收这笔托管款（双方都拿不到）。罚没款按订单接单时冻结的罚没去向分流（创建时默认捐赠，接单前买方可改）：捐赠时计入捐赠池（DonationPool），可由治理模块提取用于协议运营，其他用途须经社区决议授权；选择不捐赠时永久锁定在合约内，任何人（含治理）都不能提取（白皮书 §2.6、§4.3 INV.8）。
 - 说明：无平台仲裁。
 
 ## 0) 规范与追溯锚点
@@ -77,8 +77,8 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `D_due` 与 `D_rev` 仅允许在争议发生前“单调延后”（见 SIA1/SIA2），不得缩短；
   - `D_dis` 自设置后固定，协议层不提供延长入口（禁止 `extendDispute`）。
 - 有界性（MUST）：存储口径下，三者必须为有限值且大于 0；为抵御链上重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出 `T_reorg` 估计）。截止时间 `startTime + D_due`、`readyAt + D_rev`、`disputeStart + D_dis` MUST 按精确整数和计算；锚点与窗口取存储类型允许的任意值时，该计算不得溢出、回滚或截断，§3.2 的守卫照常判定。
-- 零值约定（MUST）：允许在 `createOrder/createAndDeposit` 时传入 `dueSec/revSec/disSec = 0` 或 `forfeitPolicy = Default(0)` 表示“采用协议默认值”；实现收到零值时必须以内置默认替换后再存储与发事件（`forfeitPolicy` 的默认值为 `Donate`）。除上述入口的零值语义外，其他接口与持久化字段不得为 0。
-- 罚没去向选择（MUST）：`forfeitPolicy ∈ {Donate, Lock}` 在创建时固化，此后任何入口（含治理）不得修改；只决定 G.E13 的资金去向，不改变其他任何路径与守卫。入参取 `Default(0)/Donate(1)/Lock(2)`，其他取值 MUST `revert`。口径与用途说明见白皮书 §2.6。
+- 零值约定（MUST）：允许在 `createOrder/createAndDeposit` 时传入 `dueSec/revSec/disSec = 0` 表示“采用协议默认值”；实现收到零值时必须以内置默认替换后再存储与发事件。除上述入口的零值语义外，其他接口与持久化字段不得为 0（`setForfeitPolicy` 的 `policy = Default(0)` MUST `revert`）。
+- 罚没去向选择（MUST）：`forfeitPolicy ∈ {Donate, Lock}`。创建入口不接收去向参数，创建时写入 `Donate`；`Initialized` 期间只有 `client` 可经 `setForfeitPolicy` 双向修改（SIA4，已注资也可）；离开 `Initialized` 后任何入口（含治理）不得修改，`acceptOrder` 冻结执行时的值且不核对预期值。只决定 G.E13 的资金去向，不改变其他任何路径与守卫。口径、交易顺序边界与用途说明见白皮书 §2.6。
 - 建议（SHOULD）：产品/客户端可根据场景提供“参数模板/推荐区间”，默认可预填为 `1d/1d/7d`，但应允许用户覆盖。
 
 ## 3) 状态机与守卫（规范性，SSOT）
@@ -119,6 +119,11 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
     - 订单不存在（`orderId` 未创建）MUST `revert`（`ErrOrderNotFound`）；
     - `state ∈ {Disputing, Settled, Forfeited, Cancelled}` MUST `revert`（`ErrFrozen` 或 `ErrInvalidState`）；
     - 资产/转账校验失败 MUST `revert`（`ErrAssetUnsupported` 或等效错误）。
+- SIA4 `setForfeitPolicy(orderId, policy)`：
+  - Condition：`state = Initialized`；`policy ∈ {Donate, Lock}`。
+  - Subject（MUST）：`client`。
+  - Effects：`forfeitPolicy ← policy`，触发 `ForfeitPolicySet(orderId, policy)`（与原值相同也成功并触发）；不改变 `escrow`、用户可提余额、`donationBalance`、`lockedForfeitBalance` 或资产余额，无对外转账；受限暂停不阻止本入口。
+  - Failure（依次判定）：`state != Initialized` MUST `revert`（`ErrInvalidState`）；`subject != client`（含订单不存在）MUST `revert`（`ErrUnauthorized`）；`policy = Default(0)` MUST `revert`（`ErrInvalidState`）；越界取值 MUST `revert`。
 
 ### 3.2 守卫与副作用（MUST）
 - 统一规则（MUST）：所有守卫以 `{Condition, Subject, Effects, Failure}` 描述，未列出的路径一律禁止。
@@ -133,7 +138,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - G.E1 `acceptOrder`：
     - Condition：`state = Initialized`。
     - Subject：`contractor`（经受信路径解析后）。
-    - Effects：状态转入 Executing，并设置 `startTime = now`。
+    - Effects：状态转入 Executing，并设置 `startTime = now`；订单当前的 `forfeitPolicy` 自此冻结，不核对预期值。
     - Failure：条件未满足 MUST `revert`（`ErrInvalidState` 或 `ErrUnauthorized`）。
   - G.E3 `markReady`：
     - Condition：`state = Executing` 且 `now < startTime + D_due`。
@@ -241,18 +246,19 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 
 ## 7) API 与事件契约（映射状态机/不变量）
 - 函数（最小集）：
-  - `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy) -> orderId`
+  - `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps) -> orderId`
     - 买方（MUST）：订单 `client = msg.sender`，即直接调用创建入口的钱包（外部账户或合约钱包）；不以 `tx.origin`、转发解析结果或入参代替（白皮书 §6.3）。
-    - 零值采用默认（MUST）：若 `dueSec/revSec/disSec` 传入 0，表示采用协议默认值（`1d/1d/7d`）；事件 `OrderCreated` 中的 `dueSec/revSec/disSec` 必须记录替换后的“生效值”（非 0）。`forfeitPolicy = Default` 入库为 `Donate`，`ForfeitPolicySet` 记录生效值。
+    - 零值采用默认（MUST）：若 `dueSec/revSec/disSec` 传入 0，表示采用协议默认值（`1d/1d/7d`）；事件 `OrderCreated` 中的 `dueSec/revSec/disSec` 必须记录替换后的“生效值”（非 0）。
+    - 罚没去向（MUST）：创建时写入 `Donate`，`ForfeitPolicySet` 记录该值；不接收去向参数。
+    - 选择器（信息性）：与 #8 之前版本的同名入口相同但语义不同，须按部署地址与版本选择 ABI（白皮书 CHG‑2026‑12‑09）。
     - 非零费参校验（MUST）：当 `feeRecipient != 0 ∧ feeBps > 0` 且部署启用“费用验证器”（MAY）时，创建期必须通过只读校验；`feeBps ≤ 10_000`；若启用且校验失败 MUST `revert`。
-  - `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy, amount)`（payable）→ 创建并充值（ETH: `msg.value==amount`；ERC‑20: `SafeERC20.safeTransferFrom` amount）
+  - `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable）→ 创建并充值（ETH: `msg.value==amount`；ERC‑20: `SafeERC20.safeTransferFrom` amount）
     - Failure（两入口共通）：
       - 当启用费用验证器且 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
       - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
-      - 当 `forfeitPolicy ∉ {Default, Donate, Lock}`，MUST `revert`。
       - 当 `contractor == address(0)` 时 MUST `revert`（`ErrZeroAddress`）；当 `contractor == client` 时 MUST `revert`（`ErrSelfDealing`）。
     - 出资（MUST）：`createAndDeposit` 的托管款由 `msg.sender`（即 `client`）支付。
-    - 事件：`createOrder` 依次 `OrderCreated`、`ForfeitPolicySet(orderId, policy)`；`createAndDeposit` 依次 `OrderCreated`、`EscrowDeposited`、`ForfeitPolicySet`。
+    - 事件：`createOrder` 依次 `OrderCreated`、`ForfeitPolicySet(orderId, Donate)`；`createAndDeposit` 依次 `OrderCreated`、`EscrowDeposited`、`ForfeitPolicySet(orderId, Donate)`。
     - 只有上述两个创建入口；不提供以参数指定买方或代付托管款的创建入口（白皮书 CHG‑2026‑12‑08b）。
   - `depositEscrow(orderId, amount)`（payable；同上资产规则）
     - 权限（MUST）：permissionless。允许任意 EOA 或合约调用，不得因为调用通道（`via`）而拒绝入金。
@@ -260,19 +266,20 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
     - 扣款主体（MUST）：
       - ERC‑20：从“主体 subject”扣至核心合约（`SafeERC20.safeTransferFrom(subject, this, amount)`），subject 解析见下方 `EscrowDeposited` 事件的 `from/via` 口径；
       - ETH：`msg.value == amount`。
-  - `acceptOrder(orderId)`；`markReady(orderId)`；`approveReceipt(orderId)`；`timeoutSettle(orderId)`
+  - `setForfeitPolicy(orderId, policy)`：仅 `client`、仅 `Initialized`，`policy ∈ {Donate, Lock}` 双向修改，不动资金（SIA4）。
+  - `acceptOrder(orderId)`（冻结执行时的 `forfeitPolicy`，不接收预期值）；`markReady(orderId)`；`approveReceipt(orderId)`；`timeoutSettle(orderId)`
   - `raiseDispute(orderId)`；`settleWithSigs(orderId, payload, sig1, sig2)`；`timeoutForfeit(orderId)`
   - `cancelOrder(orderId)`
   - `withdraw(tokenAddr)`：提取累计收益或退款（Pull 语义，`nonReentrant`），成功时触发 `BalanceWithdrawn`。
   - `withdrawDonation(tokenAddr, to, amount)`：治理模块调用，从捐赠池中提取指定资产，`amount ≤ donationBalance[tokenAddr]`（否则 `ErrInsufficientDonation`）；ERC‑20 转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚；成功时触发 `DonationWithdrawn`。永久锁定款与额外资产不可经本入口或任何其他入口提取。
   - （治理 setter 与更新事件）关于费用验证器与资产策略的参考配置见附录 §12.A/§12.B（信息性；不属最小函数集）。
   - `extendDue(orderId, newDueSec)`；`extendReview(orderId, newRevSec)`（单调延后）
-  - `getOrder(orderId) view`：返回 `Order` 结构，ABI 字段顺序为 `(client, contractor, tokenAddr, state, dueSec, revSec, escrow, startTime, readyAt, disputeStart, disSec, feeRecipient, feeBps, forfeitPolicy)`（`forfeitPolicy` 追加在末尾）；不存在的订单返回全零结构，外部只读核对口径见白皮书 §6.4。
+  - `getOrder(orderId) view`：返回 `Order` 结构，ABI 字段顺序为 `(client, contractor, tokenAddr, state, dueSec, revSec, escrow, startTime, readyAt, disputeStart, disSec, feeRecipient, feeBps, forfeitPolicy)`（`forfeitPolicy` 追加在末尾；`Initialized` 期间为当前值，接单后为冻结值）；不存在的订单返回全零结构，外部只读核对口径见白皮书 §6.4。
   - `donationBalance(tokenAddr) view`；`lockedForfeitBalance(tokenAddr) view`：捐赠池余额与永久锁定累计额。
   - `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 `Payout/Refund/Fee`）。
 - 事件（建议的最小充分字段；单一清单）：
   - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps)`
-  - `ForfeitPolicySet(orderId, policy)`：两个创建入口都触发，每单一次，是该入口的最后一条事件；`policy` 为入库的生效值（`Donate` 或 `Lock`）。
+  - `ForfeitPolicySet(orderId, policy)`：两个创建入口各触发一次（`Donate`），是该入口的最后一条事件；`setForfeitPolicy` 每次成功调用再触发一次（值未变也触发）。同一订单可有多条，生效值以 `Accepted` 之前最后一条为准。
   - `EscrowDeposited(orderId, from, amount, newEscrow, via)`；`Accepted(orderId, escrow)`；`ReadyMarked(orderId, readyAt)`；`DisputeRaised(orderId, by)`
     - 字段口径（更新）：
       - `via` 表示调用通道来源：`address(0)` 为直连（`msg.sender == tx.origin`）；否则等于本次调用的 `msg.sender`（任意合约，包括 2771/4337/Router 等）。`via` 仅用于审计溯源，不作为授权判据。
