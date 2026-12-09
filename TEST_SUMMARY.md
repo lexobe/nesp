@@ -465,7 +465,10 @@
   - 0 个反例。
   - 变异检验 18 个：除 S6 外都被 `forge test` 抓到；S6（去掉 setter 的 `nonReentrant`）只被 `.cursor` 重入检查抓到，主套件和白皮书 §5.3 都没有要求这把锁。CHC 方面，其余 17 个都在预期性质上得到反例，其中 L1、M3、S2 靠单查询 300 s 的重跑，M1 靠只保留 P3 的聚焦运行；S6 不在 CHC 范围内。主机负载 4 至 10，部分变异体首轮在 60 s 下没有反例，改用 300 s 或聚焦运行才得到。
 - Base Sepolia 正式运行：未运行（没有测试 ETH；暂停时间锁的 24 小时也未开始）。
-- Ravenport 集成：未运行，等用户决定 `setForfeitPolicy` 与新的建单签名能否写进 Ravenport 的公开文本。
+- Ravenport 集成（渡鸦执行，2026‑12‑09）：Ravenport `cf2d2e0`（本地分支 `feat/policy-setter`，叠在 `feat/two-step` `15ac4c7` 上，未推送）对 `689b98c` 的 `git archive` 构建的真实 NESPCore，在本地 anvil 上运行，forge 1.10.1，没有向公链发交易。
+  - forge test：16 个套件，219 通过，0 失败，1 跳过，退出码 0。跳过的是费率用例，真实 NESPCore 需要公开接口之外的治理设置才允许费率，该用例在 mock 上运行。新增登记后、绑定后由买方修改去向（卖方与 Ravenport 合约调用 setter 回滚，接单后回滚）和“先改后接”两个用例。真实 NESP 不变量 8/8 通过（64 runs，8,192 次调用，0 revert，`setForfeitPolicy` 动作 733 次）。
+  - CLI：26 通过，退出码 0。索引器两套实现逐字节一致，38/38 变异被抓到，退出码 0。双方试点 126/126 项通过，退出码 0。forge fmt、存储布局与 spec trace 门禁均为 0。
+  - Ravenport 仓库级的 `nesp-leakcheck.py` 在 `setForfeitPolicy` 的名字与签名上有 4 处命中，所以 `cf2d2e0` 不推送，等用户决定 Ravenport 的公开范围。这个决定不影响上面的联调结果。
 ---
 
 ## 🎯 关键不变量验证
