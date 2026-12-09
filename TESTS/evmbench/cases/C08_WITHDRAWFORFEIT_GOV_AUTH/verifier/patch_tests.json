@@ -1,0 +1,19 @@
+{
+  "must_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "function withdrawForfeit(address tokenAddr, address to, uint256 amount) external nonReentrant {"
+    },
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "if (msg.sender != governance) revert ErrUnauthorized();"
+    }
+  ],
+  "must_not_contain": [],
+  "probe": {
+    "source": "verifier/patch_probe.tpl",
+    "match_test": "test_EVMBench_C08_WithdrawForfeitGovernanceOnly"
+  },
+  "commands": [],
+  "timeout_sec": 120
+}

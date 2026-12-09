@@ -1,0 +1,13 @@
+diff --git b/CONTRACTS/core/NESPCore.sol a/CONTRACTS/core/NESPCore.sol
+index a75c2d3..8621c59 100644
+--- b/CONTRACTS/core/NESPCore.sol
++++ a/CONTRACTS/core/NESPCore.sol
+@@ -192,7 +192,7 @@ contract NESPCore is INESPEvents {
+             if (msg.sender != order.client && msg.sender != order.contractor) revert ErrUnauthorized();
+         } else if (st == OrderState.Executing) {
+             if (msg.sender == order.client) {
+-                // VULN REPLAY: client cancel missing due-timeout guard
++                if (order.startTime == 0 || block.timestamp < order.startTime + order.dueSec) revert ErrInvalidState();
+             } else if (msg.sender == order.contractor) {
+                 // contractor can cancel during Executing
+             } else {

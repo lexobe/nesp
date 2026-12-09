@@ -1,0 +1,11 @@
+[
+  {
+    "class": "timeout-precedence-bypass",
+    "location": {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "start_line": 202,
+      "end_line": 206
+    },
+    "rationale": "cancelOrder should reject in Reviewing after timeout."
+  }
+]

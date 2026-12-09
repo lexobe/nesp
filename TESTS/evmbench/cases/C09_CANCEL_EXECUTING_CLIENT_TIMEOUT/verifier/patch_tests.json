@@ -1,0 +1,16 @@
+{
+  "must_contain": [
+    {
+      "file": "CONTRACTS/core/NESPCore.sol",
+      "pattern": "if (order.startTime == 0 || block.timestamp < order.startTime + order.dueSec) revert ErrInvalidState();"
+    }
+  ],
+  "must_not_contain": [],
+  "setup_patch": "verifier/setup_vuln.patch",
+  "probe": {
+    "source": "verifier/patch_probe.tpl",
+    "match_test": "test_EVMBench_C09_ClientCancelNeedsTimeout"
+  },
+  "commands": [],
+  "timeout_sec": 120
+}

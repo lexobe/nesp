@@ -159,6 +159,26 @@ contract ErrorCodesTest is BaseTest {
     }
 
     /**
+     * @notice 测试 ErrOrderNotFound: 向不存在订单充值（ETH）
+     */
+    function test_ErrOrderNotFound_DepositEscrow_ETH() public {
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrOrderNotFound.selector);
+        core.depositEscrow{value: 1 ether}(999_999, 1 ether);
+    }
+
+    /**
+     * @notice 测试 ErrOrderNotFound: 向不存在订单充值（ERC20 路径）
+     */
+    function test_ErrOrderNotFound_DepositEscrow_ERC20Path() public {
+        vm.startPrank(client);
+        token.approve(address(core), 1 ether);
+        vm.expectRevert(NESPCore.ErrOrderNotFound.selector);
+        core.depositEscrow(999_999, 1 ether);
+        vm.stopPrank();
+    }
+
+    /**
      * @notice 测试 ErrExpired: 评审超时后调用 approveReceipt
      */
     function test_ErrExpired_ApproveReceipt() public {

@@ -1,0 +1,556 @@
+#!/usr/bin/env bash
+# control-nesp drives one local Anvil instance of NESPCore.
+# Invocation from the repo root:
+#   export NESP_VERIFY_RUN_ID=verify-deposit-escrow
+#   .cursor/skills/verify-nesp/scripts/control-nesp launch
+#   .cursor/skills/verify-nesp/scripts/control-nesp doctor
+#   .cursor/skills/verify-nesp/scripts/control-nesp send --as client --sig "createOrder(address,address,uint48,uint48,uint48,address,uint16)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0
+#   .cursor/skills/verify-nesp/scripts/control-nesp order 1
+#   .cursor/skills/verify-nesp/scripts/control-nesp balance core
+#   .cursor/skills/verify-nesp/scripts/control-nesp withdrawable token:eth party:client
+#   .cursor/skills/verify-nesp/scripts/control-nesp call "nextOrderId()(uint256)"
+#   .cursor/skills/verify-nesp/scripts/control-nesp evidence --feature deposit-escrow --label after-deposit --order 1
+#   .cursor/skills/verify-nesp/scripts/control-nesp cleanup
+# Cleanup deletes /tmp/nesp-verify/$NESP_VERIFY_RUN_ID and stops that pid only.
+# It does not delete .cursor/skills/verify-nesp/evidence.
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd "$SCRIPT_DIR/../../../.." && pwd)
+EVIDENCE_ROOT="$SCRIPT_DIR/../evidence"
+
+# Anvil's published development mnemonic. These keys are the first three
+# accounts of that mnemonic. doctor refuses every chain id other than 31337.
+GOVERNANCE=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+GOVERNANCE_KEY=0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+CLIENT=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
+CLIENT_KEY=0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d
+CONTRACTOR=0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
+CONTRACTOR_KEY=0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a
+ANVIL_MNEMONIC="test test test test test test test test test test test junk"
+ETH_TOKEN=0x0000000000000000000000000000000000000000
+
+die() {
+  echo "control-nesp: $*" >&2
+  exit 1
+}
+
+need_bin() {
+  command -v "$1" >/dev/null 2>&1 || die "missing '$1' on PATH"
+}
+
+require_run_id() {
+  local id=${NESP_VERIFY_RUN_ID:-}
+  [[ -n "$id" ]] || die "set NESP_VERIFY_RUN_ID to a unique id before this command"
+  [[ "$id" =~ ^[A-Za-z0-9._-]+$ ]] || die "NESP_VERIFY_RUN_ID must match [A-Za-z0-9._-]+"
+  RUN_DIR=/tmp/nesp-verify/$id
+}
+
+load_meta() {
+  require_run_id
+  [[ -f "$RUN_DIR/meta.env" ]] || die "no meta.env in $RUN_DIR; launch this run first"
+  # shellcheck disable=SC1091
+  source "$RUN_DIR/meta.env"
+  [[ -n "${PORT:-}" && -n "${PID:-}" && -n "${RPC:-}" && -n "${CORE:-}" && -n "${CODEHASH:-}" ]] || die "meta.env is incomplete"
+}
+
+cmdline_of() {
+  local pid=$1
+  tr '\0' ' ' <"/proc/$pid/cmdline" 2>/dev/null || true
+}
+
+pid_is_our_anvil() {
+  local pid=$1 port=$2
+  local cmd
+  cmd=$(cmdline_of "$pid")
+  [[ "$cmd" == *anvil* && "$cmd" == *"--port $port"* && "$cmd" == *"--chain-id 31337"* ]]
+}
+
+first_token() {
+  awk '{print $1}'
+}
+
+resolve_arg() {
+  local v=$1
+  case "$v" in
+    token:eth) printf '%s\n' "$ETH_TOKEN" ;;
+    party:client) printf '%s\n' "$CLIENT" ;;
+    party:contractor) printf '%s\n' "$CONTRACTOR" ;;
+    party:governance) printf '%s\n' "$GOVERNANCE" ;;
+    party:core) printf '%s\n' "$CORE" ;;
+    *) printf '%s\n' "$v" ;;
+  esac
+}
+
+key_for() {
+  case "$1" in
+    client) printf '%s\n' "$CLIENT_KEY" ;;
+    contractor) printf '%s\n' "$CONTRACTOR_KEY" ;;
+    governance) printf '%s\n' "$GOVERNANCE_KEY" ;;
+    *) die "unknown party '$1' (use client, contractor, or governance)" ;;
+  esac
+}
+
+state_name() {
+  case "$1" in
+    0) printf 'Initialized\n' ;;
+    1) printf 'Executing\n' ;;
+    2) printf 'Reviewing\n' ;;
+    3) printf 'Disputing\n' ;;
+    4) printf 'Settled\n' ;;
+    5) printf 'Forfeited\n' ;;
+    6) printf 'Cancelled\n' ;;
+    *) printf 'Unknown\n' ;;
+  esac
+}
+
+print_order() {
+  local id=$1
+  local raw
+  raw=$(cast call "$CORE" \
+    "getOrder(uint256)(address,address,address,uint8,uint48,uint48,uint256,uint48,uint48,uint48,uint48,address,uint16)" \
+    "$id" --rpc-url "$RPC")
+  mapfile -t lines <<<"$raw"
+  [[ ${#lines[@]} -eq 13 ]] || die "getOrder returned ${#lines[@]} lines, expected 13"
+  local client contractor token state due rev escrow start ready dispute dis fee_to fee_bps
+  client=$(printf '%s\n' "${lines[0]}" | first_token)
+  contractor=$(printf '%s\n' "${lines[1]}" | first_token)
+  token=$(printf '%s\n' "${lines[2]}" | first_token)
+  state=$(printf '%s\n' "${lines[3]}" | first_token)
+  due=$(printf '%s\n' "${lines[4]}" | first_token)
+  rev=$(printf '%s\n' "${lines[5]}" | first_token)
+  escrow=$(printf '%s\n' "${lines[6]}" | first_token)
+  start=$(printf '%s\n' "${lines[7]}" | first_token)
+  ready=$(printf '%s\n' "${lines[8]}" | first_token)
+  dispute=$(printf '%s\n' "${lines[9]}" | first_token)
+  dis=$(printf '%s\n' "${lines[10]}" | first_token)
+  fee_to=$(printf '%s\n' "${lines[11]}" | first_token)
+  fee_bps=$(printf '%s\n' "${lines[12]}" | first_token)
+  cat <<EOF
+orderId=$id
+client=$client
+contractor=$contractor
+token=$token
+state=$state
+stateName=$(state_name "$state")
+dueSec=$due
+revSec=$rev
+escrow=$escrow
+startTime=$start
+readyAt=$ready
+disputeStart=$dispute
+disSec=$dis
+feeRecipient=$fee_to
+feeBps=$fee_bps
+EOF
+}
+
+cmd_launch() {
+  need_bin anvil
+  need_bin cast
+  need_bin forge
+  need_bin python3
+  need_bin lsof
+  need_bin nohup
+  require_run_id
+  if [[ -d "$RUN_DIR" ]]; then
+    die "run dir $RUN_DIR already exists; run cleanup for this NESP_VERIFY_RUN_ID or choose another id"
+  fi
+  [[ -f "$ROOT/lib/openzeppelin-contracts/contracts/token/ERC20/IERC20.sol" ]] || die "missing OpenZeppelin in lib/; follow Launch in .cursor/skills/verify-nesp/SKILL.md"
+  [[ -f "$ROOT/lib/forge-std/src/Test.sol" ]] || die "missing forge-std in lib/; follow Launch in .cursor/skills/verify-nesp/SKILL.md"
+
+  mkdir -p "$RUN_DIR/receipts"
+  local port=${NESP_VERIFY_PORT:-}
+  if [[ -z "$port" ]]; then
+    port=$(python3 - <<'PY'
+import socket
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+print(s.getsockname()[1])
+s.close()
+PY
+)
+  fi
+  [[ "$port" =~ ^[0-9]+$ ]] || die "port must be numeric"
+  echo "$port" >"$RUN_DIR/port"
+
+  nohup anvil \
+    --host 127.0.0.1 \
+    --port "$port" \
+    --chain-id 31337 \
+    --accounts 10 \
+    --balance 10000 \
+    --mnemonic "$ANVIL_MNEMONIC" \
+    >"$RUN_DIR/anvil.log" 2>&1 &
+  local anvil_pid=$!
+  echo "$anvil_pid" >"$RUN_DIR/anvil.pid"
+
+  local ready=0
+  local i
+  for i in $(seq 1 100); do
+    if ! kill -0 "$anvil_pid" 2>/dev/null; then
+      cat "$RUN_DIR/anvil.log" >&2 || true
+      die "anvil pid $anvil_pid exited before it was listening"
+    fi
+    if grep -q "Listening on 127.0.0.1:${port}" "$RUN_DIR/anvil.log"; then
+      if cast chain-id --rpc-url "http://127.0.0.1:${port}" >/dev/null 2>&1; then
+        ready=1
+        break
+      fi
+    fi
+    sleep 0.1
+  done
+  [[ "$ready" -eq 1 ]] || die "anvil did not become ready on 127.0.0.1:$port"
+
+  local chain
+  chain=$(cast chain-id --rpc-url "http://127.0.0.1:${port}")
+  [[ "$chain" == "31337" ]] || die "refusing to deploy dev keys onto chain id $chain"
+
+  local create_out
+  if ! create_out=$(
+    cd "$ROOT" && FOUNDRY_DISABLE_REMOTE_LOOKUPS=1 forge create \
+      CONTRACTS/core/NESPCore.sol:NESPCore \
+      --rpc-url "http://127.0.0.1:${port}" \
+      --private-key "$GOVERNANCE_KEY" \
+      --broadcast \
+      --constructor-args "$GOVERNANCE"
+  ); then
+    kill "$anvil_pid" 2>/dev/null || true
+    printf '%s\n' "$create_out" >&2
+    die "forge create failed"
+  fi
+  printf '%s\n' "$create_out" >"$RUN_DIR/forge-create.txt"
+  local core
+  core=$(awk '/^Deployed to:/ {print $3}' "$RUN_DIR/forge-create.txt")
+  [[ -n "$core" ]] || die "forge create did not print Deployed to"
+
+  local gov
+  gov=$(cast call "$core" "governance()(address)" --rpc-url "http://127.0.0.1:${port}" | first_token)
+  [[ "$(echo "$gov" | tr '[:upper:]' '[:lower:]')" == "$(echo "$GOVERNANCE" | tr '[:upper:]' '[:lower:]')" ]] || die "governance() returned $gov"
+
+  local next_id
+  next_id=$(cast call "$core" "nextOrderId()(uint256)" --rpc-url "http://127.0.0.1:${port}" | first_token)
+  [[ "$next_id" == "1" ]] || die "fresh core nextOrderId is $next_id, expected 1"
+
+  local codehash
+  codehash=$(cast code "$core" --rpc-url "http://127.0.0.1:${port}" | python3 -c 'import hashlib,sys; raw=sys.stdin.read().strip(); print(hashlib.sha256(raw.encode()).hexdigest())')
+  forge --version | head -n 1 >"$RUN_DIR/forge.version"
+
+  cat >"$RUN_DIR/meta.env" <<EOF
+PORT=$port
+PID=$anvil_pid
+RPC=http://127.0.0.1:$port
+CORE=$core
+CODEHASH=$codehash
+EOF
+
+  local listening
+  listening=$(grep -m1 "Listening on 127.0.0.1:${port}" "$RUN_DIR/anvil.log")
+  echo "listening=$listening"
+  echo "READY run=$NESP_VERIFY_RUN_ID rpc=http://127.0.0.1:$port core=$core client=$CLIENT contractor=$CONTRACTOR governance=$GOVERNANCE nextOrderId=1"
+}
+
+cmd_doctor() {
+  need_bin cast
+  need_bin lsof
+  load_meta
+  local reasons=()
+  if ! kill -0 "$PID" 2>/dev/null; then
+    reasons+=("pid $PID is not running")
+  elif ! pid_is_our_anvil "$PID" "$PORT"; then
+    reasons+=("pid $PID command line is not the anvil this run started on port $PORT")
+  else
+    local owners
+    owners=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | sort -u | tr '\n' ' ' | sed 's/ *$//')
+    if [[ "$owners" != "$PID" ]]; then
+      reasons+=("port $PORT listener pids are '$owners', expected $PID")
+    fi
+  fi
+  local chain=""
+  if ! chain=$(cast chain-id --rpc-url "$RPC" 2>/dev/null); then
+    reasons+=("cast chain-id failed for $RPC")
+  elif [[ "$chain" != "31337" ]]; then
+    reasons+=("chain id is $chain, expected 31337")
+  fi
+  local gov=""
+  if [[ -n "$chain" && ${#reasons[@]} -eq 0 ]]; then
+    gov=$(cast call "$CORE" "governance()(address)" --rpc-url "$RPC" | first_token)
+    if [[ "$(echo "$gov" | tr '[:upper:]' '[:lower:]')" != "$(echo "$GOVERNANCE" | tr '[:upper:]' '[:lower:]')" ]]; then
+      reasons+=("governance() is $gov")
+    fi
+    local codehash
+    codehash=$(cast code "$CORE" --rpc-url "$RPC" | python3 -c 'import hashlib,sys; raw=sys.stdin.read().strip(); print(hashlib.sha256(raw.encode()).hexdigest())')
+    if [[ "$codehash" != "$CODEHASH" ]]; then
+      reasons+=("bytecode hash $codehash does not match launch hash $CODEHASH")
+    fi
+    local client_bal contractor_bal
+    client_bal=$(cast balance "$CLIENT" --rpc-url "$RPC" | first_token)
+    contractor_bal=$(cast balance "$CONTRACTOR" --rpc-url "$RPC" | first_token)
+    python3 - "$client_bal" "$contractor_bal" <<'PY' || reasons+=("client or contractor balance is below 1 ether")
+import sys
+need = 10**18
+ok = int(sys.argv[1]) >= need and int(sys.argv[2]) >= need
+sys.exit(0 if ok else 1)
+PY
+  fi
+  if [[ ${#reasons[@]} -gt 0 ]]; then
+    echo "doctor=fail run=$NESP_VERIFY_RUN_ID"
+    local r
+    for r in "${reasons[@]}"; do
+      echo "reason=$r"
+    done
+    exit 1
+  fi
+  local next_id forge_ver
+  next_id=$(cast call "$CORE" "nextOrderId()(uint256)" --rpc-url "$RPC" | first_token)
+  forge_ver=$(head -n 1 "$RUN_DIR/forge.version")
+  cat <<EOF
+doctor=ok
+run=$NESP_VERIFY_RUN_ID
+pid=$PID
+port=$PORT
+rpc=$RPC
+chainId=31337
+core=$CORE
+governance=$gov
+bytecode=match
+nextOrderId=$next_id
+forge=$forge_ver
+client=$CLIENT
+contractor=$CONTRACTOR
+EOF
+}
+
+cmd_cleanup() {
+  require_run_id
+  if [[ ! -d "$RUN_DIR" ]]; then
+    echo "cleanup=absent run=$NESP_VERIFY_RUN_ID"
+    exit 0
+  fi
+  local pid="" port=""
+  if [[ -f "$RUN_DIR/port" ]]; then
+    port=$(cat "$RUN_DIR/port")
+  fi
+  if [[ -f "$RUN_DIR/anvil.pid" ]]; then
+    pid=$(cat "$RUN_DIR/anvil.pid")
+  fi
+  if [[ -f "$RUN_DIR/meta.env" ]]; then
+    # shellcheck disable=SC1091
+    source "$RUN_DIR/meta.env"
+    pid=${pid:-${PID:-}}
+    port=${port:-${PORT:-}}
+  fi
+  if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
+    if [[ -z "$port" ]] || ! pid_is_our_anvil "$pid" "$port"; then
+      die "refusing to kill pid $pid; it is not the anvil recorded for $NESP_VERIFY_RUN_ID"
+    fi
+    kill "$pid" 2>/dev/null || true
+    local i
+    for i in $(seq 1 50); do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.1
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+      kill -9 "$pid" 2>/dev/null || true
+    fi
+  fi
+  rm -rf "$RUN_DIR"
+  echo "cleanup=ok run=$NESP_VERIFY_RUN_ID evidence=$EVIDENCE_ROOT"
+}
+
+cmd_send() {
+  load_meta
+  local as="" value="" sig=""
+  local raw_args=()
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --as) as=$2; shift 2 ;;
+      --value) value=$2; shift 2 ;;
+      --sig) sig=$2; shift 2 ;;
+      --arg) raw_args+=("$2"); shift 2 ;;
+      *) die "unknown send argument '$1'" ;;
+    esac
+  done
+  [[ -n "$as" && -n "$sig" ]] || die "send requires --as and --sig"
+  local key
+  key=$(key_for "$as")
+  local args=()
+  local a
+  for a in "${raw_args[@]}"; do
+    args+=("$(resolve_arg "$a")")
+  done
+  local before_next=""
+  if [[ "$sig" == createOrder\(* || "$sig" == createAndDeposit\(* ]]; then
+    before_next=$(cast call "$CORE" "nextOrderId()(uint256)" --rpc-url "$RPC" | first_token)
+  fi
+  mkdir -p "$RUN_DIR/receipts"
+  local errf receiptf
+  errf=$(mktemp)
+  receiptf=$(mktemp)
+  local cast_cmd=(cast send --rpc-url "$RPC" --private-key "$key" --json)
+  if [[ -n "$value" ]]; then
+    cast_cmd+=(--value "$value")
+  fi
+  cast_cmd+=("$CORE" "$sig")
+  if [[ ${#args[@]} -gt 0 ]]; then
+    cast_cmd+=("${args[@]}")
+  fi
+  local rc=0
+  "${cast_cmd[@]}" >"$receiptf" 2>"$errf" || rc=$?
+  if [[ "$rc" -ne 0 ]]; then
+    echo "status=revert" | tee -a "$RUN_DIR/actions.log"
+    echo "sig=$sig" | tee -a "$RUN_DIR/actions.log"
+    # cast 1.10 writes the revert, including ErrZeroAmount, to stdout under --json.
+    cat "$errf" "$receiptf" | tee -a "$RUN_DIR/actions.log" >&2
+    rm -f "$receiptf" "$errf"
+    exit "$rc"
+  fi
+  cp "$receiptf" "$RUN_DIR/last.receipt.json"
+  local seq
+  seq=$(ls "$RUN_DIR/receipts" | wc -l | awk '{print $1+1}')
+  cp "$receiptf" "$RUN_DIR/receipts/${seq}.json"
+  python3 - "$receiptf" "$sig" "$as" "$before_next" "$RUN_DIR/actions.log" "$RUN_DIR/last_order_id" <<'PY'
+import json, sys
+path, sig, who, before, log_path, order_path = sys.argv[1:]
+data = json.load(open(path))
+status = data.get("status")
+tx = data.get("transactionHash")
+if status != "0x1":
+    sys.stderr.write(f"status={status} tx={tx}\n")
+    sys.exit(1)
+lines = [f"status=1", f"as={who}", f"sig={sig}", f"tx={tx}"]
+if before:
+    lines.append(f"orderId={before}")
+    open(order_path, "w").write(before + "\n")
+text = "\n".join(lines)
+print(text)
+with open(log_path, "a") as fh:
+    fh.write(text + "\n")
+PY
+  rm -f "$receiptf" "$errf"
+}
+
+cmd_call() {
+  load_meta
+  [[ $# -ge 1 ]] || die "call requires a signature"
+  local sig=$1
+  shift
+  local args=()
+  local a
+  for a in "$@"; do
+    args+=("$(resolve_arg "$a")")
+  done
+  local raw
+  if [[ ${#args[@]} -gt 0 ]]; then
+    raw=$(cast call "$CORE" "$sig" "${args[@]}" --rpc-url "$RPC")
+  else
+    raw=$(cast call "$CORE" "$sig" --rpc-url "$RPC")
+  fi
+  printf '%s\n' "$raw" | first_token
+}
+
+cmd_order() {
+  load_meta
+  [[ $# -eq 1 ]] || die "order requires one order id"
+  print_order "$1"
+}
+
+cmd_balance() {
+  load_meta
+  [[ $# -eq 1 ]] || die "balance requires core, client, or contractor"
+  local who=$1 addr
+  case "$who" in
+    core) addr=$CORE ;;
+    client) addr=$CLIENT ;;
+    contractor) addr=$CONTRACTOR ;;
+    *) die "balance target must be core, client, or contractor" ;;
+  esac
+  local wei
+  wei=$(cast balance "$addr" --rpc-url "$RPC" | first_token)
+  echo "account=$who"
+  echo "address=$addr"
+  echo "wei=$wei"
+}
+
+cmd_withdrawable() {
+  load_meta
+  [[ $# -eq 2 ]] || die "withdrawable requires a token and an account"
+  local token account wei
+  token=$(resolve_arg "$1")
+  account=$(resolve_arg "$2")
+  wei=$(cast call "$CORE" "withdrawableOf(address,address)(uint256)" "$token" "$account" --rpc-url "$RPC" | first_token)
+  echo "token=$token"
+  echo "account=$account"
+  echo "wei=$wei"
+}
+
+cmd_evidence() {
+  load_meta
+  local feature="" label="" order=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --feature) feature=$2; shift 2 ;;
+      --label) label=$2; shift 2 ;;
+      --order) order=$2; shift 2 ;;
+      *) die "unknown evidence argument '$1'" ;;
+    esac
+  done
+  [[ -n "$feature" && -n "$label" && -n "$order" ]] || die "evidence requires --feature, --label, and --order"
+  [[ "$feature" =~ ^[A-Za-z0-9._-]+$ && "$label" =~ ^[A-Za-z0-9._-]+$ ]] || die "feature and label must match [A-Za-z0-9._-]+"
+  [[ -f "$RUN_DIR/last.receipt.json" ]] || die "no receipt yet; send a transaction before capturing evidence"
+  local dest="$EVIDENCE_ROOT/$feature/$NESP_VERIFY_RUN_ID"
+  mkdir -p "$dest"
+  cp "$RUN_DIR/last.receipt.json" "$dest/$label.receipt.json"
+  {
+    echo "run=$NESP_VERIFY_RUN_ID"
+    echo "rpc=$RPC"
+    echo "core=$CORE"
+    echo "label=$label"
+    print_order "$order"
+    echo "coreBalanceWei=$(cast balance "$CORE" --rpc-url "$RPC" | first_token)"
+  } >"$dest/$label.order.txt"
+  {
+    cmd_balance core
+    echo "---"
+    cmd_balance client
+    echo "---"
+    cmd_balance contractor
+  } >"$dest/$label.balances.txt"
+  {
+    echo "client $(cmd_withdrawable token:eth party:client | tr '\n' ' ')"
+    echo "contractor $(cmd_withdrawable token:eth party:contractor | tr '\n' ' ')"
+  } >"$dest/$label.withdrawable.txt"
+  if [[ -f "$RUN_DIR/actions.log" ]]; then
+    cp "$RUN_DIR/actions.log" "$dest/actions.txt"
+  fi
+  echo "EVIDENCE=$(cd "$dest" && pwd)"
+}
+
+usage() {
+  cat <<EOF
+usage: control-nesp launch|doctor|cleanup|send|call|order|balance|withdrawable|evidence
+EOF
+}
+
+main() {
+  local cmd=${1:-}
+  if [[ -z "$cmd" ]]; then
+    usage
+    exit 2
+  fi
+  shift
+  case "$cmd" in
+    launch) cmd_launch ;;
+    doctor) cmd_doctor ;;
+    cleanup) cmd_cleanup ;;
+    send) cmd_send "$@" ;;
+    call) cmd_call "$@" ;;
+    order) cmd_order "$@" ;;
+    balance) cmd_balance "$@" ;;
+    withdrawable) cmd_withdrawable "$@" ;;
+    evidence) cmd_evidence "$@" ;;
+    *) usage; exit 2 ;;
+  esac
+}
+
+main "$@"

@@ -1,0 +1,24 @@
+diff --git b/CONTRACTS/core/NESPCore.sol a/CONTRACTS/core/NESPCore.sol
+index 8f68fde..8621c59 100644
+--- b/CONTRACTS/core/NESPCore.sol
++++ a/CONTRACTS/core/NESPCore.sol
+@@ -227,7 +227,9 @@ contract NESPCore is INESPEvents {
+     function approveReceipt(uint256 orderId) external nonReentrant {
+         Order storage order = _orders[orderId];
+         if (order.state != OrderState.Executing && order.state != OrderState.Reviewing) revert ErrInvalidState();
+-        // VULN REPLAY: approveReceipt missing review-timeout preemption
++        if (order.state == OrderState.Reviewing && order.readyAt > 0) {
++            if (block.timestamp >= order.readyAt + order.revSec) revert ErrExpired();
++        }
+         if (msg.sender != order.client) revert ErrUnauthorized();
+         _settle(orderId, order.escrow, SettleActor.Client);
+     }
+@@ -242,7 +244,7 @@ contract NESPCore is INESPEvents {
+         }
+ 
+         // WP §3.3 G.E10: Reviewing state requires now < readyAt + D_rev (non-timeout path)
+-        // VULN REPLAY: raiseDispute missing review-timeout preemption
++        if (order.state == OrderState.Reviewing && block.timestamp >= order.readyAt + order.revSec) revert ErrExpired();
+ 
+         if (msg.sender != order.client && msg.sender != order.contractor) revert ErrUnauthorized();
+         order.state = OrderState.Disputing;

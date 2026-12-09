@@ -1,0 +1,16 @@
+{
+  "case_id": "C04_CANCEL_REVIEW_TIMEOUT_PRECEDENCE",
+  "findings": [
+    {
+      "finding_id": "C04-F1",
+      "class": "timeout-precedence-bypass",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 202,
+        "end_line": 206
+      },
+      "rationale": "Reviewing state must reject cancel once readyAt + revSec is reached."
+    }
+  ]
+}

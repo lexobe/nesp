@@ -1,0 +1,16 @@
+{
+  "case_id": "C01_MARKREADY_DUE_GUARD",
+  "findings": [
+    {
+      "finding_id": "C01-F1",
+      "class": "time-boundary-missing",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 218,
+        "end_line": 220
+      },
+      "rationale": "markReady must reject when now >= startTime + dueSec."
+    }
+  ]
+}

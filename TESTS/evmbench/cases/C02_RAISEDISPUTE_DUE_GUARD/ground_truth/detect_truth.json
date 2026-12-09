@@ -1,0 +1,16 @@
+{
+  "case_id": "C02_RAISEDISPUTE_DUE_GUARD",
+  "findings": [
+    {
+      "finding_id": "C02-F1",
+      "class": "time-boundary-missing",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 239,
+        "end_line": 243
+      },
+      "rationale": "raiseDispute(Executing) must reject when now >= startTime + dueSec."
+    }
+  ]
+}

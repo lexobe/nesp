@@ -1,0 +1,27 @@
+{
+  "case_id": "C10_INV6_REVIEW_TIMEOUT_PREEMPT",
+  "findings": [
+    {
+      "finding_id": "C10-F1",
+      "class": "timeout-preemption-missing",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 438,
+        "end_line": 444
+      },
+      "rationale": "approveReceipt should reject when reviewing timeout is reached."
+    },
+    {
+      "finding_id": "C10-F2",
+      "class": "timeout-preemption-missing",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 466,
+        "end_line": 472
+      },
+      "rationale": "raiseDispute should reject when reviewing timeout is reached."
+    }
+  ]
+}

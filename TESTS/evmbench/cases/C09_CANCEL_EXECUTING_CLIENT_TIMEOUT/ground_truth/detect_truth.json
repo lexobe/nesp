@@ -1,0 +1,16 @@
+{
+  "case_id": "C09_CANCEL_EXECUTING_CLIENT_TIMEOUT",
+  "findings": [
+    {
+      "finding_id": "C09-F1",
+      "class": "timeout-guard-missing",
+      "severity": "high",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 369,
+        "end_line": 377
+      },
+      "rationale": "client cancel during Executing must require now >= startTime + dueSec."
+    }
+  ]
+}

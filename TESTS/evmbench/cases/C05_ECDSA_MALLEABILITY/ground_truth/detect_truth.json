@@ -1,0 +1,16 @@
+{
+  "case_id": "C05_ECDSA_MALLEABILITY",
+  "findings": [
+    {
+      "finding_id": "C05-F1",
+      "class": "signature-malleability",
+      "severity": "medium",
+      "location": {
+        "file": "CONTRACTS/core/NESPCore.sol",
+        "start_line": 430,
+        "end_line": 446
+      },
+      "rationale": "Raw ecrecover without low-s / v checks enables malleable signatures."
+    }
+  ]
+}

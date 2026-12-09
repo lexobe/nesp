@@ -1,0 +1,6 @@
+@openzeppelin/=../../../lib/openzeppelin-contracts/
+forge-std/=../../../lib/forge-std/src/
+nesp-harness/=../lib/
+core/=../../../CONTRACTS/core/
+mocks/=../../../CONTRACTS/mocks/
+interfaces/=../../../CONTRACTS/interfaces/

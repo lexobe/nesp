@@ -24,6 +24,7 @@ contract NESPCore is INESPEvents {
     error ErrInsufficientForfeit();
     error ErrZeroAddress();
     error ErrSelfDealing();
+    error ErrOrderNotFound();
     error ErrPaused();
     error ErrTimelockNotReady();
 
@@ -150,19 +151,20 @@ contract NESPCore is INESPEvents {
         address feeRecipient,
         uint16 feeBps,
         uint256 amount
-    ) external payable returns (uint256 orderId) {
+    ) external payable nonReentrant returns (uint256 orderId) {
         orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
     // Deposit
-    function depositEscrow(uint256 orderId, uint256 amount) external payable {
+    function depositEscrow(uint256 orderId, uint256 amount) external payable nonReentrant {
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
     function _depositEscrow(uint256 orderId, uint256 amount, address from, address via) internal {
         if (paused) revert ErrPaused();
         Order storage order = _orders[orderId];
+        if (order.client == address(0)) revert ErrOrderNotFound();
         if (amount == 0) revert ErrZeroAmount();
         if (
             order.state == OrderState.Disputing ||
@@ -285,7 +287,9 @@ contract NESPCore is INESPEvents {
     ) external nonReentrant {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Disputing) revert ErrInvalidState();
-        // WP §3.3: Non-timeout path requires now < deadline (complement: check now >= deadline)
+        // WP §3.3: when now >= disputeStart + D_dis, only timeoutForfeit is allowed.
+        if (block.timestamp >= order.disputeStart + order.disSec) revert ErrExpired();
+        // Signature deadline still applies independently.
         if (block.timestamp >= deadline) revert ErrExpired();
         if (amountToSeller > order.escrow) revert ErrOverEscrow();
 
@@ -433,7 +437,12 @@ contract NESPCore is INESPEvents {
             (bool ok, ) = to.call{value: amount}("");
             require(ok, "ETH transfer failed");
         } else {
+            // M3 Fix: Check balance difference to detect fee-on-transfer tokens
+            uint256 balBefore = IERC20(tokenAddr).balanceOf(address(this));
             IERC20(tokenAddr).safeTransfer(to, amount);
+            uint256 balAfter = IERC20(tokenAddr).balanceOf(address(this));
+            // Ensure the actual transferred amount equals the recorded amount
+            require(balBefore - balAfter == amount, "Fee-on-transfer not supported");
         }
         emit ProtocolFeeWithdrawn(tokenAddr, to, amount, msg.sender);
     }

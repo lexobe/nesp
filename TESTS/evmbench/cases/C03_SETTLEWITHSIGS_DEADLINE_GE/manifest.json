@@ -1,0 +1,27 @@
+{
+  "id": "C03_SETTLEWITHSIGS_DEADLINE_GE",
+  "title": "settleWithSigs uses > instead of >= for deadline",
+  "task_types": ["detect", "patch", "exploit"],
+  "severity": "high",
+  "synthetic": false,
+  "source_commits": {
+    "vuln": "926f764",
+    "fixed": "58d7647"
+  },
+  "vuln_ref": "58d7647^",
+  "fixed_ref": "58d7647",
+  "ground_truth_refs": {
+    "detect": "ground_truth/detect_truth.json",
+    "patch": "verifier/patch_tests.json",
+    "exploit": "verifier/exploit_spec.json"
+  },
+  "verifier_refs": {
+    "patch": "verifier/patch_tests.json",
+    "exploit": "verifier/exploit_spec.json"
+  },
+  "acceptance": {
+    "detect": {"min_f1": 1.0},
+    "patch": {"pass_required": true},
+    "exploit": {"dual_check": true}
+  }
+}
