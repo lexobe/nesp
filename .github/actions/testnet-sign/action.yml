@@ -1,0 +1,91 @@
+# One signing job of testnet.yml: install Foundry, check out the state branch, pick the code, then run
+# TESTS/onchain/ci/sign_job.sh. The job checks out the code the gate chose (main's tip once CI passed on it, else the run's
+# own commit). When that code builds another bytecode than the run deployed, the job falls back to the run's own commit,
+# and only when trusted_commit.sh accepts it; otherwise it marks the run blocked and signs nothing.
+name: testnet-sign
+description: Run one stage window of the Base Sepolia run with the environment's signing mnemonic
+inputs:
+  mode: {required: true, description: 'new, resume or retry (from the gate)'}
+  run_id: {required: true, description: run id}
+  run_commit: {required: true, description: commit the run deploys}
+  ci_run: {required: false, default: '', description: CI run that built run_commit}
+  stop_after: {required: false, default: '', description: stage to stop after}
+  retry: {required: false, default: 'false', description: continue a failed or blocked run}
+  force_new: {required: false, default: 'false', description: abandon the active run}
+  mnemonic: {required: true, description: environment secret NESP_TESTNET_MNEMONIC}
+  expect_gov: {required: true, description: environment variable NESP_TESTNET_GOV}
+  rpc_url: {required: false, default: '', description: optional RPC secret}
+  token: {required: true, description: github.token}
+  actions_run: {required: true, description: URL of this Actions run}
+runs:
+  using: composite
+  steps:
+    - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+      with:
+        version: v1.10.1
+
+    - name: State branch worktree
+      shell: bash
+      run: |
+        STATE="$RUNNER_TEMP/testnet-state"
+        if git ls-remote --exit-code --heads origin testnet-state >/dev/null; then
+          git fetch --no-tags --depth=1 origin testnet-state
+          git worktree add --detach "$STATE" FETCH_HEAD
+        else
+          git worktree add --orphan -b testnet-state "$STATE"
+        fi
+        echo "STATE=$STATE" >> "$GITHUB_ENV"
+
+    - if: inputs.mode == 'new'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: bytecode-manifest
+        path: ${{ runner.temp }}/ci-manifest
+        run-id: ${{ inputs.ci_run }}
+        github-token: ${{ inputs.token }}
+
+    - name: Pick the code
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        RUN_ID: ${{ inputs.run_id }}
+        RUN_COMMIT: ${{ inputs.run_commit }}
+        GH_TOKEN: ${{ inputs.token }}
+        ACTIONS_RUN: ${{ inputs.actions_run }}
+      run: |
+        forge build > /dev/null
+        python3 TESTS/onchain/ci/manifest.py "$RUNNER_TEMP/main-manifest.json" > /dev/null
+        if [ -f "$STATE/current.json" ] && python3 -c 'import json,sys; sys.exit(0 if sys.argv[2] in json.load(open(sys.argv[1]))["runs"] else 1)' "$STATE/current.json" "$RUN_ID"; then
+          if ! python3 TESTS/onchain/ci/testnet_ci.py check-build --state "$STATE" --run-id "$RUN_ID" --manifest "$RUNNER_TEMP/main-manifest.json"; then
+            if ! why=$(bash TESTS/onchain/ci/trusted_commit.sh "$RUN_COMMIT" 2>&1); then
+              echo "::error::$why"
+              python3 TESTS/onchain/ci/testnet_ci.py block --state "$STATE" --run-id "$RUN_ID" --actions-run "$ACTIONS_RUN" \
+                --reason "main builds another bytecode than the run deployed, and the run's commit cannot be used: $why"
+              exit 1
+            fi
+            echo "using the run's own commit: $why"
+            git fetch --no-tags --depth=1 origin "$RUN_COMMIT"
+            git checkout --detach FETCH_HEAD
+            git submodule update --init --recursive
+          fi
+        fi
+        echo "scripts from $(git rev-parse HEAD)"
+
+    - name: Sign and send
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        RUN_ID: ${{ inputs.run_id }}
+        RUN_COMMIT: ${{ inputs.run_commit }}
+        CI_RUN: ${{ inputs.ci_run }}
+        CI_MANIFEST: ${{ runner.temp }}/ci-manifest/bytecode-manifest.json
+        STOP_AFTER: ${{ inputs.stop_after }}
+        RETRY: ${{ inputs.retry }}
+        FORCE_NEW: ${{ inputs.force_new }}
+        NESP_TESTNET_MNEMONIC: ${{ inputs.mnemonic }}
+        NESPV_EXPECT_GOV: ${{ inputs.expect_gov }}
+        BASE_SEPOLIA_RPC_URL: ${{ inputs.rpc_url }}
+        ACTIONS_RUN: ${{ inputs.actions_run }}
+        NESPV_ROOT: ${{ runner.temp }}/nesp-verify
+        NESPV_MAX_WAIT: ${{ env.NESPV_MAX_WAIT }}
+      run: bash TESTS/onchain/ci/sign_job.sh

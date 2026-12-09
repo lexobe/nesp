@@ -1,39 +1,115 @@
+# PR and main verification. Needs no secret and runs with a read-only token, also on pull requests from forks.
+# Third-party actions are pinned to commit SHAs (the tag is in the comment); Foundry is pinned to a release.
 name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ "**" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FOUNDRY_VERSION: v1.10.1
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: Build, tests, bytecode manifest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Setup Foundry
-        uses: foundry-rs/foundry-toolchain@v1
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
-          version: nightly
-
-      - name: Print versions
-        run: |
-          forge --version
-          solc --version || true
+          version: ${{ env.FOUNDRY_VERSION }}
 
       - name: Build
         run: forge build --sizes
-        env:
-          FOUNDRY_DISABLE_REMOTE_LOOKUPS: "1"
 
-      - name: Test
+      - name: Unit, fuzz, invariant, deploy-script and recorded on-chain replay tests
         run: forge test -vvv
-        env:
-          FOUNDRY_DISABLE_REMOTE_LOOKUPS: "1"
 
+      - name: Testnet tooling compiles
+        run: |
+          python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
+          bash -n .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh
+
+      - name: Formal models match the contract, pool frame check
+        run: |
+          python3 TESTS/formal/extract_model.py --check
+          python3 TESTS/formal/check_pool_frame.py
+
+      - name: Bytecode manifest (sha256 of decoded creation and runtime code)
+        run: |
+          python3 TESTS/onchain/ci/manifest.py bytecode-manifest.json
+          {
+            echo "### Bytecode of ${GITHUB_SHA}"
+            echo
+            echo '| contract | runtime bytes | runtime sha256 | creation sha256 |'
+            echo '|---|---|---|---|'
+            python3 -c 'import json; m=json.load(open("bytecode-manifest.json")); [print("| %s | %d | `%s` | `%s` |" % (n, c["runtime_size"], c["runtime_sha256"], c["creation_sha256"])) for n, c in m["contracts"].items()]'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bytecode-manifest
+          path: bytecode-manifest.json
+          retention-days: 90
+
+  onchain-local:
+    name: Local chain journey and replay coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: ${{ env.FOUNDRY_VERSION }}
+
+      # Every entry point, revert site and branch as signed transactions on a disposable anvil chain (chain 31337), the
+      # pause timelocks warped. The Base Sepolia run (testnet.yml) repeats this on the public chain in real time.
+      - name: Journey parts a, b and c on anvil
+        run: |
+          NESPV=.claude/skills/verify-nesp/scripts/nespv
+          forge build
+          $NESPV launch ci-${GITHUB_RUN_ID}
+          export NESPV_RUN="$HOME/.cache/nesp-verify/ci-${GITHUB_RUN_ID}"
+          echo "NESPV_RUN=$NESPV_RUN" >> "$GITHUB_ENV"
+          for part in a b c; do bash .claude/skills/verify-nesp/journeys/onchain-coverage.sh $part; done
+
+      - name: Replay the recorded transactions under forge coverage (NESPCore must be 100%)
+        run: |
+          NESPV=.claude/skills/verify-nesp/scripts/nespv
+          $NESPV export-replay TESTS/onchain/runs/local-ci.json
+          NESP_REPLAY_FILE=TESTS/onchain/runs/local-ci.json forge coverage --match-path TESTS/onchain/OnchainReplay.t.sol \
+            --no-match-coverage '(TESTS/|lib/|script/)' --report summary | tee coverage.txt
+          row=$(grep 'CONTRACTS/core/NESPCore.sol' coverage.txt)
+          { echo '### On-chain replay coverage (local chain)'; echo; grep -E '^\| (File|-|CONTRACTS|Total)' coverage.txt; } >> "$GITHUB_STEP_SUMMARY"
+          [ "$(grep -o '100.00%' <<<"$row" | wc -l)" -eq 4 ] || { echo "NESPCore replay coverage is below 100%: $row"; exit 1; }
+
+      - name: Stop the chain
+        if: always()
+        run: .claude/skills/verify-nesp/scripts/nespv cleanup || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: onchain-local-evidence
+          path: |
+            ${{ env.NESPV_RUN }}/evidence
+            coverage.txt
+          retention-days: 30

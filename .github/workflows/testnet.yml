@@ -1,0 +1,219 @@
+# Base Sepolia (chain 84532) deployment and on-chain acceptance, issue #13.
+#
+# gate (no secret, read-only) decides from the state branch what to do: resume the active run, deploy a main build whose
+# NESPCore no finished run deployed, or nothing. Only the two signing jobs run in the base-sepolia environment, whose branch
+# policy admits main alone; the mnemonic is an environment secret, so pull requests, forks and other branches never see it.
+# deploy sends the deployment and the role funding and stops; report-deploy writes that to the issue; run continues the
+# journey until it finishes or waits for a pause timelock. The schedule (every 2 hours; each tick bills a minute on a private
+# repo) picks a waiting run up once pauseEta is less than NESPV_MAX_WAIT away; the job then waits on chain time for the rest.
+# Each signing job pushes the run state and evidence (never the mnemonic) to the orphan branch testnet-state, during and
+# after every stage, so a lost runner costs nothing: the next job recovers every transaction from that state and the chain.
+name: Base Sepolia testnet
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      retry:
+        description: Continue a run that failed or is blocked (after fixing the cause)
+        type: boolean
+        default: false
+      force_new:
+        description: Abandon the active run and deploy main again
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: nesp-base-sepolia
+  cancel-in-progress: false
+
+env:
+  FOUNDRY_VERSION: v1.10.1
+  TESTNET_ISSUE: '13'
+  FOUNDRY_DISABLE_REMOTE_LOOKUPS: '1'
+  NESPV_MAX_WAIT: '7500'
+
+jobs:
+  gate:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      act: ${{ steps.gate.outputs.act }}
+      mode: ${{ steps.gate.outputs.mode }}
+      run_id: ${{ steps.gate.outputs.run_id }}
+      commit: ${{ steps.gate.outputs.commit }}
+      stage: ${{ steps.gate.outputs.stage }}
+      ci_run: ${{ steps.gate.outputs.ci_run }}
+      main_sha: ${{ steps.main.outputs.sha }}
+      code_ref: ${{ steps.code.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      # the candidate is the current tip of main, and only once CI passed on its push
+      - name: Main tip and its CI build
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$sha" \
+                --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          state=$(gh api "repos/$GITHUB_REPOSITORY/branches/testnet-state" --jq .name 2>/dev/null || true)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "ci_run=$run" >> "$GITHUB_OUTPUT"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "main $sha, CI run ${run:-none yet}, state branch ${state:-absent}"
+
+      - if: steps.main.outputs.ci_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: bytecode-manifest
+          path: ${{ runner.temp }}/candidate
+          run-id: ${{ steps.main.outputs.ci_run }}
+          github-token: ${{ github.token }}
+
+      - if: steps.main.outputs.state != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: testnet-state
+          path: .testnet-state
+          persist-credentials: false
+
+      - name: Decide
+        id: gate
+        env:
+          CANDIDATE: ${{ steps.main.outputs.ci_run != '' && steps.main.outputs.sha || '' }}
+          CANDIDATE_RUN: ${{ steps.main.outputs.ci_run }}
+          RETRY: ${{ github.event_name == 'workflow_dispatch' && inputs.retry }}
+          FORCE_NEW: ${{ github.event_name == 'workflow_dispatch' && inputs.force_new }}
+        run: |
+          mkdir -p .testnet-state
+          args=(gate --state .testnet-state)
+          if [ -n "$CANDIDATE" ]; then
+            args+=(--candidate "$CANDIDATE" --candidate-run "$CANDIDATE_RUN" --candidate-manifest "$RUNNER_TEMP/candidate/bytecode-manifest.json")
+          fi
+          if [ "$RETRY" = true ]; then args+=(--retry); fi
+          if [ "$FORCE_NEW" = true ]; then args+=(--force-new); fi
+          python3 TESTS/onchain/ci/testnet_ci.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
+          { echo '### Gate'; echo; grep -E '^(act|mode|run_id|stage|reason)=' "$GITHUB_OUTPUT" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # the signing jobs run main's tip only once CI passed on it; otherwise the run's own commit, and only when that commit
+      # is on main and passed CI there, since the state branch that names it is not protected
+      - name: Code for the signing jobs
+        id: code
+        if: steps.gate.outputs.act == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MAIN_SHA: ${{ steps.main.outputs.sha }}
+          MAIN_CI: ${{ steps.main.outputs.ci_run }}
+          RUN_COMMIT: ${{ steps.gate.outputs.commit }}
+        run: |
+          if [ -n "$MAIN_CI" ]; then
+            ref=$MAIN_SHA; why="main $MAIN_SHA, CI run $MAIN_CI"
+          else
+            why=$(bash TESTS/onchain/ci/trusted_commit.sh "$RUN_COMMIT")
+            ref=$RUN_COMMIT; why="main $MAIN_SHA has no successful CI; the run's own commit ($why)"
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "- code for the signing jobs: $why" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: gate
+    if: needs.gate.outputs.act == 'true' && needs.gate.outputs.stage == 'new'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: base-sepolia
+    permissions:
+      contents: write   # push the testnet-state branch
+      actions: read     # download the CI bytecode manifest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.code_ref }}
+          submodules: recursive
+      - uses: ./.github/actions/testnet-sign
+        with:
+          mode: ${{ needs.gate.outputs.mode }}
+          run_id: ${{ needs.gate.outputs.run_id }}
+          run_commit: ${{ needs.gate.outputs.commit }}
+          ci_run: ${{ needs.gate.outputs.ci_run }}
+          stop_after: attached
+          retry: ${{ github.event_name == 'workflow_dispatch' && inputs.retry }}
+          force_new: ${{ github.event_name == 'workflow_dispatch' && inputs.force_new }}
+          mnemonic: ${{ secrets.NESP_TESTNET_MNEMONIC }}
+          expect_gov: ${{ vars.NESP_TESTNET_GOV }}
+          rpc_url: ${{ secrets.BASE_SEPOLIA_RPC_URL }}
+          token: ${{ github.token }}
+          actions_run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  report-deploy:
+    needs: [gate, deploy]
+    if: always() && needs.deploy.result != 'skipped' && needs.gate.result == 'success'
+    uses: ./.github/workflows/testnet-report.yml
+    with:
+      run_id: ${{ needs.gate.outputs.run_id }}
+      job_result: ${{ needs.deploy.result }}
+      gate_result: ${{ needs.gate.result }}
+    permissions:
+      contents: read
+      issues: write
+
+  run:
+    needs: [gate, deploy, report-deploy]
+    if: >-
+      always() && needs.gate.result == 'success' && needs.gate.outputs.act == 'true' &&
+      (needs.deploy.result == 'success' || needs.deploy.result == 'skipped')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: base-sepolia
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.code_ref }}
+          submodules: recursive
+      - uses: ./.github/actions/testnet-sign
+        with:
+          mode: ${{ needs.gate.outputs.mode }}
+          run_id: ${{ needs.gate.outputs.run_id }}
+          run_commit: ${{ needs.gate.outputs.commit }}
+          ci_run: ${{ needs.gate.outputs.ci_run }}
+          stop_after: ''
+          retry: ${{ github.event_name == 'workflow_dispatch' && inputs.retry && needs.deploy.result == 'skipped' }}
+          force_new: 'false'
+          mnemonic: ${{ secrets.NESP_TESTNET_MNEMONIC }}
+          expect_gov: ${{ vars.NESP_TESTNET_GOV }}
+          rpc_url: ${{ secrets.BASE_SEPOLIA_RPC_URL }}
+          token: ${{ github.token }}
+          actions_run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  report:
+    needs: [gate, run]
+    if: always() && (needs.gate.result == 'failure' || (needs.run.result != 'skipped' && needs.run.result != ''))
+    uses: ./.github/workflows/testnet-report.yml
+    with:
+      run_id: ${{ needs.gate.outputs.run_id }}
+      job_result: ${{ needs.run.result }}
+      gate_result: ${{ needs.gate.result }}
+    permissions:
+      contents: read
+      issues: write

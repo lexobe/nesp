@@ -1,0 +1,131 @@
+# CHC proofs of TESTS/formal (DirectCreateSpec.sol, EscrowLedgerSpec.sol) with the solc SMTChecker, one job per contract.
+# A contract passes only when every assert is proved; "unknown" (the solver gave up or hit the per-query timeout) is
+# reported as unknown, never as proved. The job fails on a counterexample or a tool error; unknowns get a warning and are
+# listed in the summary. Results depend on runner speed because the timeout is wall-clock time.
+name: Formal
+
+on:
+  pull_request:
+    paths:
+      - CONTRACTS/core/**
+      - TESTS/formal/**
+      - .claude/skills/formal-escrow-ledger/**
+      - .github/workflows/formal.yml
+  workflow_dispatch:
+    inputs:
+      smt_timeout_ms:
+        description: Per-query solver timeout in ms (the skill's full run uses 600000)
+        default: '120000'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOLC_URL: https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265
+  SOLC_SHA256: aac9cd0116e9ae0cd3d8f64a8641381845dc9f12e2a52653de36fb619323e557
+  Z3_SOLVER: z3-solver==4.13.3.0
+
+jobs:
+  prove:
+    name: CHC ${{ matrix.contract }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        contract:
+          - SpecDirectCreate
+          - SpecDirectFunding
+          - SpecPartyPermissions
+          - SpecCancelPayouts
+          - SpecApprovePayouts
+          - SpecTimeoutPayouts
+          - SpecLedgerCreateOrder
+          - SpecLedgerCreateAndDeposit
+          - SpecLedgerDepositEscrow
+          - SpecLedgerAcceptOrder
+          - SpecLedgerMarkReady
+          - SpecLedgerRaiseDispute
+          - SpecLedgerExtendDue
+          - SpecLedgerExtendReview
+          - SpecLedgerApproveReceipt
+          - SpecLedgerTimeoutSettle
+          - SpecLedgerSettleWithSigs
+          - SpecLedgerCancelOrder
+          - SpecLedgerTimeoutForfeit
+          - SpecLedgerSetForfeitPolicy
+          - SpecLedgerWithdrawDonation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: solc 0.8.31 (sha256 pinned) and libz3 4.13.3
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/solc" "$SOLC_URL"
+          echo "$SOLC_SHA256  $RUNNER_TEMP/solc" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/solc"
+          python3 -m venv "$RUNNER_TEMP/z3"
+          "$RUNNER_TEMP/z3/bin/pip" install -q "$Z3_SOLVER"
+          lib=$("$RUNNER_TEMP/z3/bin/python" -c 'import os, z3; print(os.path.join(os.path.dirname(z3.__file__), "lib", "libz3.so"))')
+          { echo "SOLC=$RUNNER_TEMP/solc"; echo "LIBZ3=$lib"; } >> "$GITHUB_ENV"
+
+      - name: Prove
+        env:
+          SMT_TIMEOUT_MS: ${{ inputs.smt_timeout_ms || '120000' }}
+          CONTRACT: ${{ matrix.contract }}
+        run: |
+          set +e
+          OUT_DIR=out/smtchecker TESTS/formal/run-smtchecker.sh "$CONTRACT" 2>&1 | tee run.log
+          code=${PIPESTATUS[0]}
+          set -e
+          # run-smtchecker.sh pads the counts with runs of spaces
+          counts=$(grep -oE 'proved=[0-9]+ +unproved=[0-9]+ +counterexamples=[0-9]+ +errors=[0-9]+' run.log | tail -1 | tr -s ' ')
+          at=$(sed -n 's|.*unproved or violated at --> TESTS/formal/\([^:]*:[0-9]*\).*|\1|p' run.log | paste -sd ' ' -)
+          python3 -c 'import json, sys; k = ["contract", "exit", "counts", "at", "timeout_ms", "commit"]; v = sys.argv[1:]; v[1] = int(v[1]); v[4] = int(v[4]); print(json.dumps(dict(zip(k, v))))' \
+            "$CONTRACT" "$code" "$counts" "$at" "$SMT_TIMEOUT_MS" "$GITHUB_SHA" > result.json
+          case $code in
+            0) echo "$CONTRACT: every assert proved ($counts)" ;;
+            3) echo "::warning title=$CONTRACT unknown::some asserts are unknown, not proved ($counts; at $at; timeout $SMT_TIMEOUT_MS ms)" ;;
+            *) echo "::error title=$CONTRACT::counterexample or tool error ($counts)"; exit 1 ;;
+          esac
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: formal-${{ matrix.contract }}
+          path: |
+            result.json
+            run.log
+            out/smtchecker
+          retention-days: 30
+
+  summary:
+    needs: prove
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: formal-*
+          path: results
+      - name: Table
+        run: |
+          {
+            echo "### Formal results at ${GITHUB_SHA}"
+            echo
+            echo '| contract | result | counts | unproved at | timeout ms |'
+            echo '|---|---|---|---|---|'
+            for f in results/*/result.json; do
+              python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("| %s | %s | %s | %s | %s |" % (r["contract"], {0: "proved", 3: "UNKNOWN (not proved)"}.get(r["exit"], "FAILED (exit %d)" % r["exit"]), r["counts"], r.get("at", ""), r.get("timeout_ms", "")))' "$f"
+            done
+            echo
+            echo 'Unknown means the solver did not decide within the timeout; it is not a pass.'
+          } >> "$GITHUB_STEP_SUMMARY"

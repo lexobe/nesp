@@ -1,0 +1,65 @@
+# Writes the latest event of a Base Sepolia run to the tracking issue, once per event: the comment carries the event key and
+# is skipped when the issue already has it. Called by testnet.yml; needs no secret.
+name: Base Sepolia report
+
+on:
+  workflow_call:
+    inputs:
+      run_id:
+        type: string
+        default: ''
+      job_result:
+        type: string
+        default: ''
+      gate_result:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: State branch present
+        id: state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "name=$(gh api "repos/$GITHUB_REPOSITORY/branches/testnet-state" --jq .name 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.state.outputs.name != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: testnet-state
+          path: .testnet-state
+          persist-credentials: false
+
+      - name: Comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          JOB_RESULT: ${{ inputs.job_result }}
+          GATE_RESULT: ${{ inputs.gate_result }}
+          ISSUE: ${{ vars.TESTNET_ISSUE || '13' }}
+          ACTIONS_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p .testnet-state
+          key=$(python3 TESTS/onchain/ci/testnet_ci.py report --state .testnet-state --run-id "$RUN_ID" --actions-run "$ACTIONS_RUN" \
+                --job-result "$JOB_RESULT" --gate-result "$GATE_RESULT" --out report.md | sed -n 's/^key=//p')
+          if [ -z "$key" ]; then echo "nothing new to report"; exit 0; fi
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          # read all comments first: grep -q stopping early would SIGPIPE gh and, under pipefail, read as "not posted"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --paginate --jq '.[].body' > comments.txt
+          if grep -qF "<!-- nesp-testnet:$key -->" comments.txt; then
+            echo "issue #$ISSUE already has $key"
+          else
+            gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file report.md
+          fi

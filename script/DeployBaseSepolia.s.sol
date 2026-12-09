@@ -32,6 +32,10 @@ import {AlwaysYesValidator} from "../CONTRACTS/mocks/AlwaysYesValidator.sol";
  * 4. 模拟部署（不上链）:
  *    forge script script/DeployBaseSepolia.s.sol \
  *      --rpc-url $BASE_SEPOLIA_RPC_URL
+ *
+ * 5. 自动化部署（nespv attach、GitHub Actions）调用 run(uint256)，余额门槛由实测 gas 乘费率上限算出
+ *    （TESTS/onchain/budget.json，nespv budget），不用手工部署的 0.01 ETH:
+ *    forge script script/DeployBaseSepolia.s.sol --sig "run(uint256)" <门槛 wei> --rpc-url ...
  */
 contract DeployBaseSepolia is Script {
     // 部署后的合约地址（会打印到控制台）
@@ -39,14 +43,24 @@ contract DeployBaseSepolia is Script {
     MockERC20 public testToken;
     AlwaysYesValidator public feeValidator;
 
+    /// @notice 手工部署：部署者余额须超过 0.01 ETH
     function run() external {
+        _run(0.01 ether);
+    }
+
+    /// @notice 自动化部署：部署者余额须超过调用方按实测 gas 与费率上限算出的门槛 minBalance（wei）
+    function run(uint256 minBalance) external {
+        _run(minBalance);
+    }
+
+    function _run(uint256 minBalance) internal {
         // 读取部署者地址（从私钥派生）
         address deployer = vm.addr(vm.envUint("PRIVATE_KEY"));
         console2.log("Deployer address:", deployer);
         console2.log("Deployer balance:", deployer.balance);
 
         // 检查余额
-        require(deployer.balance > 0.01 ether, "Insufficient balance for deployment");
+        require(deployer.balance > minBalance, "Insufficient balance for deployment");
 
         // 开始广播交易
         vm.startBroadcast(vm.envUint("PRIVATE_KEY"));
