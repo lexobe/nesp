@@ -1,0 +1,21 @@
+{
+  "measured_from": "bs-reh4-938e47c (local rehearsal, chain 84532, 239 transactions)",
+  "max_fee_wei": 50000000,
+  "priority_fee_wei": 1000000,
+  "gas_margin": 1.3,
+  "l1_fee_per_tx_wei": 1000000000000,
+  "l1_margin": 1.5,
+  "role_funding_wei": {
+    "client": 777627805000002,
+    "contractor": 294891305000000,
+    "newgov": 28460340000000,
+    "outsider": 355094130000001,
+    "feeto": 82034745000000
+  },
+  "gov_own_wei": 1147576440000000,
+  "gov_min_wei": 2685684765000003,
+  "gov": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+  "gov_balance_wei": 4990000000000000,
+  "base_fee_wei": 5000000,
+  "shortfall_wei": 0
+}

@@ -1,0 +1,73 @@
+{
+  "run_id": "bs-202612091955-8a368eb",
+  "network": "base-sepolia",
+  "chain_id": "84532",
+  "rpc": "https://sepolia.base.org",
+  "rehearsal": false,
+  "contracts": {
+    "core": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+    "validator": "0x391511d190a7f718a3a33420aa7580b100f972d9"
+  },
+  "roles": {
+    "gov": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "client": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "contractor": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "newgov": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+    "outsider": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "feeto": "0xf437675214dBbFD8ed937A6eD3231a914745e4f7"
+  },
+  "funding": [
+    {
+      "role": "client",
+      "wei": "777627805000002",
+      "tx": "0x01c1230a13cefc6695179183280cfb4ae2345065a0f29f09e084a30c668fbea8"
+    },
+    {
+      "role": "contractor",
+      "wei": "294891305000000",
+      "tx": "0xeef3bc44f9093ecaf80c16d432513bacb07743b736e1859ddd0a9f3fc6c1c463"
+    },
+    {
+      "role": "newgov",
+      "wei": "28460340000000",
+      "tx": "0x9740e3c10ac318df9910e5f6c51af1deef08112a7d36069a890a0904852ec352"
+    },
+    {
+      "role": "outsider",
+      "wei": "355094130000001",
+      "tx": "0x57beb45482cd7d71dbc1b9b92107aed7e7308a03ac67cb1d5245d822ac6a5aa5"
+    },
+    {
+      "role": "feeto",
+      "wei": "82034745000000",
+      "tx": "0x6221bfe0603cb845a0eb781209a205ef55027db13618cd871ebdf41a9d684f4b"
+    }
+  ],
+  "build": {
+    "git": "8a368eb",
+    "contracts_dirty": false,
+    "fingerprint": "a9a90ca0f4f52245"
+  },
+  "budget": {
+    "measured_from": "bs-reh4-938e47c (local rehearsal, chain 84532, 239 transactions)",
+    "max_fee_wei": 50000000,
+    "priority_fee_wei": 1000000,
+    "gas_margin": 1.3,
+    "l1_fee_per_tx_wei": 1000000000000,
+    "l1_margin": 1.5,
+    "role_funding_wei": {
+      "client": 777627805000002,
+      "contractor": 294891305000000,
+      "newgov": 28460340000000,
+      "outsider": 355094130000001,
+      "feeto": 82034745000000
+    },
+    "gov_own_wei": 1147576440000000,
+    "gov_min_wei": 2685684765000003,
+    "gov": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "gov_balance_wei": 4990000000000000,
+    "base_fee_wei": 5000000,
+    "shortfall_wei": 0
+  }
+}

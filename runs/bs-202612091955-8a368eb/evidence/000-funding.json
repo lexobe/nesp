@@ -1,0 +1,27 @@
+[
+  {
+    "role": "client",
+    "wei": "777627805000002",
+    "tx": "0x01c1230a13cefc6695179183280cfb4ae2345065a0f29f09e084a30c668fbea8"
+  },
+  {
+    "role": "contractor",
+    "wei": "294891305000000",
+    "tx": "0xeef3bc44f9093ecaf80c16d432513bacb07743b736e1859ddd0a9f3fc6c1c463"
+  },
+  {
+    "role": "newgov",
+    "wei": "28460340000000",
+    "tx": "0x9740e3c10ac318df9910e5f6c51af1deef08112a7d36069a890a0904852ec352"
+  },
+  {
+    "role": "outsider",
+    "wei": "355094130000001",
+    "tx": "0x57beb45482cd7d71dbc1b9b92107aed7e7308a03ac67cb1d5245d822ac6a5aa5"
+  },
+  {
+    "role": "feeto",
+    "wei": "82034745000000",
+    "tx": "0x6221bfe0603cb845a0eb781209a205ef55027db13618cd871ebdf41a9d684f4b"
+  }
+]

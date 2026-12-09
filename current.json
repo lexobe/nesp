@@ -85,11 +85,18 @@
           }
         }
       },
-      "stage": "new",
+      "stage": "attached",
       "status": "running",
       "started": "2026-12-09T19:55:40+00:00",
       "attempts": {},
-      "history": [],
+      "history": [
+        {
+          "stage": "attached",
+          "at": "2026-12-09T19:56:14+00:00",
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/48391496415",
+          "note": "deployed NESPCore 0x355cf406f859b2fd7fb0355364e7f98d37ddf774 at block 69621381 and funded the roles"
+        }
+      ],
       "jobs": [
         {
           "actions_run": "https://github.com/lexobe/nesp/actions/runs/48391496415",
@@ -98,8 +105,97 @@
           "scripts_commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda"
         }
       ],
-      "updated": "2026-12-09T19:55:40+00:00"
+      "updated": "2026-12-09T19:56:15+00:00",
+      "contracts": {
+        "core": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+        "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+        "validator": "0x391511d190a7f718a3a33420aa7580b100f972d9"
+      },
+      "roles": {
+        "gov": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+        "client": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+        "contractor": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+        "newgov": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+        "outsider": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+        "feeto": "0xf437675214dBbFD8ed937A6eD3231a914745e4f7"
+      },
+      "deployment": {
+        "network": "base-sepolia",
+        "chain_id": 84532,
+        "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
+        "ci_run": "48389599375",
+        "actions_run": "https://github.com/lexobe/nesp/actions/runs/48391496415",
+        "deployer": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+        "hash": "sha256 of the decoded bytes",
+        "contracts": {
+          "NESPCore": {
+            "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+            "tx": "0x0eda988600d879e3364367376e8691227630fd1d74efca3001c6b94d1036aba1",
+            "block": 69621381,
+            "nonce": 0,
+            "creation_sha256_sent": "4bc8dab7097b7c1398a9c3358d18ffcef634f70252bcde025cd31e675e687323",
+            "creation_sha256_build": "4bc8dab7097b7c1398a9c3358d18ffcef634f70252bcde025cd31e675e687323",
+            "constructor_args": "0x000000000000000000000000f78137cdb920bf021ffce964bf4d48e729991dca",
+            "runtime_size": 14468,
+            "runtime_sha256_onchain": "0b97567183bf43efd668d9b05209002950a55a9f35bacb6d4ba2d72f8e43ed48",
+            "runtime_sha256_build": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+            "runtime_masked_sha256_onchain": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+            "runtime_masked_sha256_build": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+            "matches_build": true
+          },
+          "MockERC20": {
+            "address": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+            "tx": "0x4251b046a585cbd63eebc65c7bfdc172fe6de5c59d9190cc7a16f479424506d3",
+            "block": 69621393,
+            "nonce": 1,
+            "creation_sha256_sent": "e14388677c73c547d5d9f26e69ab2656a310331783514cdf062a348ebbdaddcc",
+            "creation_sha256_build": "e14388677c73c547d5d9f26e69ab2656a310331783514cdf062a348ebbdaddcc",
+            "constructor_args": "0x00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000f4e455350205465737420546f6b656e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044e45535000000000000000000000000000000000000000000000000000000000",
+            "runtime_size": 1884,
+            "runtime_sha256_onchain": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "runtime_sha256_build": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "runtime_masked_sha256_onchain": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "runtime_masked_sha256_build": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "matches_build": true
+          },
+          "AlwaysYesValidator": {
+            "address": "0x391511d190a7f718a3a33420aa7580b100f972d9",
+            "tx": "0x60d34e0ce4156b75cbfde1efd69f1d629f30631f48cb7a8cc08f99c56a05c882",
+            "block": 69621416,
+            "nonce": 3,
+            "creation_sha256_sent": "93a244f22c4f5df3f1d0f22a52948ea2d1718a244af45fe6e3f03b4854a5c52f",
+            "creation_sha256_build": "93a244f22c4f5df3f1d0f22a52948ea2d1718a244af45fe6e3f03b4854a5c52f",
+            "constructor_args": "0x",
+            "runtime_size": 204,
+            "runtime_sha256_onchain": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "runtime_sha256_build": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "runtime_masked_sha256_onchain": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "runtime_masked_sha256_build": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "matches_build": true
+          }
+        },
+        "calls": [
+          {
+            "function": "mint(address,uint256)",
+            "to": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+            "tx": "0x6fc3e0a27779773e56c08507fbded3e30097aa17b280ab0c342bda6cb4e291f8",
+            "block": 69621404
+          },
+          {
+            "function": "setFeeValidator(address)",
+            "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+            "tx": "0x5a30247ee835feb5e418dffeb24f9c4551e8970f2dc8a940fe76b4996bab55c9",
+            "block": 69621428
+          }
+        ]
+      },
+      "event": {
+        "key": "bs-202612091955-8a368eb:stage:attached",
+        "summary": "deployed NESPCore 0x355cf406f859b2fd7fb0355364e7f98d37ddf774 at block 69621381 and funded the roles",
+        "at": "2026-12-09T19:56:14+00:00",
+        "actions_run": "https://github.com/lexobe/nesp/actions/runs/48391496415"
+      }
     }
   },
-  "updated": "2026-12-09T19:55:40+00:00"
+  "updated": "2026-12-09T19:56:15+00:00"
 }

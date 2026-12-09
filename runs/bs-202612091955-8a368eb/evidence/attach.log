@@ -1,0 +1,5 @@
+--- 2026-12-09T19:56:14+00:00 https://github.com/lexobe/nesp/actions/runs/48391496415
+ready: NESPCore 0x355cf406f859b2fd7fb0355364e7f98d37ddf774 on base-sepolia (chain 84532)
+export NESPV_RUN=/home/runner/work/_temp/nesp-verify/bs-202612091955-8a368eb
+source "$NESPV_RUN/state/env.sh"
+
