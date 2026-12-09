@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -481,7 +481,6 @@
+         if (refund > 0) _credit(orderId, order.client, order.tokenAddr, refund, BalanceKind.Refund);
+ 
+         uint256 escrowAtSettle = order.escrow;
+-        order.escrow = 0; // terminal clear
+         emit Settled(orderId, amountToSeller, escrowAtSettle, actor);
+     }
+ 

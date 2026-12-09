@@ -34,7 +34,7 @@ TESTS/
 **✅ 订单管理**
 - `createOrder()` - 创建订单（E0: → Initialized）
 - `createAndDeposit()` - 创建并充值（Gas 优化）
-- 两个建单入口的 `client` 都是调用钱包 `msg.sender`；不提供代下单入口（WP §6.3、CHG‑2026‑12‑08b）。`forfeitPolicy` 在建单时固化（WP §2.6）
+- 两个建单入口的 `client` 都是调用钱包 `msg.sender`；不提供代下单入口（WP §6.3、CHG‑2026‑12‑08b）。建单时罚没去向为 `Donate`；`setForfeitPolicy()` 让 `client` 在 Initialized 期间双向修改，接单后冻结（WP §2.6、SIA4）
 - `depositEscrow()` - 补充托管额（Permissionless，SIA3；`nonReentrant`；订单不存在回滚 `ErrOrderNotFound`）
 
 **✅ 状态转换（E1-E13，完整覆盖）**

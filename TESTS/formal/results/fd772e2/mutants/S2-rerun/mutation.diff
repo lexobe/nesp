@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -164,7 +164,6 @@
+     /// Initialized freezes it, so acceptOrder fixes whatever value is current when it executes.
+     function setForfeitPolicy(uint256 orderId, ForfeitPolicy policy) external nonReentrant {
+         Order storage order = _orders[orderId];
+-        if (order.state != OrderState.Initialized) revert ErrInvalidState();
+         if (msg.sender != order.client) revert ErrUnauthorized();
+         if (policy == ForfeitPolicy.Default) revert ErrInvalidState();
+         order.forfeitPolicy = policy;

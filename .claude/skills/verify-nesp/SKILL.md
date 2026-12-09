@@ -32,7 +32,7 @@ Launch does the following, in order.
 
 Ready means launch printed `ready: NESPCore 0x… on http://127.0.0.1:<port>` and exited 0. The node is then usable, with `nextOrderId = 1`. A failed launch stops its own anvil and keeps `evidence/anvil.log`.
 
-`env.sh` exports `NESPV`, `NESPV_RUN`, `RPC`, `ETH_RPC_URL` (so bare `cast` hits the local node), `ETH` and `ZERO` (the zero address), `CORE`, `TOKEN`, `VALIDATOR`, one address per role, and the long ABI signatures `CREATE_ORDER`, `CREATE_AND_DEPOSIT`, `WITHDRAW_DONATION` and `SETTLE_WITH_SIGS`. Both create signatures end with the `uint8` forfeit policy (0 default, stored as Donate; 1 Donate; 2 Lock), before the amount for `CREATE_AND_DEPOSIT`. The order's client is always the sending wallet; there is no on-behalf entry (issue #9).
+`env.sh` exports `NESPV`, `NESPV_RUN`, `RPC`, `ETH_RPC_URL` (so bare `cast` hits the local node), `ETH` and `ZERO` (the zero address), `CORE`, `TOKEN`, `VALIDATOR`, one address per role, and the long ABI signatures `CREATE_ORDER`, `CREATE_AND_DEPOSIT`, `SET_FORFEIT_POLICY`, `WITHDRAW_DONATION` and `SETTLE_WITH_SIGS`. The create signatures take no forfeit policy; every order starts as Donate (issue #11). While the order is Initialized its client switches it with `SET_FORFEIT_POLICY` (`uint8`: 1 Donate, 2 Lock; 0 reverts), and `acceptOrder` freezes the value it finds. The order's client is always the sending wallet; there is no on-behalf entry (issue #9).
 
 | Role | Anvil account | Who it plays |
 |---|---|---|

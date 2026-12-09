@@ -1,0 +1,6 @@
+$ .claude/skills/formal-escrow-ledger/scripts/ledger scope   (working tree = 53082f4 plus docs)
+sync commit: fd772e2 (base for this comparison: fd772e2)
+covered code changed: none
+changed, not covered: none
+rerun: nothing; the proofs still describe the covered code
+exit=0

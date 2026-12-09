@@ -1,24 +1,16 @@
-Compiling 55 files with Solc 0.8.24
-Solc 0.8.24 finished in 11.26s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/NESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/interfaces/INESP.sol
-
+No files changed, compilation skipped
 
 Ran 8 tests for harness/EdgeCases.t.sol:EdgeCaseSkillTest
-[PASS] test_deposit_rejects_terminal_and_disputing() (gas: 641397)
-[PASS] test_escrow_addition_reverts_on_overflow() (gas: 313184)
-[PASS] test_eth_value_must_match_the_asset() (gas: 538527)
-[PASS] test_fee_bps_and_missing_validator_revert() (gas: 279335)
-[PASS] test_fee_on_transfer_deposit_and_withdraw_revert() (gas: 1518556)
+[PASS] test_deposit_rejects_terminal_and_disputing() (gas: 640349)
+[PASS] test_escrow_addition_reverts_on_overflow() (gas: 312660)
+[PASS] test_eth_value_must_match_the_asset() (gas: 537479)
+[PASS] test_fee_bps_and_missing_validator_revert() (gas: 278653)
+[PASS] test_fee_on_transfer_deposit_and_withdraw_revert() (gas: 1517442)
 [PASS] test_missing_order_deposit_reverts_not_found() (gas: 109934)
-[PASS] test_withdraw_eth_failure_restores_credit() (gas: 523144)
-[PASS] test_zero_amounts_revert() (gas: 281010)
-Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 12.68ms (1.67ms CPU time)
+[PASS] test_withdraw_eth_failure_restores_credit() (gas: 522529)
+[PASS] test_zero_amounts_revert() (gas: 280350)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 12.17ms (3.42ms CPU time)
 
-Ran 1 test suite in 43.67ms (12.68ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
+Ran 1 test suite in 39.83ms (12.17ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

@@ -1,0 +1,607 @@
+Compiling 7 files with Solc 0.8.24
+Solc 0.8.24 finished in 7.04s
+Compiler run successful with warnings:
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:371:9:
+    |
+371 |         bytes calldata proposerSig,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:372:9:
+    |
+372 |         bytes calldata acceptorSig
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+
+Ran 1 test for script/DeployBaseSepolia.s.sol:DeployBaseSepolia
+[PASS] testToken() (gas: 2303)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 302.10µs (53.71µs CPU time)
+
+Ran 20 tests for TESTS/unit/ForfeitPool.t.sol:ForfeitPoolTest
+[PASS] testSKIP_ForfeitPool_RevertWhen_NotGovernance() (gas: 253)
+[FAIL: ForfeitPool should accumulate all forfeited amounts: 45000000000000000003 != 45000000000000000000] test_ForfeitPool_Accumulation() (gas: 1246745)
+[PASS] test_ForfeitPool_AnyoneCanTrigger() (gas: 451716)
+[PASS] test_ForfeitPool_AvoidedByNegotiation_TODO() (gas: 186)
+[PASS] test_ForfeitPool_CannotForfeitTwice() (gas: 462760)
+[FAIL: ETH ForfeitPool should be separate: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_ERC20_SeparatePool() (gas: 457836)
+[PASS] test_ForfeitPool_Event_DonationWithdrawn_TODO() (gas: 164)
+[PASS] test_ForfeitPool_Event_Forfeited_TODO() (gas: 165)
+[FAIL: Funds should be forfeited: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_ExactlyAtDisputeTimeout() (gas: 481314)
+[FAIL: ForfeitPool should have balance: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_GovernanceWithdraw() (gas: 457775)
+[FAIL: ETH transfer failed] test_ForfeitPool_IdempotentWithdraw() (gas: 511333)
+[PASS] test_ForfeitPool_InitiallyEmpty() (gas: 7915)
+[PASS] test_ForfeitPool_MarkForfeited_ETH() (gas: 469630)
+[FAIL: ForfeitPool should not be used in happy path: 2 != 0] test_ForfeitPool_NotTriggeredInHappyPath() (gas: 626508)
+[PASS] test_ForfeitPool_ReentrancyProtection_TODO() (gas: 164)
+[PASS] test_ForfeitPool_RevertWhen_DisputeNotTimeout() (gas: 422584)
+[PASS] test_ForfeitPool_RevertWhen_NotDisputing() (gas: 313104)
+[PASS] test_ForfeitPool_RevertWhen_ZeroAmount() (gas: 47930)
+[FAIL: All funds should go to ForfeitPool: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_SymmetricDeterrence() (gas: 478289)
+[PASS] test_ForfeitPool_WithdrawReentrancyProtection_TODO() (gas: 253)
+Suite result: FAILED. 13 passed; 7 failed; 0 skipped; finished in 20.69ms (2.72ms CPU time)
+
+Ran 4 tests for TESTS/unit/GovernancePause.t.sol:GovernancePauseTest
+[PASS] test_GovernanceTwoStep() (gas: 126517)
+[PASS] test_PauseBlocks_CreateAndDeposit() (gas: 385394)
+[PASS] test_PauseCancel() (gas: 133002)
+[PASS] test_PauseTimelock() (gas: 104484)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 1.74ms (414.46µs CPU time)
+
+Ran 17 tests for TESTS/unit/GuardCoverage.t.sol:GuardCoverageTest
+[PASS] test_Create_RevertWhen_FeeBpsAbove10000() (gas: 44882)
+[PASS] test_Create_RevertWhen_ValidatorRejects() (gas: 213187)
+[PASS] test_Deposit_RevertWhen_Frozen() (gas: 1836701)
+[PASS] test_Deposit_RevertWhen_TokenDeliversLess() (gas: 1166137)
+[PASS] test_ExtendDue_RevertWhen_NotExecutingOrNotLater() (gas: 394872)
+[PASS] test_ExtendReview_InExecuting() (gas: 337477)
+[PASS] test_ExtendReview_InReviewing_PostponesTimeoutSettle() (gas: 544646)
+[PASS] test_ExtendReview_RevertWhen_Disputing() (gas: 390164)
+[PASS] test_ExtendReview_RevertWhen_NotLater() (gas: 359677)
+[PASS] test_GovernanceOnly_RevertWhen_NotGovernance() (gas: 129309)
+[PASS] test_Receive_AcceptsETHWithoutCrediting() (gas: 49690)
+[PASS] test_Reentry_EveryGuardedEntryRejected() (gas: 3116553)
+[PASS] test_SetGovernance_RevertWhen_ZeroAddress() (gas: 37537)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_WithdrawForfeit_RevertWhen_AmountAboveBalance() (gas: 431489)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_WithdrawForfeit_RevertWhen_RecipientRejectsETH() (gas: 431401)
+[PASS] test_Withdraw_RevertWhen_RecipientRejectsETH() (gas: 621632)
+[PASS] test_Withdraw_RevertWhen_TokenTakesExtra() (gas: 1448092)
+Suite result: FAILED. 15 passed; 2 failed; 0 skipped; finished in 4.66ms (3.19ms CPU time)
+
+Ran 14 tests for TESTS/unit/GuardFixes.t.sol:GuardFixesTest
+[PASS] test_Combined_TimeoutCancelAndAutoSettle() (gas: 817585)
+[PASS] test_E6_CancelOrder_RevertWhen_AlreadyReady() (gas: 402841)
+[PASS] test_E6_CancelOrder_RevertWhen_NotTimeout() (gas: 363140)
+[PASS] test_E6_CancelOrder_Success_AfterTimeout() (gas: 400687)
+[PASS] test_E6_CancelOrder_Success_ExactlyAtTimeout() (gas: 400300)
+[PASS] test_E7_CancelOrder_Success_ContractorAnytime() (gas: 371391)
+[PASS] test_INV6_ApproveReceipt_RevertWhen_ReviewingTimeout() (gas: 403178)
+[PASS] test_INV6_ApproveReceipt_Success_FromExecuting() (gas: 364700)
+[PASS] test_INV6_ApproveReceipt_Success_WithinReviewPeriod() (gas: 446915)
+[PASS] test_INV6_ExactlyAtReviewTimeout() (gas: 383695)
+[PASS] test_INV6_PreventDelayAttack() (gas: 471615)
+[PASS] test_INV6_RaiseDispute_RevertWhen_ReviewingTimeout() (gas: 403330)
+[PASS] test_INV6_RaiseDispute_Success_FromExecuting() (gas: 339697)
+[PASS] test_INV6_RaiseDispute_Success_WithinReviewPeriod() (gas: 409269)
+Suite result: ok. 14 passed; 0 failed; 0 skipped; finished in 2.83ms (1.87ms CPU time)
+
+Ran 2 tests for TESTS/unit/DeployScript.t.sol:DeployScriptTest
+[PASS] test_Run_DeploysWiresAndRecords() (gas: 3808862)
+Logs:
+  Deployer address: 0xE1E781575330f3a1e2C4fE8c1181aD4E394275B4
+  Deployer balance: 1000000000000000000
+  
+  === Deploying NESPCore ===
+  NESPCore deployed at: 0x2ef4746D362A7A9fDa5B4a8098b44338aA1EB3B9
+  
+  === Deploying Test Token ===
+  TestToken deployed at: 0xdBA3E9F84ad764229Fc7591A0B9FDc410B6EdFCC
+  Minted 1,000,000 NESP to deployer
+  
+  === Deploying FeeValidator ===
+  FeeValidator deployed at: 0xe3aC172692DfAcCCFbE5d57d9CbF484eC23A33BA
+  FeeValidator set in NESPCore
+  
+  === Deployment Summary ===
+  Network: Base Sepolia
+  Chain ID: 31337
+  Deployer: 0xE1E781575330f3a1e2C4fE8c1181aD4E394275B4
+  NESPCore: 0x2ef4746D362A7A9fDa5B4a8098b44338aA1EB3B9
+  TestToken: 0xdBA3E9F84ad764229Fc7591A0B9FDc410B6EdFCC
+  FeeValidator: 0xe3aC172692DfAcCCFbE5d57d9CbF484eC23A33BA
+  Next steps:
+  1. Verify contracts on BaseScan
+  2. Create test orders using deployed NESPCore
+  3. Share contract address for community testing
+  
+  Deployment info saved to: deployments/base-sepolia-1000.json
+
+[PASS] test_Run_RevertWhen_DeployerUnderfunded() (gas: 42436)
+Logs:
+  Deployer address: 0xE1E781575330f3a1e2C4fE8c1181aD4E394275B4
+  Deployer balance: 10000000000000000
+
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 34.86ms (32.23ms CPU time)
+
+Ran 2 tests for TESTS/unit/DepositReentrancy.t.sol:DepositReentrancyTest
+[PASS] test_CreateAndDeposit_ReentrancyCannotCancelInitializedOrder() (gas: 440878)
+[PASS] test_DepositEscrow_ReentrancyCannotCancelInitializedOrder() (gas: 464210)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 1.37ms (309.09µs CPU time)
+{"timestamp":1796796189,"event":"failure","invariant":"invariant_DonationIsDonateForfeitsLessWithdrawn","target":"TESTS/invariant/InvariantTest.t.sol:InvariantTest","reason":"ERC-20 donation pool: 1 != 0"}
+{"timestamp":1796796189,"event":"failure","invariant":"invariant_GlobalBalanceEquality_ERC20","target":"TESTS/invariant/InvariantTest.t.sol:InvariantTest","reason":"INV.8 violation: balance mismatch: 999000000000000009026 != 999000000000000009027"}
+{"timestamp":1796796189,"event":"failure","invariant":"invariant_GlobalBalanceEquality_ETH","target":"TESTS/invariant/InvariantTest.t.sol:InvariantTest","reason":"INV.8 violation: balance mismatch: 9990000000000000012 != 9990000000000000013"}
+
+Ran 43 tests for TESTS/unit/DirectCreate.t.sol:DirectCreateTest
+[PASS] testFuzz_CreateAndDeposit_ERC20_FundedByCaller(uint256) (runs: 256, μ: 434697, ~: 434520)
+[PASS] testFuzz_CreateAndDeposit_ETH_FundedByCaller(uint256) (runs: 256, μ: 276952, ~: 276685)
+[PASS] testFuzz_CreateOrder_ClientIsCaller(address) (runs: 256, μ: 224450, ~: 224529)
+[PASS] testFuzz_CreateOrder_RevertsIffInvalid(address,address) (runs: 256, μ: 218790, ~: 222527)
+[PASS] test_Client_ApproveReceipt_PaysContractor() (gas: 471575)
+[PASS] test_Client_CancelAfterDue_RefundToClient() (gas: 417335)
+[PASS] test_Client_CancelInitialized_RefundAndWithdraw_ERC20() (gas: 498067)
+[PASS] test_Client_CancelInitialized_RefundAndWithdraw_ETH() (gas: 449584)
+[PASS] test_Client_ExtendDue() (gas: 365280)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_Client_RaiseDispute_ThenForfeit() (gas: 467015)
+[PASS] test_Client_SettleWithSigs_RefundToClient() (gas: 563120)
+[PASS] test_ContractWallet_CreatesAsClient_NotTxOrigin() (gas: 907433)
+[PASS] test_Contractor_CancelExecuting_RefundToClient() (gas: 388431)
+[PASS] test_Contractor_CancelReviewing_RefundToClient() (gas: 515864)
+[PASS] test_CreateAndDeposit_ERC20_EventOrder() (gas: 345444)
+[PASS] test_CreateAndDeposit_ERC20_NeverPullsFromNonCaller() (gas: 307068)
+[PASS] test_CreateAndDeposit_ERC20_PullsFromCaller() (gas: 399395)
+[PASS] test_CreateAndDeposit_ERC20_RejectsMsgValue() (gas: 272442)
+[PASS] test_CreateAndDeposit_ETH_EventOrder() (gas: 267655)
+[PASS] test_CreateAndDeposit_ETH_FundedByCaller() (gas: 281644)
+[PASS] test_CreateAndDeposit_ETH_ValueMismatchReverts() (gas: 219378)
+[PASS] test_CreateAndDeposit_ReentrancyBlocked() (gas: 1069815)
+[PASS] test_CreateAndDeposit_RevertsOnSelfDealing() (gas: 48376)
+[PASS] test_CreateAndDeposit_RevertsWhenPaused() (gas: 159987)
+[PASS] test_CreateAndDeposit_ZeroAmountReverts() (gas: 211273)
+[PASS] test_CreateOrder_EventOrder() (gas: 228214)
+[PASS] test_CreateOrder_FeeValidatorStillRequired() (gas: 71498)
+[PASS] test_CreateOrder_RevertsOnSelfDealing() (gas: 36465)
+[PASS] test_CreateOrder_RevertsOnZeroContractor() (gas: 36048)
+[PASS] test_CreateOrder_RevertsWhenPaused() (gas: 148032)
+[PASS] test_CreateOrder_StoresCallerAsClient() (gas: 245944)
+[PASS] test_CreateOrder_ZeroWindowsUseDefaults() (gas: 242270)
+[PASS] test_OutsiderTopUp_RefundsToClient() (gas: 432493)
+[PASS] test_Outsider_CannotSettleWithSigs() (gas: 454948)
+[PASS] test_Outsider_NoPermission_Executing() (gas: 567088)
+[PASS] test_Outsider_NoPermission_Initialized() (gas: 339585)
+[PASS] test_Outsider_NoPermission_Reviewing() (gas: 466518)
+[PASS] test_ReadCheck_FixedFieldsSurviveValidatorChange() (gas: 715827)
+[PASS] test_ReadCheck_StateCodes() (gas: 1195954)
+[PASS] test_ReadCheck_UnknownOrderIsAllZero() (gas: 374859)
+[PASS] test_ReadCheck_ZeroFeeFieldsChargeNothing() (gas: 454879)
+[PASS] test_RetiredOnBehalfEntriesAbsent() (gas: 899056)
+[PASS] test_TimeoutSettle_PaysContractor() (gas: 461137)
+Suite result: FAILED. 42 passed; 1 failed; 0 skipped; finished in 236.73ms (235.28ms CPU time)
+
+Ran 8 tests for TESTS/unit/DisputeExpiry.t.sol:DisputeExpiryTest
+[FAIL: escrow forfeited: 10000000000000000001 != 10000000000000000000; counterexample: calldata=0x48729125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 args=[0, 0, false]] testFuzz_SettleWithSigs_RevertAfterExpiry(uint256,uint256,bool) (runs: 0, μ: 0, ~: 0)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000; counterexample: calldata=0x2e84051b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 args=[0x0000000000000000000000000000000000000000, 0]] testFuzz_WithdrawForfeit_RevertWhen_NotGovernance(address,uint256) (runs: 0, μ: 0, ~: 0)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_AfterExpiry_OnlyGovernanceCanTakeEscrow() (gas: 480967)
+[FAIL: nothing forfeited: 1 != 0] test_SettleWithSigs_OneSecondBeforeExpiry_Succeeds() (gas: 652939)
+[PASS] test_SettleWithSigs_RevertAtDisputeExpiry_EvenIfSigDeadlineLater() (gas: 568660)
+[PASS] test_SettleWithSigs_RevertAtExpiry_DisputeFromExecuting() (gas: 466397)
+[FAIL: pool: 1 != 0] test_WithdrawForfeit_ERC20_DebitsExactAmount() (gas: 683975)
+[FAIL: pool debited: 10000000000000000002 != 10000000000000000000] test_WithdrawForfeit_RevertWhen_TokenDebitsMoreThanAmount() (gas: 1600796)
+Suite result: FAILED. 2 passed; 6 failed; 0 skipped; finished in 21.22ms (17.57ms CPU time)
+
+Ran 19 tests for TESTS/unit/ERC1271Settlement.t.sol:ERC1271SettlementTest
+[PASS] testFuzz_ClientWallet_Conservation(uint256,bool) (runs: 256, μ: 634379, ~: 634447)
+[PASS] test_BothPartiesWallets_ERC20_WithFee() (gas: 1276640)
+[PASS] test_ClientWallet_Accepts_ERC20_WithFee() (gas: 814831)
+[PASS] test_ClientWallet_Proposes_ETH() (gas: 707893)
+[PASS] test_ContractorWallet_ActsThroughExecute() (gas: 1097735)
+[PASS] test_EOA_MalleableSignatureRejected() (gas: 722753)
+[PASS] test_RevertWhen_OutsiderActsAsParty() (gas: 499592)
+[PASS] test_RevertWhen_SignerContractLacksERC1271() (gas: 615058)
+[PASS] test_RevertWhen_ValidatorWritesState() (gas: 1040523770)
+[PASS] test_RevertWhen_WalletNonceMismatch() (gas: 501877)
+[PASS] test_RevertWhen_WalletReturnsShortData() (gas: 630454)
+[PASS] test_RevertWhen_WalletReverts() (gas: 630492)
+[PASS] test_RevertWhen_WalletSettlesAtDisputeExpiry() (gas: 519618)
+[PASS] test_RevertWhen_WalletSignatureFromNonOwner() (gas: 585277)
+[PASS] test_RevertWhen_WalletSignatureReplayedOnAnotherOrder() (gas: 963102)
+[PASS] test_SignerWithCode_NoECDSAFallback() (gas: 780817)
+[PASS] test_WalletMock_ExecuteBubblesRevert() (gas: 45573)
+[PASS] test_WalletMock_OnlyOwnerControls() (gas: 63886)
+[PASS] test_WalletRevocation_CheckedAtSubmission() (gas: 834401)
+Suite result: ok. 19 passed; 0 failed; 0 skipped; finished in 383.74ms (380.36ms CPU time)
+
+Ran 25 tests for TESTS/unit/EdgeCases.t.sol:EdgeCasesTest
+[PASS] test_EdgeCase_BalanceAggregationMultipleOrders() (gas: 1017734)
+[PASS] test_EdgeCase_BlockReorg_TODO() (gas: 274)
+[PASS] test_EdgeCase_ContractAddressAsParty_TODO() (gas: 229)
+[PASS] test_EdgeCase_DepositAfterAccept() (gas: 347237)
+[FAIL: Funds should be forfeited: 10000000000000000001 != 10000000000000000000] test_EdgeCase_DisputeDeadline_ExactBoundary() (gas: 481303)
+[PASS] test_EdgeCase_EventSequence_HappyPath_TODO() (gas: 231)
+[PASS] test_EdgeCase_ExecutionDeadline_ExactBoundary() (gas: 390142)
+[PASS] test_EdgeCase_GasBenchmark_HappyPath() (gas: 639299)
+Logs:
+  Gas used for Happy Path: 619721
+  Gas used for Withdraw: 41714
+
+[PASS] test_EdgeCase_GasBenchmark_MultipleDeposits() (gas: 730966)
+Logs:
+  Gas used for deposit iteration: 0
+  Gas amount: 66633
+  Gas used for deposit iteration: 1
+  Gas amount: 49533
+  Gas used for deposit iteration: 2
+  Gas amount: 49533
+  Gas used for deposit iteration: 3
+  Gas amount: 49533
+  Gas used for deposit iteration: 4
+  Gas amount: 49533
+  Gas used for deposit iteration: 5
+  Gas amount: 49533
+  Gas used for deposit iteration: 6
+  Gas amount: 49533
+  Gas used for deposit iteration: 7
+  Gas amount: 49533
+  Gas used for deposit iteration: 8
+  Gas amount: 49533
+  Gas used for deposit iteration: 9
+  Gas amount: 49533
+
+[PASS] test_EdgeCase_GetNonExistentOrder() (gas: 23959)
+[PASS] test_EdgeCase_IncrementalDeposit() (gas: 336437)
+[PASS] test_EdgeCase_MaximalAmount() (gas: 419220)
+[PASS] test_EdgeCase_MaximalTimeWindows() (gas: 421035)
+[PASS] test_EdgeCase_MinimalAmount() (gas: 418573)
+[PASS] test_EdgeCase_MinimalTimeWindows() (gas: 420884)
+[PASS] test_EdgeCase_MultipleOrdersSameParties() (gas: 1594396)
+[PASS] test_EdgeCase_PauseResume_TODO() (gas: 186)
+[PASS] test_EdgeCase_RaceCancellation_TODO() (gas: 403414)
+[PASS] test_EdgeCase_RaceMarkReadyVsCancel() (gas: 383419)
+[PASS] test_EdgeCase_RaceSettlement() (gas: 471626)
+[PASS] test_EdgeCase_ReviewDeadline_ExactBoundary() (gas: 452363)
+[PASS] test_EdgeCase_TimeOverflow() (gas: 289827)
+[PASS] test_EdgeCase_UpgradeMigration_TODO() (gas: 187)
+[PASS] test_EdgeCase_WithdrawableOfNonExistentUser() (gas: 8186)
+[PASS] test_EdgeCase_ZeroFee_NoFeeCredit() (gas: 381674)
+Suite result: FAILED. 24 passed; 1 failed; 0 skipped; finished in 9.45ms (8.37ms CPU time)
+
+Ran 21 tests for TESTS/unit/ErrorCodes.t.sol:ErrorCodesTest
+[PASS] test_CancelledState_IsTerminal() (gas: 359918)
+[PASS] test_ErrExpired_ApproveReceipt() (gas: 383827)
+[PASS] test_ErrExpired_RaiseDispute() (gas: 383988)
+[PASS] test_ErrInsufficientBalance_Withdraw_TODO() (gas: 275)
+[PASS] test_ErrInvalidState_AcceptOrder_AlreadyAccepted() (gas: 313179)
+[PASS] test_ErrInvalidState_AfterSettled() (gas: 720520)
+[PASS] test_ErrInvalidState_MarkForfeited_NotTimeout() (gas: 422772)
+[PASS] test_ErrInvalidState_MarkForfeited_WrongState() (gas: 339748)
+[PASS] test_ErrOrderNotFound_DepositEscrow_ERC20Path() (gas: 93833)
+[PASS] test_ErrOrderNotFound_DepositEscrow_ETH() (gas: 48505)
+[PASS] test_ErrSelfDealing_CreateOrder() (gas: 36529)
+[PASS] test_ErrUnauthorized_ApproveReceipt() (gas: 313503)
+[PASS] test_ErrUnauthorized_CancelOrder() (gas: 317463)
+[PASS] test_ErrUnauthorized_MarkReady() (gas: 315759)
+[PASS] test_ErrZeroAddress_Constructor() (gas: 350377)
+[PASS] test_ErrZeroAmount_CreateOrder() (gas: 206853)
+[PASS] test_ErrZeroAmount_Withdraw() (gas: 39585)
+[PASS] test_ErrorPriority_StateBeforeAuth() (gas: 633643)
+[PASS] test_ForfeitedState_IsTerminal() (gas: 495310)
+[PASS] test_GasComparison_CustomError() (gas: 319101)
+Logs:
+  Gas used for Custom Error: 36128
+
+[PASS] test_SettledState_IsTerminal() (gas: 752888)
+Suite result: ok. 21 passed; 0 failed; 0 skipped; finished in 6.72ms (3.69ms CPU time)
+
+Ran 22 tests for TESTS/unit/ForfeitPolicy.t.sol:ForfeitPolicyTest
+[FAIL: assertion failed: 1 != 0; counterexample: calldata=0x7380ea380000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 args=[1, 1, 0, false]] testFuzz_ForfeitFollowsLastChange(uint8,uint256,uint96,bool) (runs: 0, μ: 0, ~: 0)
+[PASS] test_AcceptOrder_TakesNoExpectedPolicy() (gas: 318610)
+[FAIL: creation moves nothing into the pool: 1 != 0] test_AllEntries_StoreDonateAndEmitIt() (gas: 265496)
+[FAIL: assertion failed: 1 != 0] test_Differential_NonForfeitPathsIgnorePolicy() (gas: 452662)
+[FAIL: assertion failed: 100000000000000000002 != 100000000000000000000] test_Donate100_Lock200_WithdrawAtMost100() (gas: 1094492)
+[PASS] test_EventOrder_PerEntry() (gas: 436093)
+[FAIL: assertion failed: 1 != 0] test_ExtraAssets_CountedApart() (gas: 1169496)
+[PASS] test_Forfeit_NoDoubleForfeit_BothPolicies() (gas: 1018299)
+[FAIL: Donate orders to the pool: 3000000000000000003 != 3000000000000000000] test_Forfeit_RoutesByPolicy_ETH_and_ERC20() (gas: 1446184)
+[PASS] test_GetOrder_PolicyIsWord13() (gas: 409836)
+[PASS] test_LastPolicyEventBeforeAccepted_IsEffective() (gas: 469203)
+[FAIL: assertion failed: 1 != 0] test_Ordering_ChangeAfterAccept_Reverts() (gas: 533063)
+[FAIL: routed by the frozen value: 5000000000000000001 != 5000000000000000000] test_Ordering_ChangeBeforeAccept_FreezesChangedValue() (gas: 603454)
+[PASS] test_PolicyArgumentCreateSelectors_Revert() (gas: 78161)
+[PASS] test_Setter_AllowedWhilePaused() (gas: 511413)
+[PASS] test_Setter_ClientSwitchesBothWays_FundedAndUnfunded() (gas: 2818562)
+[PASS] test_Setter_MovesNoFunds() (gas: 2969902)
+[PASS] test_Setter_OnlyClient() (gas: 575583)
+[PASS] test_Setter_RejectsDefaultAndOutOfRange() (gas: 374718)
+[PASS] test_Setter_RevertsOutsideInitialized() (gas: 3560725)
+[PASS] test_TimeoutGuards_SameForBothPolicies() (gas: 1035969)
+[FAIL: assertion failed: 1000000000000000001 != 1000000000000000000] test_WithdrawDonation_OnlyGovernance() (gas: 554996)
+Suite result: FAILED. 13 passed; 9 failed; 0 skipped; finished in 111.59ms (103.98ms CPU time)
+
+Ran 11 tests for TESTS/unit/Invariants.t.sol:InvariantsTest
+[PASS] test_INV10_PullSemantics_ERC20() (gas: 567644)
+[PASS] test_INV10_PullSemantics_NoAutomaticTransfer() (gas: 445552)
+[PASS] test_INV11_AnchorImmutability_CancelledPath() (gas: 370308)
+[PASS] test_INV11_AnchorImmutability_ERC20Token() (gas: 603712)
+[PASS] test_INV11_AnchorImmutability_SettledPath() (gas: 517575)
+[PASS] test_INV11_AnchorImmutability_ThroughAllStates() (gas: 582334)
+[PASS] test_INV4_SingleCreditPerOrder_ApproveReceipt() (gas: 456540)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_INV4_SingleCreditPerOrder_ForfeitedOrderImmutable() (gas: 517554)
+[FAIL: INV.8 violation: balance equation mismatch: 5000000000000000000 != 5000000000000000001] test_INV8_GlobalBalanceEquality_AfterGovernanceWithdrawal() (gas: 472955)
+[FAIL: INV.8 violation: balance equation mismatch: 100000000000000000000 != 100000000000000000001] test_INV8_GlobalBalanceEquality_ERC20() (gas: 405383)
+[FAIL: INV.8 violation: balance equation mismatch: 1000000000000000000 != 1000000000000000001] test_INV8_GlobalBalanceEquality_MultipleOrders() (gas: 357071)
+Suite result: FAILED. 7 passed; 4 failed; 0 skipped; finished in 7.14ms (3.93ms CPU time)
+
+Ran 14 tests for TESTS/unit/Settlement.t.sol:SettlementTest
+[PASS] test_Conservation_MultipleOrders() (gas: 1114140)
+[PASS] test_Conservation_NoFee_FullAmount() (gas: 625184)
+[PASS] test_Conservation_PartialSettlement() (gas: 794199)
+[PASS] test_Conservation_WithFee_FullAmount() (gas: 477722)
+[PASS] test_Fee_Applied_In_All_Settle_Paths() (gas: 1252450)
+[PASS] test_Fee_Bps_Computation() (gas: 413348)
+[PASS] test_Fee_RevertWhen_ExceedsAmount_TODO() (gas: 186)
+[PASS] test_NoFee_NoFeeCharged() (gas: 361233)
+[PASS] test_PullPayment_AggregatedBalance() (gas: 999130)
+[PASS] test_PullPayment_IdempotentWithdraw() (gas: 665503)
+[PASS] test_PullPayment_Withdraw() (gas: 522809)
+[PASS] test_SettleActor_Client_TODO() (gas: 208)
+[PASS] test_SettleActor_Negotiated_TODO() (gas: 187)
+[PASS] test_SettleActor_Timeout_TODO() (gas: 166)
+Suite result: ok. 14 passed; 0 failed; 0 skipped; finished in 5.42ms (4.24ms CPU time)
+
+Ran 17 tests for TESTS/unit/Signatures.t.sol:SignaturesTest
+[PASS] testSKIP_E12_Event_AmountSettled() (gas: 185)
+[PASS] test_E12_Nonce_OnlyProposerConsumed() (gas: 603696)
+[PASS] test_E12_RevertWhen_AmountExceedsEscrow() (gas: 484040)
+[PASS] test_E12_RevertWhen_BadSignature() (gas: 522567)
+[PASS] test_E12_RevertWhen_CrossChainReplay() (gas: 3741357)
+[PASS] test_E12_RevertWhen_CrossOrderReplay() (gas: 881967)
+[PASS] test_E12_RevertWhen_DeadlineExpired() (gas: 482330)
+[PASS] test_E12_RevertWhen_DisputeTimeout() (gas: 508557)
+[PASS] test_E12_RevertWhen_ExactlyAtDeadline() (gas: 482357)
+[PASS] test_E12_RevertWhen_InvalidNonce() (gas: 490752)
+[PASS] test_E12_RevertWhen_InvalidProposerAcceptor() (gas: 474485)
+[PASS] test_E12_RevertWhen_NotDisputing() (gas: 347959)
+[PASS] test_E12_RevertWhen_ReplayAttack_SameOrder() (gas: 616700)
+[PASS] test_E12_SettleWithSigs_ClientProposes() (gas: 619771)
+[PASS] test_E12_SettleWithSigs_ContractorProposes() (gas: 599611)
+[PASS] test_E12_SettleWithSigs_FullPayment() (gas: 568537)
+[PASS] test_E12_SettleWithSigs_FullRefund() (gas: 568647)
+Suite result: ok. 17 passed; 0 failed; 0 skipped; finished in 23.88ms (20.59ms CPU time)
+
+Ran 31 tests for TESTS/unit/StateMachine.t.sol:StateMachineTest
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_DisputePath_FullCycle() (gas: 504652)
+[PASS] test_E10_RaiseDispute_FromReviewing() (gas: 381176)
+[PASS] test_E11_CancelOrder_FromReviewing() (gas: 415110)
+[PASS] test_E11_CancelOrder_RevertWhen_ClientTries() (gas: 357214)
+[PASS] test_E13_TimeoutForfeit_RevertWhen_NotTimeout() (gas: 396617)
+[PASS] test_E13_TimeoutForfeit_RevertWhen_WrongState() (gas: 352432)
+[FAIL: ForfeitPool should receive escrow: 10000000000000000001 != 10000000000000000000] test_E13_TimeoutForfeit_Success() (gas: 481503)
+[PASS] test_E1_AcceptOrder_RevertWhen_NotContractor() (gas: 272491)
+[PASS] test_E1_AcceptOrder_RevertWhen_WrongState() (gas: 311180)
+[PASS] test_E1_AcceptOrder_Success() (gas: 375345)
+[PASS] test_E2_CancelOrder_RevertWhen_NotClient() (gas: 276597)
+[PASS] test_E2_CancelOrder_Success() (gas: 356564)
+[PASS] test_E3_MarkReady_RevertWhen_AfterDueTimeout() (gas: 342136)
+[PASS] test_E3_MarkReady_RevertWhen_ExactlyAtDueDeadline() (gas: 342085)
+[PASS] test_E3_MarkReady_RevertWhen_NotContractor() (gas: 315750)
+[PASS] test_E3_MarkReady_RevertWhen_WrongState() (gas: 270337)
+[PASS] test_E3_MarkReady_Success() (gas: 362824)
+[PASS] test_E4_ApproveReceipt_FromExecuting() (gas: 374847)
+[PASS] test_E4_ApproveReceipt_RevertWhen_NotClient() (gas: 313570)
+[PASS] test_E5_RaiseDispute_ByClient() (gas: 363318)
+[PASS] test_E5_RaiseDispute_ByContractor() (gas: 341878)
+[PASS] test_E5_RaiseDispute_RevertWhen_AfterDueTimeout() (gas: 377148)
+[PASS] test_E5_RaiseDispute_RevertWhen_ExactlyAtDueDeadline() (gas: 342216)
+[PASS] test_E5_RaiseDispute_RevertWhen_ThirdParty() (gas: 320267)
+[PASS] test_E6_CancelOrder_ByClient_FromExecuting() (gas: 400332)
+[PASS] test_E7_CancelOrder_ByContractor_FromExecuting() (gas: 371437)
+[PASS] test_E8_ApproveReceipt_FromReviewing() (gas: 418711)
+[PASS] test_E9_TimeoutSettle_RevertWhen_NotTimeout() (gas: 356849)
+[PASS] test_E9_TimeoutSettle_RevertWhen_WrongState() (gas: 313227)
+[PASS] test_E9_TimeoutSettle_Success() (gas: 444651)
+[PASS] test_HappyPath_FullCycle() (gas: 552855)
+Suite result: FAILED. 29 passed; 2 failed; 0 skipped; finished in 7.77ms (6.70ms CPU time)
+
+Ran 11 tests for TESTS/unit/WindowOverflow.t.sol:WindowOverflowTest
+[PASS] test_DefaultDisSec_ValidSignaturesSettle() (gas: 526730)
+[FAIL: assertion failed: 1000000000000000001 != 1000000000000000000] test_DisputeDeadlinePastUint48_ForfeitsAtExactSecond() (gas: 780557)
+[PASS] test_DueDeadlinePastUint48_ClientCancelsAtExactSecond() (gas: 696021)
+[PASS] test_ExtendDueToMax_ExecutingExitsStayOpen() (gas: 727484)
+[PASS] test_ExtendReviewPastUint48_ReviewingExitsStayOpen() (gas: 1147738)
+[PASS] test_ExtendReviewToExactUint48Max_ClientApproves() (gas: 486545)
+[PASS] test_ExtendReviewToMaxWhileExecuting_ReviewingExitsStayOpen() (gas: 719646)
+[PASS] test_MaxDisSec_DisputeStillSettlesByHundredYears() (gas: 581363)
+[PASS] test_MaxDisSec_ValidSignaturesSettle() (gas: 546713)
+[PASS] test_MaxRevSec_ReviewingExitsStayOpen() (gas: 685200)
+[PASS] test_ReviewDeadlinePastUint48_TimeoutSettlesAtExactSecond() (gas: 789763)
+Suite result: FAILED. 10 passed; 1 failed; 0 skipped; finished in 12.30ms (9.25ms CPU time)
+{"timestamp":1796796193,"event":"failure","invariant":"invariant_PullSemanticsOnly_ERC20","target":"TESTS/invariant/InvariantTest.t.sol:InvariantTest","reason":"INV.10 violation: withdrew more tokens than deposited: 5995750000000000095441 > 5995750000000000095440"}
+
+Ran 1 test for TESTS/invariant/InvariantTest.t.sol:InvariantTest
+[FAIL: ERC-20 donation pool: 1 != 0] invariant_DonationIsDonateForfeitsLessWithdrawn
+	[Sequence] (original: 5, shrunk: 1)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositERC20(uint256,uint256,uint256,uint256) args=[1, 0, 0, 0]
+
+[FAIL: INV.8 violation: balance mismatch: 1000000000000000000 != 1000000000000000001] invariant_GlobalBalanceEquality_ERC20
+	[Sequence] (original: 5, shrunk: 1)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositERC20(uint256,uint256,uint256,uint256) args=[1, 0, 0, 0]
+
+[FAIL: INV.8 violation: balance mismatch: 10000000000000000 != 10000000000000001] invariant_GlobalBalanceEquality_ETH
+	[Sequence] (original: 25, shrunk: 1)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositETH(uint256,uint256,uint256,uint256) args=[0, 1, 0, 0]
+
+[FAIL: INV.10 violation: withdrew more tokens than deposited: 1000000000000000001 > 1000000000000000000] invariant_PullSemanticsOnly_ERC20
+	[Sequence] (original: 34, shrunk: 5)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositERC20(uint256,uint256,uint256,uint256) args=[1, 0, 0, 0]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=sendExtra(uint256,uint256) args=[0, 1]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=driveToDispute(uint256,bool) args=[0, false]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=settleWithSigsAfterExpiry(uint256,uint256,uint256) args=[0, 0, 0]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=withdrawDonationAsGovernance(uint256,uint256) args=[115792089237316195423570985008687907853269984665640564039457584007913129639935 [1.157e77], 1]
+
+InvariantTest invariants: 4/18 invariants broken
+[PASS] invariant_AnchorsNeverZero
+[PASS] invariant_CallSummary
+[FAIL: ERC-20 donation pool: 1 != 0] invariant_DonationIsDonateForfeitsLessWithdrawn
+[FAIL: INV.8 violation: balance mismatch: 1000000000000000000 != 1000000000000000001] invariant_GlobalBalanceEquality_ERC20
+[FAIL: INV.8 violation: balance mismatch: 10000000000000000 != 10000000000000001] invariant_GlobalBalanceEquality_ETH
+[PASS] invariant_LockedIsLockForfeits
+[PASS] invariant_NoSelfDealing
+[PASS] invariant_NoSignatureSettlementAfterDisputeExpiry
+[PASS] invariant_NonNegativeBalances
+[PASS] invariant_OnlyGovernanceWithdrawsDonation
+[PASS] invariant_OutsiderHasNoClaims
+[PASS] invariant_PolicyFrozenOutsideInitialized
+[PASS] invariant_PolicyOnlyChangedBySetter
+[FAIL: INV.10 violation: withdrew more tokens than deposited: 1000000000000000001 > 1000000000000000000] invariant_PullSemanticsOnly_ERC20
+[PASS] invariant_PullSemanticsOnly_ETH
+[PASS] invariant_SetterOnlyClientWhileInitialized
+[PASS] invariant_SingleCreditPerOrder
+[PASS] invariant_TerminalStatesFrozen
+4 invariant failure(s) persisted to /tmp/claude-1000/s/130166842906/scratchpad/mutw11/cache/invariant/failures/InvariantTest — rerun to shrink
+ InvariantTest invariants (runs: 256, calls: 3840, reverts: 0)
+
+╭----------+---------------------------------+-------+---------+----------╮
+| Contract | Selector                        | Calls | Reverts | Discards |
++=========================================================================+
+| Handler  | acceptOrder                     | 193   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | approveReceipt                  | 181   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | cancelOrder                     | 194   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | createAndDepositERC20           | 189   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | createAndDepositETH             | 201   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | driveToDispute                  | 192   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | markReady                       | 212   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | outsiderTopUp                   | 213   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | raiseDispute                    | 187   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | sendExtra                       | 225   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | setForfeitPolicy                | 209   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | settleWithSigs                  | 194   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | settleWithSigsAfterExpiry       | 215   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | timeoutForfeit                  | 214   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | timeoutSettle                   | 211   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | warpTime                        | 208   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | withdraw                        | 222   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | withdrawDonationAsGovernance    | 184   | 0       | 0        |
+|----------+---------------------------------+-------+---------+----------|
+| Handler  | withdrawDonationAsNonGovernance | 196   | 0       | 0        |
+╰----------+---------------------------------+-------+---------+----------╯
+
+Suite result: FAILED. 0 passed; 1 failed; 0 skipped; finished in 5.27s (5.25s CPU time)
+
+Ran 19 test suites in 5.33s (6.16s CPU time): 249 tests passed, 34 failed, 0 skipped (283 total tests)
+
+Failing tests:
+Encountered 1 failing test in TESTS/invariant/InvariantTest.t.sol:InvariantTest
+[FAIL: ERC-20 donation pool: 1 != 0] invariant_DonationIsDonateForfeitsLessWithdrawn
+	[Sequence] (original: 5, shrunk: 1)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositERC20(uint256,uint256,uint256,uint256) args=[1, 0, 0, 0]
+
+[FAIL: INV.8 violation: balance mismatch: 1000000000000000000 != 1000000000000000001] invariant_GlobalBalanceEquality_ERC20
+	[Sequence] (original: 5, shrunk: 1)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositERC20(uint256,uint256,uint256,uint256) args=[1, 0, 0, 0]
+
+[FAIL: INV.8 violation: balance mismatch: 10000000000000000 != 10000000000000001] invariant_GlobalBalanceEquality_ETH
+	[Sequence] (original: 25, shrunk: 1)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositETH(uint256,uint256,uint256,uint256) args=[0, 1, 0, 0]
+
+[FAIL: INV.10 violation: withdrew more tokens than deposited: 1000000000000000001 > 1000000000000000000] invariant_PullSemanticsOnly_ERC20
+	[Sequence] (original: 34, shrunk: 5)
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=createAndDepositERC20(uint256,uint256,uint256,uint256) args=[1, 0, 0, 0]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=sendExtra(uint256,uint256) args=[0, 1]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=driveToDispute(uint256,bool) args=[0, false]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=settleWithSigsAfterExpiry(uint256,uint256,uint256) args=[0, 0, 0]
+		sender=0x1804c8AB1F12E6bbf3894d4083f33e07309d1f38 addr=[TESTS/invariant/Handler.sol:Handler]0xc7183455a4C133Ae270771860664b6B7ec320bB1 calldata=withdrawDonationAsGovernance(uint256,uint256) args=[115792089237316195423570985008687907853269984665640564039457584007913129639935 [1.157e77], 1]
+
+InvariantTest invariants: 4/18 invariants broken
+[PASS] invariant_AnchorsNeverZero
+[PASS] invariant_CallSummary
+[FAIL: ERC-20 donation pool: 1 != 0] invariant_DonationIsDonateForfeitsLessWithdrawn
+[FAIL: INV.8 violation: balance mismatch: 1000000000000000000 != 1000000000000000001] invariant_GlobalBalanceEquality_ERC20
+[FAIL: INV.8 violation: balance mismatch: 10000000000000000 != 10000000000000001] invariant_GlobalBalanceEquality_ETH
+[PASS] invariant_LockedIsLockForfeits
+[PASS] invariant_NoSelfDealing
+[PASS] invariant_NoSignatureSettlementAfterDisputeExpiry
+[PASS] invariant_NonNegativeBalances
+[PASS] invariant_OnlyGovernanceWithdrawsDonation
+[PASS] invariant_OutsiderHasNoClaims
+[PASS] invariant_PolicyFrozenOutsideInitialized
+[PASS] invariant_PolicyOnlyChangedBySetter
+[FAIL: INV.10 violation: withdrew more tokens than deposited: 1000000000000000001 > 1000000000000000000] invariant_PullSemanticsOnly_ERC20
+[PASS] invariant_PullSemanticsOnly_ETH
+[PASS] invariant_SetterOnlyClientWhileInitialized
+[PASS] invariant_SingleCreditPerOrder
+[PASS] invariant_TerminalStatesFrozen
+4 invariant failure(s) persisted to /tmp/claude-1000/s/130166842906/scratchpad/mutw11/cache/invariant/failures/InvariantTest — rerun to shrink
+ InvariantTest invariants (runs: 256, calls: 3840, reverts: 0)
+
+Encountered 1 failing test in TESTS/unit/DirectCreate.t.sol:DirectCreateTest
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_Client_RaiseDispute_ThenForfeit() (gas: 467015)
+
+Encountered 6 failing tests in TESTS/unit/DisputeExpiry.t.sol:DisputeExpiryTest
+[FAIL: escrow forfeited: 10000000000000000001 != 10000000000000000000; counterexample: calldata=0x48729125000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 args=[0, 0, false]] testFuzz_SettleWithSigs_RevertAfterExpiry(uint256,uint256,bool) (runs: 0, μ: 0, ~: 0)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000; counterexample: calldata=0x2e84051b00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 args=[0x0000000000000000000000000000000000000000, 0]] testFuzz_WithdrawForfeit_RevertWhen_NotGovernance(address,uint256) (runs: 0, μ: 0, ~: 0)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_AfterExpiry_OnlyGovernanceCanTakeEscrow() (gas: 480967)
+[FAIL: nothing forfeited: 1 != 0] test_SettleWithSigs_OneSecondBeforeExpiry_Succeeds() (gas: 652939)
+[FAIL: pool: 1 != 0] test_WithdrawForfeit_ERC20_DebitsExactAmount() (gas: 683975)
+[FAIL: pool debited: 10000000000000000002 != 10000000000000000000] test_WithdrawForfeit_RevertWhen_TokenDebitsMoreThanAmount() (gas: 1600796)
+
+Encountered 1 failing test in TESTS/unit/EdgeCases.t.sol:EdgeCasesTest
+[FAIL: Funds should be forfeited: 10000000000000000001 != 10000000000000000000] test_EdgeCase_DisputeDeadline_ExactBoundary() (gas: 481303)
+
+Encountered 9 failing tests in TESTS/unit/ForfeitPolicy.t.sol:ForfeitPolicyTest
+[FAIL: assertion failed: 1 != 0; counterexample: calldata=0x7380ea380000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 args=[1, 1, 0, false]] testFuzz_ForfeitFollowsLastChange(uint8,uint256,uint96,bool) (runs: 0, μ: 0, ~: 0)
+[FAIL: creation moves nothing into the pool: 1 != 0] test_AllEntries_StoreDonateAndEmitIt() (gas: 265496)
+[FAIL: assertion failed: 1 != 0] test_Differential_NonForfeitPathsIgnorePolicy() (gas: 452662)
+[FAIL: assertion failed: 100000000000000000002 != 100000000000000000000] test_Donate100_Lock200_WithdrawAtMost100() (gas: 1094492)
+[FAIL: assertion failed: 1 != 0] test_ExtraAssets_CountedApart() (gas: 1169496)
+[FAIL: Donate orders to the pool: 3000000000000000003 != 3000000000000000000] test_Forfeit_RoutesByPolicy_ETH_and_ERC20() (gas: 1446184)
+[FAIL: assertion failed: 1 != 0] test_Ordering_ChangeAfterAccept_Reverts() (gas: 533063)
+[FAIL: routed by the frozen value: 5000000000000000001 != 5000000000000000000] test_Ordering_ChangeBeforeAccept_FreezesChangedValue() (gas: 603454)
+[FAIL: assertion failed: 1000000000000000001 != 1000000000000000000] test_WithdrawDonation_OnlyGovernance() (gas: 554996)
+
+Encountered 7 failing tests in TESTS/unit/ForfeitPool.t.sol:ForfeitPoolTest
+[FAIL: ForfeitPool should accumulate all forfeited amounts: 45000000000000000003 != 45000000000000000000] test_ForfeitPool_Accumulation() (gas: 1246745)
+[FAIL: ETH ForfeitPool should be separate: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_ERC20_SeparatePool() (gas: 457836)
+[FAIL: Funds should be forfeited: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_ExactlyAtDisputeTimeout() (gas: 481314)
+[FAIL: ForfeitPool should have balance: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_GovernanceWithdraw() (gas: 457775)
+[FAIL: ETH transfer failed] test_ForfeitPool_IdempotentWithdraw() (gas: 511333)
+[FAIL: ForfeitPool should not be used in happy path: 2 != 0] test_ForfeitPool_NotTriggeredInHappyPath() (gas: 626508)
+[FAIL: All funds should go to ForfeitPool: 10000000000000000001 != 10000000000000000000] test_ForfeitPool_SymmetricDeterrence() (gas: 478289)
+
+Encountered 2 failing tests in TESTS/unit/GuardCoverage.t.sol:GuardCoverageTest
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_WithdrawForfeit_RevertWhen_AmountAboveBalance() (gas: 431489)
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_WithdrawForfeit_RevertWhen_RecipientRejectsETH() (gas: 431401)
+
+Encountered 4 failing tests in TESTS/unit/Invariants.t.sol:InvariantsTest
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_INV4_SingleCreditPerOrder_ForfeitedOrderImmutable() (gas: 517554)
+[FAIL: INV.8 violation: balance equation mismatch: 5000000000000000000 != 5000000000000000001] test_INV8_GlobalBalanceEquality_AfterGovernanceWithdrawal() (gas: 472955)
+[FAIL: INV.8 violation: balance equation mismatch: 100000000000000000000 != 100000000000000000001] test_INV8_GlobalBalanceEquality_ERC20() (gas: 405383)
+[FAIL: INV.8 violation: balance equation mismatch: 1000000000000000000 != 1000000000000000001] test_INV8_GlobalBalanceEquality_MultipleOrders() (gas: 357071)
+
+Encountered 2 failing tests in TESTS/unit/StateMachine.t.sol:StateMachineTest
+[FAIL: assertion failed: 10000000000000000001 != 10000000000000000000] test_DisputePath_FullCycle() (gas: 504652)
+[FAIL: ForfeitPool should receive escrow: 10000000000000000001 != 10000000000000000000] test_E13_TimeoutForfeit_Success() (gas: 481503)
+
+Encountered 1 failing test in TESTS/unit/WindowOverflow.t.sol:WindowOverflowTest
+[FAIL: assertion failed: 1000000000000000001 != 1000000000000000000] test_DisputeDeadlinePastUint48_ForfeitsAtExactSecond() (gas: 780557)
+
+Encountered a total of 34 failing tests, 249 tests succeeded
+
+Tip: Run `forge test --rerun` to retry only the 34 failed tests
+
+Fuzz seed: 0xef884fc877dc18cad92a7f84be396c2b25d6df9fb707f156d4af307052151aa2 (use `--fuzz-seed` to reproduce)

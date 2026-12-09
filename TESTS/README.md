@@ -23,11 +23,18 @@ issue #9 删除了 `createOrderFor/createAndDepositFor` 与 `OrderCreatedFor`（
 - `TESTS/invariant/`：Handler 的 `createAndDepositForETH/ERC20` 换成 `outsiderTopUp`（固定的 `outsider` 为随机订单赠与托管款），`invariant_CreatorHasNoClaims` 改为 `invariant_OutsiderHasNoClaims`（`outsider` 不会成为任何订单的当事方，也收不到任何记账）。
 - `TESTS/formal/`：solc SMTChecker（CHC）形式化验证，不属于 `forge test`；运行方式与结果见 `TESTS/formal/README.md`。
 
-## 罚没去向选择与捐赠池（issue #8）
+## 罚没去向选择与捐赠池（issue #8，issue #11 修改）
 
-- `TESTS/unit/ForfeitPolicy.t.sol`（13 个，含 fuzz）：两个建单入口对默认值与显式 `Donate/Lock` 的入库与事件、越界取值回滚、`getOrder` 第 14 个字段、选择不可变、按选择分流（ETH 与 ERC‑20）、重复罚没回滚、两种选择的超时守卫一致、捐赠 100 与锁定 200 时最多提取 100、只有治理能提取捐赠池、额外资产另计、非罚没路径与选择无关的差分检查。
+issue #11（白皮书 CHG‑2026‑12‑09）把“建单时传参选定、建单后不变”改为：建单默认 `Donate`，`Initialized` 期间只有 `client` 能经 `setForfeitPolicy` 双向修改，离开 `Initialized` 后冻结；`acceptOrder(orderId)` 不核对预期值。
+
+- `TESTS/unit/ForfeitPolicy.t.sol`（22 个，含 fuzz）：
+  - 建单：两个入口（ETH 与 ERC‑20）都存 `Donate` 并以 `ForfeitPolicySet(id, Donate)` 作为最后一条事件，建单不动两个池；带去向参数的 #8 建单选择器调用回滚；`getOrder` 第 14 个字段反映接单前的修改，不存在的订单读出 0。
+  - 修改：`client` 在已注资与未注资时都能双向、多次修改，每次（含值不变）发事件；`contractor`、外人、治理与不存在的订单不能改；`Default` 与越界取值回滚；接单、取消（从 Initialized 与 Executing）、Reviewing、Disputing、Settled、Forfeited 下都回滚 `ErrInvalidState`；修改前后托管额、可提余额、两个池、合约与当事方余额都不变，日志只有 `ForfeitPolicySet`；暂停时仍可修改。
+  - 交易顺序：卖方读到 Lock、`client` 的改 Donate 先执行、接单仍成功并冻结 Donate（允许的顺序）；接单先执行时修改回滚；`acceptOrder` 只有一个参数，不存在带预期值的变体；接单前最后一条 `ForfeitPolicySet` 等于冻结值。
+  - 保留 #8 的用例：按选择分流（ETH 与 ERC‑20）、重复罚没回滚、两种选择的超时守卫一致、捐赠 100 与锁定 200 时最多提取 100、只有治理能提取捐赠池、额外资产另计、非罚没路径与选择（含改回 Donate）无关的差分检查；fuzz 改为任意修改序列后按最后一次分流。
+  - 与 #8 版 13 个用例的对应：建单入库与事件、越界取值、`getOrder` 第 14 个字段按新语义改写；“选择不可变”换成“离开 Initialized 后不可改”；fuzz 换成修改序列；其余 8 个保留，其中分流与差分各加了“改回 Donate”的变体。#8 版原文用 `git show 367c225:TESTS/unit/ForfeitPolicy.t.sol` 查看。
 - `TESTS/unit/ForfeitPool.t.sol`：默认路径（存为捐赠）的回归。
-- `TESTS/invariant/`：新增 `invariant_LockedIsLockForfeits`、`invariant_DonationIsDonateForfeitsLessWithdrawn`、`invariant_PolicyFixedAtCreation`、`invariant_OnlyGovernanceWithdrawsDonation`；资金守恒加入锁定额与 `sendExtra` 送入的额外资产。
+- `TESTS/invariant/`：`invariant_LockedIsLockForfeits`、`invariant_DonationIsDonateForfeitsLessWithdrawn`、`invariant_OnlyGovernanceWithdrawsDonation`；资金守恒加入锁定额与 `sendExtra` 送入的额外资产。issue #11 新增动作 `setForfeitPolicy`（随机钱包、随机状态、输入含 `Default`），把 `invariant_PolicyFixedAtCreation` 换成 `invariant_PolicyOnlyChangedBySetter`（订单的值始终等于最后一次成功修改，从不为 Default）、`invariant_PolicyFrozenOutsideInitialized`（离开 Initialized 后等于离开时的值）与 `invariant_SetterOnlyClientWhileInitialized`（修改成功当且仅当 Initialized、调用者是 client、输入不是 Default）。
 
 ## 争议到期、充值防护与 ERC‑1271 相关测试
 

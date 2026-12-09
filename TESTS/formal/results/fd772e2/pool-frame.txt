@@ -1,0 +1,27 @@
+$ python3 TESTS/formal/check_pool_frame.py   (working tree = 53082f4 plus docs; model and spec as at fd772e2)
+writers in the model: _modelRecordDonated (modelDonated), _modelRecordLocked (modelLocked), timeoutForfeit (donationBalance, lockedForfeitBalance), withdrawDonation (donationBalance)
+ok    createOrder       reaches  3 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerCreateOrder)
+ok    createAndDeposit  reaches  7 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerCreateAndDeposit)
+ok    depositEscrow     reaches  5 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerDepositEscrow)
+ok    acceptOrder       reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerAcceptOrder)
+ok    markReady         reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerMarkReady)
+ok    raiseDispute      reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerRaiseDispute)
+ok    extendDue         reaches  1 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerExtendDue)
+ok    extendReview      reaches  1 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerExtendReview)
+ok    approveReceipt    reaches  6 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerApproveReceipt)
+ok    timeoutSettle     reaches  6 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerTimeoutSettle)
+ok    settleWithSigs    reaches  7 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerSettleWithSigs)
+ok    cancelOrder       reaches  4 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerCancelOrder)
+ok    setForfeitPolicy  reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerSetForfeitPolicy)
+ok    _begin() sets modelDonated and modelLocked to 0
+ok    no covered prove* function writes a pool or a ghost total
+exit=0
+Injected faults (each applied to a scratch copy of the generated model or spec, then the script run on that copy: python3 TESTS/formal/check_pool_frame.py <model> <spec>):
+F1 _createOrder adds to the donation pool: exit 1; FAIL  createOrder reaches writers [('_createOrder', ['donationBalance'])] | FAIL  createAndDeposit reaches writers [('_createOrder', ['donationBalance'])]
+F2 _settle increments a locked balance (nested index): exit 1; FAIL  approveReceipt reaches writers [('_settle', ['lockedForfeitBalance'])] | FAIL  timeoutSettle reaches writers [('_settle', ['lockedForfeitBalance'])] | FAIL  settleWithSigs reaches writers [('_settle', ['lockedForfeitBalance'])]
+F3 acceptOrder aliases the donation pool: exit 1; FAIL  acceptOrder: donationBalance used without an index (possible storage alias)
+F4 _depositEscrow adds to modelLocked: exit 1; FAIL  createAndDeposit reaches writers [('_depositEscrow', ['modelLocked'])] | FAIL  depositEscrow reaches writers [('_depositEscrow', ['modelLocked'])]
+F5 cancelOrder calls the donation recorder: exit 1; FAIL  cancelOrder reaches writers [('_modelRecordDonated', ['modelDonated'])]
+F6 _begin no longer zeroes modelDonated: exit 1; FAIL  spec: _begin() does not set modelDonated = 0
+F7 extendDue deletes a pool entry: exit 1; FAIL  extendDue reaches writers [('extendDue', ['donationBalance'])]
+F8 setForfeitPolicy adds to the locked balance (issue #11): exit 1; FAIL  setForfeitPolicy reaches writers [('setForfeitPolicy', ['lockedForfeitBalance'])]

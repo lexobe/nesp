@@ -20,14 +20,14 @@ contract AccessControlSkillTest is NESPHarness {
 
     function test_create_is_open_and_rejects_self_dealing() public {
         vm.prank(stranger);
-        uint256 id = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
         assertEq(core.getOrder(id).client, stranger);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
-        core.createOrder(address(0), client, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), client, DUE, REV, DIS, address(0), 0);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
-        core.createOrder(address(0), address(0), DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), address(0), DUE, REV, DIS, address(0), 0);
     }
 
     function test_deposit_is_permissionless_and_does_not_change_parties() public {
@@ -66,6 +66,31 @@ contract AccessControlSkillTest is NESPHarness {
         vm.prank(client);
         core.approveReceipt(id);
         assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
+    }
+
+    /// WP §3.2 SIA4 (issue #11): only the client changes the forfeit policy, and only while Initialized.
+    function test_forfeit_policy_setter_is_client_only_while_initialized() public {
+        uint256 id = _ethOrder();
+        _depositEth(id, ONE);
+        bytes memory toLock = abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id, uint8(ForfeitPolicy.Lock));
+        _revert(contractor, toLock, NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, toLock, NESPCore.ErrUnauthorized.selector);
+        _revert(governance, toLock, NESPCore.ErrUnauthorized.selector);
+        _revert(
+            client,
+            abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id + 1000, uint8(ForfeitPolicy.Lock)),
+            NESPCore.ErrUnauthorized.selector
+        );
+        vm.prank(client);
+        core.setForfeitPolicy(id, ForfeitPolicy.Lock);
+        assertEq(uint256(core.getOrder(id).forfeitPolicy), uint256(ForfeitPolicy.Lock));
+        _accept(id);
+        _revert(
+            client,
+            abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id, uint8(ForfeitPolicy.Donate)),
+            NESPCore.ErrInvalidState.selector
+        );
+        assertEq(uint256(core.getOrder(id).forfeitPolicy), uint256(ForfeitPolicy.Lock));
     }
 
     function test_timeouts_are_permissionless_and_signature_settle_is_relayed() public {
@@ -147,7 +172,7 @@ contract AccessControlSkillTest is NESPHarness {
         assertTrue(core.paused());
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrPaused.selector);
-        core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
         uint256 existing = 0;
         // The create above reverted, so open an order only after unpausing.
         vm.prank(next);
@@ -156,7 +181,7 @@ contract AccessControlSkillTest is NESPHarness {
         core.executePause();
         assertFalse(core.paused());
         vm.prank(client);
-        existing = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        existing = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
         vm.prank(next);
         core.schedulePause(true);
         vm.warp(block.timestamp + core.PAUSE_DELAY());

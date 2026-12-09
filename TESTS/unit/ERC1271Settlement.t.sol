@@ -32,7 +32,7 @@ contract ERC1271SettlementTest is SigTestBase {
     /// @notice 钱包代发的调用失败时，原样抛出目标合约的回滚数据
     function test_WalletMock_ExecuteBubblesRevert() public {
         bytes memory call = abi.encodeCall(
-            NESPCore.createOrder, (address(0), address(0), uint48(0), uint48(0), uint48(0), address(0), uint16(0), ForfeitPolicy.Default)
+            NESPCore.createOrder, (address(0), address(0), uint48(0), uint48(0), uint48(0), address(0), uint16(0))
         );
         vm.prank(buyer);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
@@ -78,7 +78,7 @@ contract ERC1271SettlementTest is SigTestBase {
             value,
             abi.encodeCall(
                 core.createAndDeposit,
-                (tokenAddr, contractorAddr, DUE_SEC, REV_SEC, DIS_SEC, feeRecipient, feeBps, ForfeitPolicy.Default, ESCROW_AMOUNT)
+                (tokenAddr, contractorAddr, DUE_SEC, REV_SEC, DIS_SEC, feeRecipient, feeBps, ESCROW_AMOUNT)
             )
         );
         orderId = abi.decode(ret, (uint256));
@@ -159,7 +159,7 @@ contract ERC1271SettlementTest is SigTestBase {
         MockERC1271Wallet cw = new MockERC1271Wallet(seller);
         vm.prank(buyer);
         uint256 id = core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), address(cw), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), address(cw), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
         );
         vm.startPrank(seller);
         cw.execute(address(core), 0, abi.encodeCall(core.acceptOrder, (id)));

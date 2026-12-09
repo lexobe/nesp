@@ -77,18 +77,17 @@ abstract contract AnyStateHarness is NESPCoreModel {
 // its proofs that only concern the on-behalf entries (proveForStoresDesignatedClient, the zero-client half of
 // proveForRejectsInvalidParties, proveForETHFundedByCaller and proveForERC20FundedByCaller with a designated client)
 // are retired with them. The properties that still apply are proved below on the two direct entries: the client
-// is msg.sender, the payer is msg.sender, invalid parties revert, and the stored policy is the resolved input.
+// is msg.sender, the payer is msg.sender, invalid parties revert, and (issue #11) the stored policy is Donate.
 contract SpecDirectCreate is AnyStateHarness {
     function proveCreateStoresCallerAsClient(
         address tokenAddr,
         address contractor,
         uint48 dueSec,
         uint48 revSec,
-        uint48 disSec,
-        ForfeitPolicy policy
+        uint48 disSec
     ) external {
         uint256 expectedId = nextOrderId;
-        uint256 orderId = createOrder(tokenAddr, contractor, dueSec, revSec, disSec, address(0), 0, policy);
+        uint256 orderId = createOrder(tokenAddr, contractor, dueSec, revSec, disSec, address(0), 0);
         assert(orderId == expectedId);
         assert(nextOrderId == expectedId + 1);
         assert(_orders[orderId].client == msg.sender);
@@ -96,42 +95,42 @@ contract SpecDirectCreate is AnyStateHarness {
         assert(_orders[orderId].tokenAddr == tokenAddr);
         assert(_orders[orderId].state == OrderState.Initialized);
         assert(_orders[orderId].escrow == 0);
-        assert(_orders[orderId].forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
+        assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
     }
 
-    function proveCreateRejectsInvalidParties(address contractor, ForfeitPolicy policy) external {
-        createOrder(address(0), contractor, 0, 0, 0, address(0), 0, policy);
+    function proveCreateRejectsInvalidParties(address contractor) external {
+        createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
         assert(contractor != address(0));
         assert(contractor != msg.sender);
     }
 }
 
 contract SpecDirectFunding is AnyStateHarness {
-    function proveCreateAndDepositETHFundedByCaller(address contractor, uint256 amount, ForfeitPolicy policy)
+    function proveCreateAndDepositETHFundedByCaller(address contractor, uint256 amount)
         external
         payable
     {
-        uint256 orderId = createAndDeposit(address(0), contractor, 0, 0, 0, address(0), 0, policy, amount);
+        uint256 orderId = createAndDeposit(address(0), contractor, 0, 0, 0, address(0), 0, amount);
         assert(amount > 0);
         assert(msg.value == amount);
         assert(_orders[orderId].escrow == amount);
         assert(_orders[orderId].client == msg.sender);
         assert(_orders[orderId].state == OrderState.Initialized);
-        assert(_orders[orderId].forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
+        assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
     }
 
-    function proveCreateAndDepositERC20FundedByCaller(address token, address contractor, uint256 amount, ForfeitPolicy policy)
+    function proveCreateAndDepositERC20FundedByCaller(address token, address contractor, uint256 amount)
         external
     {
         require(token != address(0));
         _resetGhosts();
-        uint256 orderId = createAndDeposit(token, contractor, 0, 0, 0, address(0), 0, policy, amount);
+        uint256 orderId = createAndDeposit(token, contractor, 0, 0, 0, address(0), 0, amount);
         assert(modelDebitCount == 1);
         assert(modelLastDebitFrom == msg.sender);
         assert(modelLastDebitAmount == amount);
         assert(_orders[orderId].escrow == amount);
         assert(_orders[orderId].client == msg.sender);
-        assert(_orders[orderId].forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
+        assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
     }
 }
 
@@ -178,6 +177,23 @@ contract SpecPartyPermissions is AnyStateHarness {
         address contractor = _orders[orderId].contractor;
         cancelOrder(orderId);
         assert(msg.sender == client || msg.sender == contractor);
+    }
+
+    // WP §3.2 SIA4 (issue #11): the setter succeeds only for the client of an Initialized order and an input other
+    // than Default; it stores the input and leaves the order's other fields as they were.
+    function proveSetForfeitPolicyOnlyClientWhileInitialized(uint256 orderId, ForfeitPolicy policy) external {
+        OrderState stateBefore = _orders[orderId].state;
+        address client = _orders[orderId].client;
+        address contractor = _orders[orderId].contractor;
+        uint256 escrowBefore = _orders[orderId].escrow;
+        setForfeitPolicy(orderId, policy);
+        assert(stateBefore == OrderState.Initialized);
+        assert(msg.sender == client);
+        assert(policy != ForfeitPolicy.Default);
+        assert(_orders[orderId].forfeitPolicy == policy);
+        assert(_orders[orderId].state == stateBefore);
+        assert(_orders[orderId].client == client && _orders[orderId].contractor == contractor);
+        assert(_orders[orderId].escrow == escrowBefore);
     }
 }
 

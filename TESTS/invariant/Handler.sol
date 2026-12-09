@@ -61,13 +61,19 @@ contract Handler is Test {
     uint256 public ghost_ethDonationWithdrawn;
     uint256 public ghost_tokenDonationWithdrawn;
 
-    // Issue #8: forfeits by destination, assets sent straight to the core, and the policy each order was created with.
+    // Issue #8: forfeits by destination and assets sent straight to the core. Issue #11: the policy each order must
+    // hold (Donate at creation, then the last value a successful setForfeitPolicy wrote), and the value it held when
+    // it left Initialized.
     mapping(address => uint256) public ghost_donated; // token => escrow forfeited by Donate orders
     mapping(address => uint256) public ghost_locked; // token => escrow forfeited by Lock orders
     mapping(address => uint256) public ghost_extra; // token => sent to the core outside any entry point
     mapping(uint256 => ForfeitPolicy) public ghost_policy; // orderId => policy the order must hold
-    uint256 public callCount_createDonate;
-    uint256 public callCount_createLock;
+    mapping(uint256 => bool) public ghost_leftInitialized; // orderId => accept or cancel moved it out of Initialized
+    mapping(uint256 => ForfeitPolicy) public ghost_frozenPolicy; // orderId => policy when it left Initialized
+    bool public ghost_setterBreach; // a setForfeitPolicy call succeeded when it must revert, or the reverse
+    uint256 public callCount_setPolicyDonate;
+    uint256 public callCount_setPolicyLock;
+    uint256 public callCount_setPolicyRejected;
     uint256 public callCount_forfeitDonate;
     uint256 public callCount_forfeitLock;
     uint256 public callCount_sendExtra;
@@ -185,8 +191,7 @@ contract Handler is Test {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice Create and deposit ETH order. packedWindows carries dueSec, revSec and disSec in its low 144 bits and
-     * the forfeit policy input (Default, Donate or Lock) in the bits above.
+     * @notice Create and deposit ETH order. packedWindows carries dueSec, revSec and disSec in its low 144 bits.
      */
     function createAndDepositETH(uint256 actorSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
         external
@@ -262,8 +267,7 @@ contract Handler is Test {
         uint256 amount,
         uint256 packedWindows
     ) internal returns (bool ok, uint256 orderId) {
-        ForfeitPolicy policy = ForfeitPolicy(uint8((packedWindows >> 144) % 3));
-        bytes memory callData = _directCalldata(contractor, tokenAddr, amount, packedWindows, policy);
+        bytes memory callData = _directCalldata(contractor, tokenAddr, amount, packedWindows);
         vm.prank(client);
         bytes memory ret;
         (ok, ret) = address(core).call{value: tokenAddr == address(0) ? amount : 0}(callData);
@@ -271,14 +275,43 @@ contract Handler is Test {
         orderId = abi.decode(ret, (uint256));
         orderIds.push(orderId);
         orderExists[orderId] = true;
-        // WP §2.6: Default is stored as Donate; Donate and Lock are stored as given.
-        ForfeitPolicy stored = policy == ForfeitPolicy.Lock ? ForfeitPolicy.Lock : ForfeitPolicy.Donate;
-        ghost_policy[orderId] = stored;
-        if (stored == ForfeitPolicy.Lock) callCount_createLock++;
-        else callCount_createDonate++;
+        // WP §2.6: every order starts as Donate.
+        ghost_policy[orderId] = ForfeitPolicy.Donate;
     }
 
-    function _directCalldata(address contractor, address tokenAddr, uint256 amount, uint256 w, ForfeitPolicy policy)
+    /// @dev Records the policy an order holds when accept or cancel moves it out of Initialized.
+    function _leaveInitialized(uint256 orderId) internal {
+        ghost_leftInitialized[orderId] = true;
+        ghost_frozenPolicy[orderId] = core.getOrder(orderId).forfeitPolicy;
+    }
+
+    /**
+     * @notice Issue #11 (WP §3.2 SIA4): a wallet sets a policy input (Default, Donate or Lock) on an order in any
+     * state. The call must succeed exactly when the order is Initialized, the caller is its client and the input is
+     * not Default; any other outcome sets ghost_setterBreach.
+     */
+    function setForfeitPolicy(uint256 orderSeed, uint256 actorSeed, uint8 policySeed, bool asClient) external {
+        uint256 orderId = _randomOrder(orderSeed);
+        if (orderId == 0) return;
+        Order memory order = core.getOrder(orderId);
+        address actor = asClient ? order.client : _randomActor(actorSeed);
+        ForfeitPolicy policy = ForfeitPolicy(policySeed % 3);
+        bool allowed =
+            order.state == OrderState.Initialized && actor == order.client && policy != ForfeitPolicy.Default;
+
+        vm.prank(actor);
+        try core.setForfeitPolicy(orderId, policy) {
+            if (!allowed) ghost_setterBreach = true;
+            ghost_policy[orderId] = policy;
+            if (policy == ForfeitPolicy.Lock) callCount_setPolicyLock++;
+            else callCount_setPolicyDonate++;
+        } catch {
+            if (allowed) ghost_setterBreach = true;
+            callCount_setPolicyRejected++;
+        }
+    }
+
+    function _directCalldata(address contractor, address tokenAddr, uint256 amount, uint256 w)
         internal
         view
         returns (bytes memory)
@@ -293,7 +326,6 @@ contract Handler is Test {
                 _boundTime(uint48(w >> 96)),
                 address(0),
                 0,
-                policy,
                 amount
             )
         );
@@ -351,6 +383,7 @@ contract Handler is Test {
         vm.prank(actor);
         try core.acceptOrder(orderId) {
             callCount_acceptOrder++;
+            _leaveInitialized(orderId);
         } catch {
             // Expected: ErrUnauthorized if not contractor
         }
@@ -434,6 +467,7 @@ contract Handler is Test {
         vm.prank(actor);
         try core.cancelOrder(orderId) {
             callCount_cancelOrder++;
+            if (order.state == OrderState.Initialized) _leaveInitialized(orderId);
         } catch {
             // Expected: ErrUnauthorized, ErrInvalidState
         }
@@ -512,7 +546,9 @@ contract Handler is Test {
         uint256 orderId = _findOrder(orderSeed, OrderState.Initialized);
         if (orderId != 0) {
             vm.prank(core.getOrder(orderId).contractor);
-            try core.acceptOrder(orderId) {} catch {}
+            try core.acceptOrder(orderId) {
+                _leaveInitialized(orderId);
+            } catch {}
         }
         orderId = _findOrder(orderSeed, OrderState.Executing);
         if (orderId == 0) orderId = _findOrder(orderSeed, OrderState.Reviewing);

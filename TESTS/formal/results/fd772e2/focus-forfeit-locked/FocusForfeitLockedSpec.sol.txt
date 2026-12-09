@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun (issue #11 final run): proveTimeoutForfeit from EscrowLedgerSpec.sol, copied verbatim with every
+// assert except the locked-balance P5 assert removed, split into two cases on the start state: probe is the order's
+// token, or it is not. The two requires together cover every input, and timeoutForfeit does not write tokenAddr.
+// A proof of both implies that P5 assert of the original function. Scratch file, not committed under TESTS/formal/.
+contract SpecLedgerTimeoutForfeitLockedSameToken is EscrowLedgerHarness {
+    function proveTimeoutForfeitLockedSameToken(address probe) external {
+        require(probe == _order.tokenAddr); // case split: the two requires together cover every input
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        timeoutForfeit(ID);
+        assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
+    }
+
+}
+
+contract SpecLedgerTimeoutForfeitLockedOtherToken is EscrowLedgerHarness {
+    function proveTimeoutForfeitLockedOtherToken(address probe) external {
+        require(probe != _order.tokenAddr); // case split: the two requires together cover every input
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        timeoutForfeit(ID);
+        assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
+    }
+
+}

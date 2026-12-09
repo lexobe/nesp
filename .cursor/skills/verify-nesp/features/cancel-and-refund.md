@@ -19,7 +19,7 @@ Preconditions:
 - `control-nesp doctor` prints `doctor=ok` and `nextOrderId=1`.
 - No order has been created on this `NESP_VERIFY_RUN_ID`.
 
-- **Fund an order.** Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as client --value 1ether --sig "createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0 --arg 0 --arg 1000000000000000000`. The command prints `status=1` and `orderId=1`.
+- **Fund an order.** Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as client --value 1ether --sig "createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0 --arg 1000000000000000000`. The command prints `status=1` and `orderId=1`.
 - **Cancel.** The client cancels. Run `.cursor/skills/verify-nesp/scripts/control-nesp send --as client --sig "cancelOrder(uint256)" --arg 1`. The command prints `status=1`.
 - **Confirm the credit.** Run `.cursor/skills/verify-nesp/scripts/control-nesp order 1` and `.cursor/skills/verify-nesp/scripts/control-nesp withdrawable token:eth party:client`. The order has `stateName=Cancelled` and `escrow=0`. The client withdrawable `wei` is `1000000000000000000`. Core balance `wei` is still `1000000000000000000`.
 - **Record the credit.** Run `.cursor/skills/verify-nesp/scripts/control-nesp evidence --feature cancel-and-refund --label after-cancel --order 1`. `after-cancel.order.txt` has `stateName=Cancelled`, `escrow=0`, and `coreBalanceWei=1000000000000000000`.

@@ -1,26 +1,18 @@
-Compiling 55 files with Solc 0.8.24
-Solc 0.8.24 finished in 11.76s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/NESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/interfaces/INESP.sol
-
+No files changed, compilation skipped
 
 Ran 10 tests for harness/FundConservation.t.sol:FundConservationSkillTest
-[PASS] testFuzz_fee_identity(uint96,uint16,uint96) (runs: 64, μ: 670349, ~: 680975)
-[PASS] test_erc20_identity_and_forfeit_isolation() (gas: 1209129)
-[PASS] test_escrow_grows_until_a_terminal_path_zeroes_it() (gas: 602019)
-[PASS] test_eth_identity_across_deposit_settle_and_pull() (gas: 843031)
-[PASS] test_fee_conservation_on_full_and_partial_settle() (gas: 1135133)
-[PASS] test_lock_and_donate_forfeits_are_isolated() (gas: 1341122)
-[PASS] test_pull_does_not_transfer_on_settle() (gas: 361471)
-[PASS] test_receive_extra_assets_counted_apart() (gas: 1028386)
-[PASS] test_single_credit_and_A_le_E() (gas: 910560)
-[PASS] test_withdrawDonation_matches_token_delta() (gas: 958788)
-Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 186.66ms (197.44ms CPU time)
+[PASS] testFuzz_fee_identity(uint96,uint16,uint96) (runs: 64, μ: 667788, ~: 680526)
+[PASS] test_erc20_identity_and_forfeit_isolation() (gas: 1208089)
+[PASS] test_escrow_grows_until_a_terminal_path_zeroes_it() (gas: 601605)
+[PASS] test_eth_identity_across_deposit_settle_and_pull() (gas: 842503)
+[PASS] test_fee_conservation_on_full_and_partial_settle() (gas: 1134062)
+[PASS] test_lock_and_donate_forfeits_are_isolated() (gas: 1376311)
+[PASS] test_pull_does_not_transfer_on_settle() (gas: 360900)
+[PASS] test_receive_extra_assets_counted_apart() (gas: 1027353)
+[PASS] test_single_credit_and_A_le_E() (gas: 909512)
+[PASS] test_withdrawDonation_matches_token_delta() (gas: 958252)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 192.76ms (207.94ms CPU time)
 
-Ran 1 test suite in 195.94ms (186.66ms CPU time): 10 tests passed, 0 failed, 0 skipped (10 total tests)
+Ran 1 test suite in 194.92ms (192.76ms CPU time): 10 tests passed, 0 failed, 0 skipped (10 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

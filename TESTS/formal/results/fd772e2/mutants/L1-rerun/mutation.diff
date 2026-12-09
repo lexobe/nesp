@@ -1,0 +1,11 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -350,7 +350,7 @@
+         if (amount > 0) {
+             order.escrow = 0; // terminal clear
+             // WP §4.3 INV.8: the order's policy, frozen when it left Initialized, picks the one account the escrow goes to.
+-            if (order.forfeitPolicy == ForfeitPolicy.Lock) {
++            if (order.forfeitPolicy == ForfeitPolicy.Default) {
+                 lockedForfeitBalance[order.tokenAddr] += amount;
+             } else {
+                 donationBalance[order.tokenAddr] += amount;

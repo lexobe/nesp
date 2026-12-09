@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {AnyStateHarness} from "./DirectCreateSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun (issue #11 final run): proveSettleCreditsOnlyPartiesViaTimeout from DirectCreateSpec.sol, copied
+// verbatim with the D8' assert removed so only D8 (credits go only to the order's parties) is checked. D8 is the
+// first assert of the original function, so a proof here is a proof of D8 there. Scratch file, not committed.
+contract SpecTimeoutPayoutsParties is AnyStateHarness {
+    function proveSettleCreditsOnlyPartiesViaTimeout(uint256 orderId) external {
+        _resetGhosts();
+        timeoutSettle(orderId);
+        assert(modelCreditsOutsideParties == 0);
+    }
+}

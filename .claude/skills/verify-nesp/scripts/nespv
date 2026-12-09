@@ -708,9 +708,11 @@ def write_env(st):
             "export ETH='%s'" % ZERO,
             "export ZERO='%s'" % ZERO,
             'export PATH="%s:$PATH"' % _foundry,
-            # forfeitPolicy (uint8 in the ABI): 0 Default (stored as Donate), 1 Donate, 2 Lock
-            "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16,uint8)'",
-            "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)'",
+            # issue #11: creation takes no forfeit policy and stores Donate; the client changes it before acceptance with
+            # setForfeitPolicy (uint8 in the ABI: 1 Donate, 2 Lock; 0 Default reverts)
+            "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16)'",
+            "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)'",
+            "export SET_FORFEIT_POLICY='setForfeitPolicy(uint256,uint8)'",
             "export WITHDRAW_DONATION='withdrawDonation(address,address,uint256)'",
             "export SETTLE_WITH_SIGS='settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)'",
         ] + ["export %s='%s'" % (k.upper(), v) for k, v in st["contracts"].items()] + [

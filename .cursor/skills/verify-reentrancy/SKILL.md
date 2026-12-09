@@ -15,7 +15,7 @@ Harm: the second pull pays the same credit twice, or a deposit lands on an order
 
 Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
-Guarded on this commit: `createAndDeposit`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawDonation`.
+Guarded on this commit: `createAndDeposit`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawDonation`, `setForfeitPolicy` (issue #11; `test_deposit_callback_cannot_change_forfeit_policy` makes the token the client, so its call inside `transferFrom` can fail only on the lock).
 
 Not guarded: `createOrder`, `extendDue`, `extendReview`, `setGovernance`, `setFeeValidator`, and `receive`. `extendDue` from the client during that client's `withdraw` callback is allowed by this source. `test_client_can_extend_due_from_withdraw_callback` locks that observation in. It is not a failed property. SPEC/zh §5.3 requires the lock and CEI on withdrawals, which the other tests check.
 

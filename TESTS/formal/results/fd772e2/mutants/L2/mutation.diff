@@ -1,0 +1,11 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -451,7 +451,7 @@
+         if (msg.sender != governance) revert ErrUnauthorized();
+         if (amount == 0) revert ErrZeroAmount();
+         if (amount > donationBalance[tokenAddr]) revert ErrInsufficientDonation();
+-        donationBalance[tokenAddr] -= amount;
++        lockedForfeitBalance[tokenAddr] -= amount;
+         if (tokenAddr == ETH_ADDRESS) {
+             (bool ok, ) = to.call{value: amount}("");
+             require(ok, "ETH transfer failed");

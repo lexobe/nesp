@@ -1,0 +1,11 @@
+note: no z3 on PATH; using TESTS/formal/z3shim (libz3 via ctypes)
+solc: Version: 0.8.31+commit.fd3a2265.Linux.g++
+z3:   Z3 version 4.13.3 (libz3 shim)
+extract_model: TESTS/formal/generated/NESPCoreModel.sol is up to date
+extract_model: TESTS/formal/generated/NESPCoreEscrowModel.sol is up to date
+SpecLedgerTimeoutForfeit proved=4   unproved=5   counterexamples=0   errors=0   855s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/L1/SpecLedgerTimeoutForfeit.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:429:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:432:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:433:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:434:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:436:9:

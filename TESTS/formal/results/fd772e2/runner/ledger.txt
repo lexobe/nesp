@@ -1,0 +1,39 @@
+note: no z3 on PATH; using TESTS/formal/z3shim (libz3 via ctypes)
+solc: Version: 0.8.31+commit.fd3a2265.Linux.g++
+z3:   Z3 version 4.13.3 (libz3 shim)
+extract_model: TESTS/formal/generated/NESPCoreModel.sol is up to date
+extract_model: TESTS/formal/generated/NESPCoreEscrowModel.sol is up to date
+SpecLedgerCreateOrder proved=6   unproved=2   counterexamples=0   errors=0   1368s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerCreateOrder.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:152:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:153:9:
+SpecLedgerCreateAndDeposit proved=6   unproved=2   counterexamples=0   errors=0   1395s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerCreateAndDeposit.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:173:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:174:9:
+SpecLedgerDepositEscrow proved=6   unproved=2   counterexamples=0   errors=0   1401s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerDepositEscrow.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:191:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:192:9:
+SpecLedgerAcceptOrder proved=8   unproved=0   counterexamples=0   errors=0   183s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerAcceptOrder.log)
+SpecLedgerMarkReady  proved=8   unproved=0   counterexamples=0   errors=0   231s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerMarkReady.log)
+SpecLedgerRaiseDispute proved=8   unproved=0   counterexamples=0   errors=0   193s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerRaiseDispute.log)
+SpecLedgerExtendDue  proved=8   unproved=0   counterexamples=0   errors=0   247s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerExtendDue.log)
+SpecLedgerExtendReview proved=8   unproved=0   counterexamples=0   errors=0   226s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerExtendReview.log)
+SpecLedgerApproveReceipt proved=22  unproved=5   counterexamples=0   errors=0   1640s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerApproveReceipt.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:303:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:304:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:317:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:322:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:323:9:
+SpecLedgerTimeoutSettle proved=7   unproved=2   counterexamples=0   errors=0   1422s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerTimeoutSettle.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:361:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:362:9:
+SpecLedgerSettleWithSigs proved=7   unproved=2   counterexamples=0   errors=0   1539s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerSettleWithSigs.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:395:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:396:9:
+SpecLedgerCancelOrder proved=7   unproved=2   counterexamples=0   errors=0   1381s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerCancelOrder.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:414:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:415:9:
+SpecLedgerTimeoutForfeit proved=7   unproved=2   counterexamples=0   errors=0   1415s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerTimeoutForfeit.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:433:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:434:9:
+SpecLedgerSetForfeitPolicy proved=14  unproved=0   counterexamples=0   errors=0   260s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerSetForfeitPolicy.log)
+SpecLedgerWithdrawDonation proved=11  unproved=0   counterexamples=0   errors=0   213s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/formal/ledger/SpecLedgerWithdrawDonation.log)

@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun (issue #11 final run): the other-token case of the locked-balance P5 assert of proveTimeoutForfeit
+// (see FocusForfeitLockedSpec.sol), split again on the order's policy at the start: Lock, or not Lock. The body is
+// copied verbatim from EscrowLedgerSpec.sol with every other assert removed. Scratch file, not committed.
+contract SpecLedgerTimeoutForfeitOtherTokenLock is EscrowLedgerHarness {
+    function proveTimeoutForfeitOtherTokenLock(address probe) external {
+        require(probe != _order.tokenAddr); // case split on the start state
+        require(_order.forfeitPolicy == ForfeitPolicy.Lock); // the two policy cases together cover every input of the other-token case
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        timeoutForfeit(ID);
+        assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
+    }
+
+}
+
+contract SpecLedgerTimeoutForfeitOtherTokenNotLock is EscrowLedgerHarness {
+    function proveTimeoutForfeitOtherTokenNotLock(address probe) external {
+        require(probe != _order.tokenAddr); // case split on the start state
+        require(_order.forfeitPolicy != ForfeitPolicy.Lock); // the two policy cases together cover every input of the other-token case
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        timeoutForfeit(ID);
+        assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
+    }
+
+}

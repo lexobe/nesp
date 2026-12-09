@@ -254,7 +254,9 @@ contract FundConservationSkillTest is NESPHarness {
     /// forfeit goes to donationBalance, which only withdrawDonation lowers. The identity holds throughout.
     function test_lock_and_donate_forfeits_are_isolated() public {
         vm.prank(client);
-        uint256 lockId = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Lock);
+        uint256 lockId = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0);
+        vm.prank(client);
+        core.setForfeitPolicy(lockId, ForfeitPolicy.Lock);
         _depositErc20(lockId, 2 ether);
         uint256 donateId = _erc20Order();
         _depositErc20(donateId, 1 ether);
@@ -286,7 +288,7 @@ contract FundConservationSkillTest is NESPHarness {
         ExitFeeToken exitFee = new ExitFeeToken(address(core));
         exitFee.mint(client, 100 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(exitFee), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(exitFee), contractor, DUE, REV, DIS, address(0), 0);
         vm.startPrank(client);
         exitFee.approve(address(core), 10 ether);
         core.depositEscrow(id, 10 ether);

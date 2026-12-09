@@ -1,0 +1,12 @@
+diff --git a/home/lexobe/workspaces/nesp-issue-8/CONTRACTS/core/NESPCore.sol b/CONTRACTS/core/NESPCore.sol
+index 4ecaa69..79617d8 100644
+--- a/home/lexobe/workspaces/nesp-issue-8/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -302,7 +302,6 @@ contract NESPCore is INESPEvents {
+     ) external nonReentrant {
+         Order storage order = _orders[orderId];
+         if (order.state != OrderState.Disputing) revert ErrInvalidState();
+-        if (block.timestamp >= uint256(order.disputeStart) + uint256(order.disSec)) revert ErrExpired();
+         if (block.timestamp >= deadline) revert ErrExpired();
+         if (amountToSeller > order.escrow) revert ErrOverEscrow();
+ 

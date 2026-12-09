@@ -1,8 +1,8 @@
 # 形式化验证：NESPCore 建单入口、订单权限与托管账本
 
-范围：两个建单入口 `createOrder`、`createAndDeposit`（白皮书 §6.1 至 §6.4；issue #9 后 `client` 恒为 `msg.sender`）创建的订单的买方身份、付款方、各入口的当事方权限与记账去向，以及全部资金与生命周期入口上的托管账本和罚没去向（issue #8）。本目录不属于 `forge test`。
+范围：两个建单入口 `createOrder`、`createAndDeposit`（白皮书 §6.1 至 §6.4；issue #9 后 `client` 恒为 `msg.sender`）创建的订单的买方身份、付款方、各入口的当事方权限与记账去向，全部资金与生命周期入口上的托管账本和罚没去向（issue #8），以及接单前修改罚没去向的 `setForfeitPolicy`（issue #11，白皮书 §2.6、§3.2 SIA4）。本目录不属于 `forge test`。
 
-版本：合约 `CONTRACTS/core/NESPCore.sol` 自 `9a3fd04` 起未变。下文“最终运行”的模型与规约是 `e42a957` 的版本，日志在 `results/e42a957/`，那里的 README 逐项写明每个结果所用的文件版本。issue #4 代下单入口的旧证明随 #9 退役，旧结果按适用版本保留在文末“历史结果”。
+版本：合约 `CONTRACTS/core/NESPCore.sol` 与 `Types.sol` 自 `df0e33b`（issue #11）起未变。下文“最终运行”的模型与规约是 `fd772e2` 的版本，所有运行都用这一版本，日志在 `results/fd772e2/`，那里的 README 写明每个目录的命令与上限。issue #11 之前（合约 `9a3fd04`、规约 `e42a957`）的结果与 issue #4 代下单入口的旧证明，按适用版本保留在文末“历史结果”。
 
 ## 文件
 
@@ -14,7 +14,7 @@
 | `DirectCreateSpec.sol` | 建单、付款方、当事方权限，取消与结清的记账去向 |
 | `EscrowLedgerSpec.sol` | 每个入口一个 `SpecLedger<入口>` 合约，性质 P0 至 P8 |
 | `check_payouts_split.py` | 核对三个 payout 合约是 `307292f` 上 `SpecForPayouts` 的逐字拆分 |
-| `check_pool_frame.py` | 从托管账本模型的调用图核对 12 个不写池的入口满足 P4、P5 |
+| `check_pool_frame.py` | 从托管账本模型的调用图核对 13 个不写池的入口满足 P4、P5 |
 | `run-smtchecker.sh`、`z3shim/` | 运行器；只有 libz3 的主机用的 z3 适配 |
 | `results/` | 正式运行的日志，按适用版本分目录 |
 
@@ -36,21 +36,28 @@
 
 ## 建单与权限（`DirectCreateSpec.sol`）
 
-最终运行：2026‑12‑08，solc 0.8.31，z3 4.13.3 经 `z3shim`，单查询 600 s（D8 另见表下）。日志在 `results/e42a957/direct/`、`direct-1800s/`、`direct-3600s/`。
+最终运行：2026‑12‑09，solc 0.8.31，z3 4.13.3 经 `z3shim`，单查询 600 s（D8、D8′ 的重跑见表下）。日志在 `results/fd772e2/direct/` 及其重跑目录。
 
 | 编号 | 性质 | 规约函数 | 结果 |
 |---|---|---|---|
-| D1 | `createOrder` 存储的 `client` 等于调用者；订单号递增，状态 Initialized，escrow 为 0，承接方与币种等于参数，策略为解析后的输入（Default 存为 Donate） | `SpecDirectCreate.proveCreateStoresCallerAsClient` | 证明 8/8 |
+| D1 | `createOrder` 存储的 `client` 等于调用者；订单号递增，状态 Initialized，escrow 为 0，承接方与币种等于参数，策略为 Donate | `SpecDirectCreate.proveCreateStoresCallerAsClient` | 证明 8/8 |
 | D2 | `contractor == 0` 或 `contractor == 调用者` 时不会建单 | `SpecDirectCreate.proveCreateRejectsInvalidParties` | 证明 2/2 |
-| D3 | `createAndDeposit`（ETH）：`escrow == msg.value == amount > 0`，`client` 是调用者，策略为解析后的输入 | `SpecDirectFunding.proveCreateAndDepositETHFundedByCaller` | 证明 6/6 |
+| D3 | `createAndDeposit`（ETH）：`escrow == msg.value == amount > 0`，`client` 是调用者，策略为 Donate | `SpecDirectFunding.proveCreateAndDepositETHFundedByCaller` | 证明 6/6 |
 | D4 | `createAndDeposit`（ERC‑20）：只扣款一次，扣款方是调用者，金额为 `amount`；`client` 是调用者 | `SpecDirectFunding.proveCreateAndDepositERC20FundedByCaller` | 证明 6/6 |
-| D5 | `acceptOrder`、`markReady`、`extendReview` 仅限 contractor；`extendDue` 仅限 client；`raiseDispute`、`cancelOrder` 仅限双方 | `SpecPartyPermissions` 中除 `proveApproveOnlyClient` 外的 6 个 | 证明 6/6 |
+| D5 | `acceptOrder`、`markReady`、`extendReview` 仅限 contractor；`extendDue` 仅限 client；`raiseDispute`、`cancelOrder` 仅限双方 | `SpecPartyPermissions` 中除 `proveApproveOnlyClient`、`proveSetForfeitPolicyOnlyClientWhileInitialized` 外的 6 个 | 证明 6/6 |
 | D6 | `approveReceipt` 仅限 client | `SpecPartyPermissions.proveApproveOnlyClient` | 证明 1/1 |
 | D7 | `cancelOrder` 后状态 Cancelled、escrow 清零；escrow > 0 时恰好记账一笔，记给 `client`，金额等于原 escrow | `SpecCancelPayouts.proveCancelRefundsClient` | 证明 6/6 |
-| D8 | 结清（`approveReceipt`、`timeoutSettle`）只记账给该单的 client、contractor、feeRecipient | `SpecApprovePayouts` 第 215 行、`SpecTimeoutPayouts` 第 225 行 | 证明 2/2（见下） |
-| D8′ | 结清后 escrow 清零 | 同上，第 216、226 行 | 证明 2/2 |
+| D8 | 结清（`approveReceipt`、`timeoutSettle`）只记账给该单的 client、contractor、feeRecipient | `SpecApprovePayouts` 第 231 行、`SpecTimeoutPayouts` 第 241 行 | approve 证明；timeout unknown（见下） |
+| D8′ | 结清后 escrow 清零 | 同上，第 232、242 行 | 证明 2/2（approve 一条由聚焦重跑证明，见下） |
+| D9 | `setForfeitPolicy` 只在订单处于 Initialized、调用者是其 client、输入不是 Default 时成功；成功后存储输入，状态、client、contractor 与 escrow 都不变（issue #11） | `SpecPartyPermissions.proveSetForfeitPolicyOnlyClientWhileInitialized` | 证明 7/7 |
 
-合计 39 个断言全部证明，0 个反例。D8 的两条在 600 s 下 unknown，单独重跑后证明：`SpecApprovePayouts` 在单查询 1800 s 下（1298 s），`SpecTimeoutPayouts` 在单查询 3600 s 下（2565 s）。`check_payouts_split.py` 通过（三个 payout 合约逐字等于 `307292f` 上 `SpecForPayouts` 的拆分）。D8 的行为另由单元测试与不变量 `invariant_OutsiderHasNoClaims`、`invariant_SingleCreditPerOrder` 覆盖；它们是抽样，不是证明。
+合计 46 个断言：证明 45 个，unknown 1 个（`timeoutSettle` 的 D8），0 个反例。`check_payouts_split.py` 通过（三个 payout 合约逐字等于 `307292f` 上 `SpecForPayouts` 的拆分）。
+
+D8 与 D8′ 的重跑（目录都在 `results/fd772e2/` 下）：
+- 600 s：approve 证明 D8，D8′ unknown；timeout 两条都 unknown。
+- `SpecApprovePayouts` 在 1800 s、3600 s 下重跑，D8′ 仍 unknown。聚焦重跑 `focus-approve-d8p/FocusPayoutsSpec.sol.txt` 逐字复制这个证明函数，只删去 D8 一条，单查询 3600 s 下 42 s 证明。删去断言只会让更多路径到达保留的断言，所以这个证明蕴含原函数中的 D8′。
+- `SpecTimeoutPayouts` 在 3600 s 下证明 D8′，D8 仍 unknown。只保留 D8 的聚焦重跑（`focus-timeout-d8/`）在 187 s 时由求解器返回 unknown，没有用完时限。单查询 7200 s 的整合约重跑（`direct-7200s/`）用了 10200 s，D8′ 证明，D8 仍 unknown。
+- issue #11 之前（`e42a957`），同一合约文本在 1800 s 与 3600 s 下证明了两条 D8。`timeoutSettle`、`_settle`、`_credit` 自 issue #9 起未变；模型多了 issue #11 的 `setForfeitPolicy`，建单也改了，Spacer 的结果随模型与 AST 编号波动。unknown 不是反例。D8 的行为另由单元测试与不变量 `invariant_OutsiderHasNoClaims`、`invariant_SingleCreditPerOrder` 覆盖，它们是抽样，不是证明。
 
 **与退役证明的对应**：D1 取代 F1 与 F3（F1 证明的是“`client` 等于参数”，入口已删除）；D2 取代 F2 中 contractor 的两条，F2 的“`client == 0` 时回滚”随参数一起退役（`msg.sender` 不会是零地址）；D3、D4 取代 F4、F5，其中“`client` 等于参数、扣款方不是 client”改为“`client` 与扣款方都是调用者”；D5 至 D8′ 依次对应 F6、F6′、F7、F8、F8′，性质不变。
 
@@ -66,69 +73,76 @@
   - P3：从已到期争议出发的调用不记账，订单只能留在 Disputing 或进入 Forfeited（在 approve、timeoutSettle、settleWithSigs、cancel、timeoutForfeit、withdrawDonation 上检查）；
   - P4：罚没只进订单策略指定的账户，Lock 不增加捐赠总额，Donate 不增加锁定总额；
   - P5：对任意代币 `probe`，`timeoutForfeit` 只把本单的罚没额加到策略指定的、本单币种的池上；除 `withdrawDonation` 外的其他入口不改变任何代币的两个池；
-  - P6：策略建单后不变；建单入口存储解析后的输入，Default 存为 Donate；
+  - P6：建单入口存储 Donate；`setForfeitPolicy` 只在订单处于 Initialized、调用者是其 client、输入不是 Default 时成功，成功后存储输入且不动资金（escrow、状态、client、全部幽灵总额与任意代币的两个池都不变）；其余入口都不改策略，所以订单离开 Initialized 后没有任何入口能改它；
   - P7：已签发订单的策略是 Donate 或 Lock，不会是 Default；
   - P8：`withdrawDonation` 只有治理能成功；该代币的捐赠池恰好减少支付额，其他捐赠池、所有锁定余额和订单都不变。
   P0、P2、P7 调用前假设、调用后证明，且在全零初始状态成立，所以对所有可达状态成立；P1 按调用累加，得到“escrow + 全部记账 + 全部罚没 == 全部充值”。
-- **池帧条件的结构检查**：`check_pool_frame.py` 在同一个模型上建调用图（模型里所有外部调用都已换成内部 MODEL 函数，所以入口只会执行经内部调用与修饰器可达的代码），要求除 `timeoutForfeit`、`withdrawDonation` 外的 12 个入口可达的函数与修饰器都不赋值、增减或删除两个池和两个幽灵罚没总额，不以无下标形式引用池（防止存储别名），不含内联汇编；并要求 `_begin()` 把两个幽灵总额置零、规约的 `prove*` 函数不写它们。满足这些，这 12 个入口的 P4、P5 对任意输入与起始状态成立。它通过，且对 7 个人为注入的缺陷各报一次失败（建单写池、结清用嵌套下标写锁定余额、存储别名、充值写幽灵总额、撤单调用捐赠记录、`_begin()` 不清零、`extendDue` 删除池条目）。这是代码结构检查，不是 CHC 证明；它与 CHC 共享同一个模型及其抽象。
+- **池帧条件的结构检查**：`check_pool_frame.py` 在同一个模型上建调用图（模型里所有外部调用都已换成内部 MODEL 函数，所以入口只会执行经内部调用与修饰器可达的代码），要求除 `timeoutForfeit`、`withdrawDonation` 外的 13 个入口（含 issue #11 的 `setForfeitPolicy`）可达的函数与修饰器都不赋值、增减或删除两个池和两个幽灵罚没总额，不以无下标形式引用池（防止存储别名），不含内联汇编；并要求 `_begin()` 把两个幽灵总额置零、规约的 `prove*` 函数不写它们。满足这些，这 13 个入口的 P4、P5 对任意输入与起始状态成立。它通过，且对 7 个人为注入的缺陷各报一次失败（建单写池、结清用嵌套下标写锁定余额、存储别名、充值写幽灵总额、撤单调用捐赠记录、`_begin()` 不清零、`extendDue` 删除池条目）。这是代码结构检查，不是 CHC 证明；它与 CHC 共享同一个模型及其抽象。
 
-最终运行（2026‑12‑08，`ledger run`，单查询 600 s，内存上限 2.6 GB）：
+最终运行（2026‑12‑09，`ledger run`，单查询 600 s，内存上限 2.6 GB；规约与模型都是 `fd772e2` 的版本）：
 
-| 合约 | 断言 | CHC 证明 | CHC unknown | 所用规约文件 | 用时 |
-|---|---|---|---|---|---|
-| SpecLedgerCreateOrder | 8 | 5 | P4、P5 两条（结构检查覆盖） | `0f1e641` | 2166 s |
-| SpecLedgerCreateAndDeposit | 8 | 6 | P5 两条（结构检查覆盖） | `0f1e641` | 1455 s |
-| SpecLedgerDepositEscrow | 8 | 6 | P5 两条（结构检查覆盖） | `0f1e641` | 1508 s |
-| SpecLedgerAcceptOrder | 8 | 8 | 无 | `0f1e641` | 270 s |
-| SpecLedgerMarkReady | 8 | 8 | 无 | `0f1e641` | 334 s |
-| SpecLedgerRaiseDispute | 8 | 8 | 无 | `0f1e641` | 148 s |
-| SpecLedgerExtendDue | 8 | 8 | 无 | `0f1e641` | 132 s |
-| SpecLedgerExtendReview | 8 | 8 | 无 | `0f1e641` | 131 s |
-| SpecLedgerApproveReceipt | 27 | 23 | P5 四条（结构检查覆盖） | `e42a957` | 647 s |
-| SpecLedgerTimeoutSettle | 9 | 7（两次运行合并，见下） | P5 两条（结构检查覆盖） | `e42a957`、`0f1e641` | 2215 s、2328 s |
-| SpecLedgerSettleWithSigs | 9 | 7（整合约 5，聚焦重跑补 P1、P7，见下） | P5 两条（结构检查覆盖） | `e42a957` | 2575 s、487 s |
-| SpecLedgerCancelOrder | 9 | 7 | P5 两条（结构检查覆盖） | `0f1e641` | 1424 s |
-| SpecLedgerTimeoutForfeit | 9 | 9 | 无 | `0f1e641` | 335 s |
-| SpecLedgerWithdrawDonation | 11 | 11 | 无 | `0f1e641` | 225 s |
+| 合约 | 断言 | CHC 证明 | CHC unknown | 用时 |
+|---|---|---|---|---|
+| SpecLedgerCreateOrder | 8 | 6 | P5 两条（结构检查覆盖） | 1368 s |
+| SpecLedgerCreateAndDeposit | 8 | 6 | P5 两条（结构检查覆盖） | 1395 s |
+| SpecLedgerDepositEscrow | 8 | 6 | P5 两条（结构检查覆盖） | 1401 s |
+| SpecLedgerAcceptOrder | 8 | 8 | 无 | 183 s |
+| SpecLedgerMarkReady | 8 | 8 | 无 | 231 s |
+| SpecLedgerRaiseDispute | 8 | 8 | 无 | 193 s |
+| SpecLedgerExtendDue | 8 | 8 | 无 | 247 s |
+| SpecLedgerExtendReview | 8 | 8 | 无 | 226 s |
+| SpecLedgerApproveReceipt | 27 | 23（整合约 22，情形 2 的 P1 由聚焦重跑证明） | P5 四条（结构检查覆盖） | 1640 s；聚焦 106 s |
+| SpecLedgerTimeoutSettle | 9 | 7 | P5 两条（结构检查覆盖） | 1422 s |
+| SpecLedgerSettleWithSigs | 9 | 7 | P5 两条（结构检查覆盖） | 1539 s |
+| SpecLedgerCancelOrder | 9 | 7 | P5 两条（结构检查覆盖） | 1381 s |
+| SpecLedgerTimeoutForfeit | 9 | 8（整合约 7，捐赠池 P5 由聚焦重跑证明） | 锁定余额 P5 一条（不在结构检查范围内，见下） | 1415 s；重跑见下 |
+| SpecLedgerSetForfeitPolicy | 14 | 14 | 无 | 260 s |
+| SpecLedgerWithdrawDonation | 11 | 11 | 无 | 213 s |
 
-合计 138 个断言：CHC 证明 121 个，unknown 17 个，0 个反例。17 个 unknown 全部是 12 个不写池的入口的 P4、P5，由上述结构检查覆盖；P0 至 P3、P6 至 P8 全部由 CHC 证明。
+合计 152 个断言：CHC 证明 135 个，unknown 17 个，0 个反例。16 个 unknown 是 7 个不写池的入口的 P5，由上述结构检查覆盖。另 1 个是 `timeoutForfeit` 的锁定余额 P5（第 434 行），其中 `probe` 等于订单币种的情形已证明，`probe` 是其他币种的情形仍是 unknown（整合约五次运行和三组聚焦重跑都没有证出），见下。P0 至 P4、P6 至 P8 全部由 CHC 证明；`createOrder` 的 P4 在 issue #11 之前是 unknown，这次由 CHC 证明。
 
 读这张表要注意几点：
-- **规约文件版本**：`0f1e641` 与 `e42a957` 的 `EscrowLedgerSpec.sol` 只差 `SpecLedgerSettleWithSigs` 一处（`results/e42a957/spec-diff-0f1e641-e42a957.txt`），模型与合约代码没有变化，所以在 `0f1e641` 上得到的其他合约的结果适用于 `e42a957`。
-- **断言的先后**：在 Solidity 里断言失败会结束调用，所以 CHC 对一个断言的证明以同一函数中排在它前面的断言成立为前提。排在前面而 CHC 未证出的只有 P4、P5，它们由结构检查成立，所以排在后面的 P6、P7 的证明是完整的。
-- **`SpecLedgerTimeoutSettle` 的两次运行**：合约文本两次相同。`e42a957` 上的运行（机器较空）证明了 P1，P7 unknown；`0f1e641` 上的运行（主机负载约 6）证明了 P7，P1 unknown。每个断言都至少在一次运行中得证，按上一条合起来成立。
-- **`SpecLedgerSettleWithSigs` 的聚焦重跑**：整合约运行中 P1 与 P7 在 600 s 下 unknown。`results/e42a957/focus-settlewithsigs/FocusSigsSpec.sol.txt` 逐字复制了这个证明函数，只保留 P1 和 P7 两个断言（逐行核对过）。去掉其他断言只会让更多路径到达这两个断言，不会让证明变容易。单查询 1800 s 下两个断言都在 487 s 内得证。
-- **负载**：部分运行期间主机还有其他会话的测试在跑（实测负载最高约 6，2 核）。查询超时按墙钟计，所以 unknown 可能来自 CPU 不足；`e42a957` 上的三次重跑与聚焦重跑在其他会话让出 CPU 后进行。
+- **断言的先后**：在 Solidity 里断言失败会结束调用，所以 CHC 对一个断言的证明以同一函数中排在它前面的断言成立为前提。排在前面而 CHC 未证出的，一是不写池的入口的 P5，它们由结构检查成立；二是 `timeoutForfeit` 的第 434 行，所以该函数中排在它后面的 P6、P7 在“其他币种”情形下的证明以第 434 行成立为前提。
+- **`approveReceipt` 情形 2 的 P1**：整合约两次运行（600 s）都在第 317 行 unknown。`results/fd772e2/focus-approve/FocusApproveSpec.sol.txt` 逐字复制该证明函数，只保留 P1（逐行核对过），单查询 1800 s 下 106 s 证明。P1 是该函数的第一个断言，所以函数中其余断言的证明也随之完整。
+- **`timeoutForfeit` 的 P5**：整合约在 600 s（两次）和 1800 s 下两条 P5 都 unknown，其余 7 条证明。只保留两条 P5 的聚焦重跑（`focus-forfeit/`）证明了捐赠池一条，锁定余额一条仍 unknown。把锁定余额一条按起始状态拆成“`probe` 等于订单币种”与“不等于”（两个 require 合起来覆盖全部输入，`timeoutForfeit` 不写 `tokenAddr`）：前者 101 s 证明，后者 1800 s 下 unknown（`focus-forfeit-locked/`）。后者再按策略拆成 Lock 与非 Lock，两种都在 1800 s 下 unknown（`focus-forfeit-other/`）。之后按基线方式（600 s）把整合约又跑了两次，一次在负载约 6 时（`ledger-final/`），一次在负载约 1.5 时开始（`ledger-quiet/`，运行中负载回升到 4 左右），都仍是 7/9，两条 P5 unknown。所以这条 unknown 不只是负载造成的，更可能是求解器在当前模型上的难度（推断）。尚未得证的性质是“罚没不改变其他币种的锁定余额”。issue #11 之前（`e42a957`），这个合约在逐字相同的规约文本上 9/9 全部证明（335 s），模型中的 `timeoutForfeit` 只差一行注释。它另由 `invariant_LockedIsLockForfeits`（ETH 与 ERC‑20 的锁定余额分别等于各自 Lock 罚没之和）和 `ForfeitPolicyTest` 的罚没分流测试覆盖，它们是抽样，不是证明。
+- **负载**：这次运行期间主机一直有其他会话的编译与测试（实测负载 4 至 9，2 核）。查询超时按墙钟计，所以部分 unknown 可能来自 CPU 不足；重跑与聚焦重跑也在这种负载下进行。这个解释不适用于 `timeoutSettle` 的 D8：它的聚焦重跑在 187 s 时由求解器返回 unknown，早于时限。也不足以解释 `timeoutForfeit` 的锁定余额 P5：低负载下开始的整合约运行仍是 unknown。
 
-**规约修正（`e42a957`）**：`0f1e641` 为了让 `forge coverage` 的无优化构建能编译，把 `settleWithSigs` 的两个签名参数改成 `msg.data[0:0]`。变异检验发现，这样调用时 SMTChecker 把“争议已到期而签名结算成功”的路径当作不可达：去掉争议到期检查（M1）后 P3 仍报告“证明”。探针 `assert(!expired)` 放在一次成功的 `settleWithSigs` 之后，用切片时在 M1 下被“证明”，改用 `bytes calldata` 参数时得到反例。现在证明函数接收一个 `bytes calldata` 参数，同时作为两个签名传入；模型不读签名字节（变换 8），所以不丢行为。修正后同一探针在 M1 下有反例，在真实代码上得证；两个独立的 `bytes` 参数在无优化构建中仍会 stack too deep。`0f1e641` 上 `SpecLedgerSettleWithSigs` 的结果作废，上表是修正后的重跑。探针与日志在 `results/e42a957/probe-m1/`。
+**规约修正（`e42a957`，issue #9 期间）**：`0f1e641` 为了让 `forge coverage` 的无优化构建能编译，把 `settleWithSigs` 的两个签名参数改成 `msg.data[0:0]`。变异检验发现，这样调用时 SMTChecker 把“争议已到期而签名结算成功”的路径当作不可达：去掉争议到期检查（M1）后 P3 仍报告“证明”。探针 `assert(!expired)` 放在一次成功的 `settleWithSigs` 之后，用切片时在 M1 下被“证明”，改用 `bytes calldata` 参数时得到反例。现在证明函数接收一个 `bytes calldata` 参数，同时作为两个签名传入；模型不读签名字节（变换 8），所以不丢行为。修正后同一探针在 M1 下有反例，在真实代码上得证；两个独立的 `bytes` 参数在无优化构建中仍会 stack too deep。`0f1e641` 上 `SpecLedgerSettleWithSigs` 的结果作废，issue #9 的结果采用修正后的重跑（见“历史结果”）。探针与日志在 `results/e42a957/probe-m1/`。
 
 ## 变异检验（最终版本）
 
-在 `NESPCore.sol` 的副本上逐个注入缺陷，重新提取模型，运行对应合约，之后逐字节恢复（恢复后模型与仓库中的逐字节相同）。单查询 60 s，另注明者除外。
+在 `NESPCore.sol` 的副本上逐个注入缺陷，先跑 `forge test`（不含链上回放），再重新提取模型、运行对应合约，之后逐字节恢复（恢复后合约与两个模型都与仓库逐字节相同）。单查询 60 s，另注明者除外。主机负载 4 至 9，变异体以最低优先级运行；首轮没有得到反例的，在另一个副本上以单查询 300 s 只重跑 CHC。forge 失败数取 forge 汇总行的 failed 数（共 283 个测试）。
 
-| 变异 | 规约合约 | 结果 |
-|---|---|---|
-| C1 `_createOrder` 存 `client = tx.origin` | SpecDirectCreate、SpecDirectFunding | 反例：D1 `client == msg.sender`；D3、D4 `client == msg.sender` |
-| C2 删除自成交检查 | SpecDirectCreate | 反例：D2 `contractor != msg.sender` |
-| C3 `createAndDeposit` 从 contractor 扣款 | SpecDirectFunding | 反例：D4 `modelLastDebitFrom == msg.sender` |
-| L1 `timeoutForfeit` 把 Lock 订单的罚没记入捐赠池（判断条件改成 `== Default`） | SpecLedgerTimeoutForfeit | 反例：P4 |
-| L2 `withdrawDonation` 扣减锁定余额而不是捐赠池 | SpecLedgerWithdrawDonation | 反例：P8 两条（锁定余额不变、捐赠池恰好减少） |
-| L3 `_createOrder` 给捐赠池加 1 | SpecLedgerCreateOrder | 反例：P5（捐赠池不变）；`check_pool_frame.py` 也报失败 |
-| L4 Default 不再存为 Donate | SpecDirectCreate、SpecLedgerCreateOrder | 反例：D1 的策略断言；P6、P7 |
-| M1 `settleWithSigs` 去掉争议到期检查 | SpecLedgerSettleWithSigs | `0f1e641` 的规约、60 s：无反例，P3 被“证明”（空真，见上文“规约修正”）；`e42a957`、120 s：反例 P3 |
-| M2 `_settle` 付给承接方时不扣手续费 | SpecLedgerTimeoutSettle | 60 s：P1 的查询报“Error during interaction with the solver”，无反例；120 s 重跑：反例 P1 |
-| M3 `_settle` 记账后不清零 escrow | SpecLedgerTimeoutSettle | 反例：P1、P2 |
-| M4 `_depositEscrow` 去掉 `ErrOrderNotFound` | SpecLedgerDepositEscrow | 反例：P0 |
-| M5 `timeoutForfeit` 罚没后不清零 escrow | SpecLedgerTimeoutForfeit | 反例：P1、P2 |
-| M6 `cancelOrder` 退款后不清零 escrow | SpecLedgerCancelOrder | 反例：P1、P2 |
+| 变异 | forge 失败 | 规约合约 | CHC 结果 |
+|---|---|---|---|
+| C1 `_createOrder` 存 `client = tx.origin` | 160 | SpecDirectCreate、SpecDirectFunding | 反例：D1；D3、D4 的 `client == msg.sender` |
+| C2 删除自成交检查 | 4 | SpecDirectCreate | 反例：D2 `contractor != msg.sender` |
+| C3 `createAndDeposit` 从 contractor 扣款 | 22 | SpecDirectFunding | 反例：D4 `modelLastDebitFrom == msg.sender` |
+| L1 `timeoutForfeit` 的判断条件改成 `== Default`（Lock 订单的罚没进捐赠池） | 6 | SpecLedgerTimeoutForfeit | 60 s：无反例（4 证明、5 unknown）；300 s 重跑：反例 P4 |
+| L2 `withdrawDonation` 扣减锁定余额而不是捐赠池 | 9 | SpecLedgerWithdrawDonation | 反例：P8 的捐赠池断言 |
+| L3 `_createOrder` 给捐赠池加 1 | 34 | SpecLedgerCreateOrder | 反例：P5（捐赠池不变）；`check_pool_frame.py` 也报失败 |
+| M1 `settleWithSigs` 去掉争议到期检查 | 7 | SpecLedgerSettleWithSigs | 120 s 与 300 s：P1 的查询报求解器交互错误，P3 unknown，无反例；只保留 P3 的聚焦运行（`M1-focus-p3/`，300 s）：反例 P3（114 s） |
+| M2 `_settle` 付给承接方时不扣手续费 | 6 | SpecLedgerTimeoutSettle | 120 s：反例 P1 |
+| M3 `_settle` 记账后不清零 escrow | 3 | SpecLedgerTimeoutSettle | 60 s：无反例（5 证明、4 unknown）；300 s 重跑：反例 P2 |
+| M4 `_depositEscrow` 去掉 `ErrOrderNotFound` | 2 | SpecLedgerDepositEscrow | 反例：P0 |
+| M5 `timeoutForfeit` 罚没后不清零 escrow | 3 | SpecLedgerTimeoutForfeit | 反例：P1、P2 |
+| M6 `cancelOrder` 退款后不清零 escrow | 1 | SpecLedgerCancelOrder | 反例：P1、P2 |
+| S1 `setForfeitPolicy` 不检查调用者 | 2 | SpecLedgerSetForfeitPolicy、SpecPartyPermissions | 反例：D9 `msg.sender == client`；SpecLedgerSetForfeitPolicy 14 条全部 unknown，无反例 |
+| S2 `setForfeitPolicy` 不检查订单状态（接单后仍能修改） | 4 | SpecLedgerSetForfeitPolicy、SpecPartyPermissions | 60 s：两个合约都无反例；300 s 重跑：反例 P6 `stateBefore == Initialized`，SpecLedgerSetForfeitPolicy 其余 13 条证明；SpecPartyPermissions 中 D9 的同一断言仍 unknown |
+| S3 `setForfeitPolicy` 给捐赠池加 1 | 9 | SpecLedgerSetForfeitPolicy | 反例：P5（捐赠池不变）；`check_pool_frame.py` 也报失败 |
+| S4 建单存 Lock | 31 | SpecLedgerCreateOrder、SpecDirectCreate | 反例：P6（建单存 Donate）；D1 的策略断言 |
+| S5 `setForfeitPolicy` 接受 Default | 2 | SpecLedgerSetForfeitPolicy、SpecPartyPermissions | 反例：P7（已签发订单不存 Default）；D9 `policy != ForfeitPolicy.Default` |
+| S6 去掉 `setForfeitPolicy` 的 `nonReentrant` | 0 | 无（CHC 不检查重入） | `.cursor` 重入检查失败：`guard setForfeitPolicy=FALSE`，`test_deposit_callback_cannot_change_forfeit_policy` 失败，TLC 通过。主套件没有测这把锁；白皮书 §5.3 只要求提现与充值入口 `nonReentrant`，setter 的锁是合约多加的防护 |
 
-13 个变异体全部在预期的性质上得到反例。除 M1、M2 的重跑外，都在 `0f1e641` 的规约文件上运行；这些合约的文本到 `e42a957` 没有变化。运行时主机有其他负载（负载 4 至 6）。日志在 `results/e42a957/mutants/`。
+L4（“Default 不再存为 Donate”）随 issue #11 退役：建单不再接收策略，没有 Default 可存；S4 检查建单存下的值。日志在 `results/fd772e2/mutants/`，300 s 的重跑在 `<编号>-rerun/`。
 
 ## 不在形式化范围内
 
 以下内容由 Foundry 测试覆盖（`TESTS/unit/DirectCreate.t.sol`、`TESTS/unit/ForfeitPolicy.t.sol`、`TESTS/invariant/` 等）：
 
 - 事件及其顺序（SMTChecker 不检查事件）；
+- `setForfeitPolicy` 在暂停期间可用，以及“接单前修改、接单冻结修改后的值”的先后顺序（`TESTS/unit/ForfeitPolicy.t.sol`）；
+- 未知订单号上的 `setForfeitPolicy`：未知订单的 client 为 0，任何真实发送者都不等于它，所以调用回滚。证明里的调用者条件写作 `msg.sender == client`，模型不排除零地址发送者，因此这一点由单元测试与链上流程覆盖；
 - `nonReentrant` 重入保护；
 - 真实 ERC‑20 交互（SafeERC20、余额差校验）、ETH 的实际转账、`withdraw`、签名有效性（EIP‑712、ECDSA、ERC‑1271）、治理与暂停时间锁、手续费的精确数值；
 - 跨订单的偿付能力：全部 `_balances`、escrow、捐赠池与锁定余额之和与合约实际持有的代币和 ETH 的比较；
@@ -150,7 +164,7 @@ BMC 引擎不适用于本模型（2026‑12‑07 实测，当时的模型还含�
 ```
 SOLC=/path/to/solc-0.8.31 TESTS/formal/run-smtchecker.sh                       # 全部合约，单查询 120 s
 SOLC=/path/to/solc-0.8.31 SMT_TIMEOUT_MS=600000 TESTS/formal/run-smtchecker.sh SpecDirectFunding   # 单个合约
-.claude/skills/formal-escrow-ledger/scripts/ledger run                         # 托管账本的 14 个合约，单查询 600 s
+.claude/skills/formal-escrow-ledger/scripts/ledger run                         # 托管账本的 15 个合约，单查询 600 s
 python3 TESTS/formal/check_pool_frame.py                                       # P4、P5 的结构检查，约 1 s
 python3 TESTS/formal/check_payouts_split.py                                    # payout 拆分核对
 ```
@@ -158,6 +172,10 @@ python3 TESTS/formal/check_payouts_split.py                                    #
 环境变量：`SMT_TIMEOUT_MS`（`run-smtchecker.sh` 默认 120000，`ledger run` 默认 600000）、`OUT_DIR`（默认 `out/smtchecker`，日志按合约分文件）。退出码：0 全部证明；1 有反例或工具错误；3 有断言未证出。
 
 ## 历史结果（按适用版本保留）
+
+### issue #11 之前（规约与模型 `e42a957`，合约 `9a3fd04`）
+
+当时建单入口接收策略参数，Default 存为 Donate，策略建单后不再改变，没有 `setForfeitPolicy`。2026‑12‑08 的最终运行：建单与权限 39 个断言全部证明（两条 D8 分别在单查询 1800 s、3600 s 下证明）；托管账本 14 个合约 138 个断言，CHC 证明 121 个，17 个 unknown 全部是 12 个不写池的入口的 P4、P5，由 `check_pool_frame.py` 覆盖；13 个变异体（C1 至 C3、L1 至 L4、M1 至 M6）全部在预期性质上得到反例；0 个反例。途中发现并修正了 `settleWithSigs` 证明中 `msg.data[0:0]` 造成的空真（见上文“规约修正”）。日志与每个结果所用的文件版本在 `results/e42a957/`。
 
 ### issue #4 代下单入口（`CreateOrderForSpec.sol`，至 `307292f`；已随 issue #9 退役）
 
