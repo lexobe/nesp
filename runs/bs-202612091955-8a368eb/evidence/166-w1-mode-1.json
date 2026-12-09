@@ -1,0 +1,57 @@
+{
+  "label": "w1-mode-1",
+  "action": {
+    "role": "outsider",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "sig": "setMode(uint8)",
+    "args": [
+      "1"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x1dad8",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x1a845b0147b9621a7750d7756ee3926be9528422be3fc20e78655a01cd19ed5d",
+    "transactionIndex": "0x2",
+    "blockHash": "0xdf1c0b6306cfd7f4ffea09ccbaf868bae752d462683b9d47ca43db7d7062eea8",
+    "blockNumber": "0x4265f42",
+    "gasUsed": "0xaa8d",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x96211b8c00003070da8740c280791774ec0caf7b",
+    "to": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "contractAddress": null,
+    "l1GasPrice": "0x61cf",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x28cc0",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x748",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 29,
+  "events": [],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "w1-mode-1",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "value": "0",
+    "data": "0x21175b4a0000000000000000000000000000000000000000000000000000000000000001",
+    "block": 69623618,
+    "timestamp": 1796846592,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x1a845b0147b9621a7750d7756ee3926be9528422be3fc20e78655a01cd19ed5d",
+    "logs": []
+  },
+  "checks": [],
+  "pass": true
+}
