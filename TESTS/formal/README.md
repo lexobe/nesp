@@ -47,16 +47,23 @@
 | D5 | `acceptOrder`、`markReady`、`extendReview` 仅限 contractor；`extendDue` 仅限 client；`raiseDispute`、`cancelOrder` 仅限双方 | `SpecPartyPermissions` 中除 `proveApproveOnlyClient`、`proveSetForfeitPolicyOnlyClientWhileInitialized` 外的 6 个 | 证明 6/6 |
 | D6 | `approveReceipt` 仅限 client | `SpecPartyPermissions.proveApproveOnlyClient` | 证明 1/1 |
 | D7 | `cancelOrder` 后状态 Cancelled、escrow 清零；escrow > 0 时恰好记账一笔，记给 `client`，金额等于原 escrow | `SpecCancelPayouts.proveCancelRefundsClient` | 证明 6/6 |
-| D8 | 结清（`approveReceipt`、`timeoutSettle`）只记账给该单的 client、contractor、feeRecipient | `SpecApprovePayouts` 第 231 行、`SpecTimeoutPayouts` 第 241 行 | approve 证明；timeout unknown（见下） |
+| D8 | 结清（`approveReceipt`、`timeoutSettle`）只记账给该单的 client、contractor、feeRecipient | `SpecApprovePayouts` 第 231 行、`SpecTimeoutPayouts` 第 241 行 | approve 由 CHC 证明；timeout 的整函数 CHC 仍 unknown，两个入口都由分解证明（引理 C 加结构检查，见下） |
 | D8′ | 结清后 escrow 清零 | 同上，第 232、242 行 | 证明 2/2（approve 一条由聚焦重跑证明，见下） |
 | D9 | `setForfeitPolicy` 只在订单处于 Initialized、调用者是其 client、输入不是 Default 时成功；成功后存储输入，状态、client、contractor 与 escrow 都不变（issue #11） | `SpecPartyPermissions.proveSetForfeitPolicyOnlyClientWhileInitialized` | 证明 7/7 |
 
-合计 46 个断言：证明 45 个，unknown 1 个（`timeoutSettle` 的 D8），0 个反例。`check_payouts_split.py` 通过（三个 payout 合约逐字等于 `307292f` 上 `SpecForPayouts` 的拆分）。
+合计 46 个断言：CHC 证明 45 个，unknown 1 个（`timeoutSettle` 的 D8），0 个反例。这 1 个 unknown 另由下面的分解证明，但整函数仍不算 CHC 证明。`check_payouts_split.py` 通过（三个 payout 合约逐字等于 `307292f` 上 `SpecForPayouts` 的拆分）。
 
 D8 与 D8′ 的重跑（目录都在 `results/fd772e2/` 下）：
 - 600 s：approve 证明 D8，D8′ unknown；timeout 两条都 unknown。
 - `SpecApprovePayouts` 在 1800 s、3600 s 下重跑，D8′ 仍 unknown。聚焦重跑 `focus-approve-d8p/FocusPayoutsSpec.sol.txt` 逐字复制这个证明函数，只删去 D8 一条，单查询 3600 s 下 42 s 证明。删去断言只会让更多路径到达保留的断言，所以这个证明蕴含原函数中的 D8′。
 - `SpecTimeoutPayouts` 在 3600 s 下证明 D8′，D8 仍 unknown。只保留 D8 的聚焦重跑（`focus-timeout-d8/`）在 187 s 时由求解器返回 unknown，没有用完时限。单查询 7200 s 的整合约重跑（`direct-7200s/`）用了 10200 s，D8′ 证明，D8 仍 unknown。
+- **D8 的分解证明（issue #13）**：D8 与金额无关，所以拆成两部分，避开 `_settle` 中的手续费乘除。
+  - 引理 C：`SettlePartiesSpec.sol` 的三个合约，由 CHC 证明，每条 12 至 13 s。内容是：从 `env*` 能设出的任意状态出发，收款方取自该单 client、contractor 或 feeRecipient 字段的一次 `_credit`，不增加局外记账计数。币种与金额任意。
+  - 结构检查 S：`check_settle_parties.py`，在同一模型上检查四件事。S1：计数只在 `_modelRecordCredit` 中、按当事方条件加一。S2：`_modelRecordCredit` 只由 `_credit` 调用，且原样传入自己的 `orderId` 和 `to`。S3：两个入口可达的每次 `_credit` 调用，都以 `orderId` 和 `_orders[orderId]` 的当事方字段为前两个参数；可达代码不写当事方字段，不整体赋值或删除订单，不声明 storage 指针。S4：两个证明函数先清零计数，调用入口一次，再断言。
+  - 推理：由 S，计数只能在每次 `_credit` 中变化；比较时 `to` 等于它被读出时的字段值。由 C，这样的一次记账不增加计数。所以对任意输入与起始状态，D8 在两个入口上都成立，与 `_settle` 算出的金额无关。
+  - 能失败：9 个注入缺陷各使结构检查失败一次；把引理 C 的收款方换成任意地址，CHC 在 29 s 给出反例。
+  - 未收敛的尝试：不加守卫、按入口原样直接调用 `_settle` 的引理，600 s 下仍 unknown。
+  - 证据在 `results/fd772e2/d8-decomposition/`。这是"CHC 引理加代码结构检查"的证明，不是整函数的 CHC 证明；`SpecTimeoutPayouts` 第 241 行在 CHC 中仍记为 unknown。CI 每次运行结构检查，`formal.yml` 运行引理 C。
 - issue #11 之前（`e42a957`），同一合约文本在 1800 s 与 3600 s 下证明了两条 D8。`timeoutSettle`、`_settle`、`_credit` 自 issue #9 起未变；模型多了 issue #11 的 `setForfeitPolicy`，建单也改了，Spacer 的结果随模型与 AST 编号波动。unknown 不是反例。D8 的行为另由单元测试与不变量 `invariant_OutsiderHasNoClaims`、`invariant_SingleCreditPerOrder` 覆盖，它们是抽样，不是证明。
 
 **与退役证明的对应**：D1 取代 F1 与 F3（F1 证明的是“`client` 等于参数”，入口已删除）；D2 取代 F2 中 contractor 的两条，F2 的“`client == 0` 时回滚”随参数一起退役（`msg.sender` 不会是零地址）；D3、D4 取代 F4、F5，其中“`client` 等于参数、扣款方不是 client”改为“`client` 与扣款方都是调用者”；D5 至 D8′ 依次对应 F6、F6′、F7、F8、F8′，性质不变。

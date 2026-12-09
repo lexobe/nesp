@@ -1,0 +1,24 @@
+$ python3 TESTS/formal/results/fd772e2/d8-decomposition/faults.py SCRATCH
+F1 payout to msg.sender: exit 1
+    FAIL  S3: approveReceipt: _settle calls _credit(orderId, msg.sender, _orders[orderId].tokenAddr, payout, BalanceKind.Payout)
+    FAIL  S3: timeoutSettle: _settle calls _credit(orderId, msg.sender, _orders[orderId].tokenAddr, payout, BalanceKind.Payout)
+F2 _settle rewrites contractor: exit 1
+    FAIL  S3: approveReceipt: _settle writes a party field
+    FAIL  S3: timeoutSettle: _settle writes a party field
+F3 recorder skips feeRecipient: exit 1
+    FAIL  S1: _modelRecordCredit does not increment modelCreditsOutsideParties exactly once under the party condition
+F4 _credit reassigns to: exit 1
+    FAIL  S2: _credit assigns to or orderId
+F5 second writer of the counter: exit 1
+    FAIL  S1: modelCreditsOutsideParties is written by ['_modelRecordCredit', '_settle'], expected only _modelRecordCredit
+F6 storage pointer in timeoutSettle: exit 1
+    FAIL  S3: timeoutSettle: timeoutSettle declares a storage pointer or uses assembly
+F7 credit to another order: exit 1
+    FAIL  S3: approveReceipt: _settle calls _credit(orderId, _orders[orderId + 1].feeRecipient, _orders[orderId].tokenAddr, fee, BalanceKind.Fee)
+    FAIL  S3: timeoutSettle: _settle calls _credit(orderId, _orders[orderId + 1].feeRecipient, _orders[orderId].tokenAddr, fee, BalanceKind.Fee)
+F8 spec clears the counter after the call: exit 1
+    FAIL  S4: SpecTimeoutPayouts does not reset, call timeoutSettle once and assert modelCreditsOutsideParties == 0 first
+F9 whole-order assignment in _settle: exit 1
+    FAIL  S3: approveReceipt: _settle assigns or deletes a whole order
+    FAIL  S3: timeoutSettle: _settle assigns or deletes a whole order
+caught 9 of 9[exit 0]

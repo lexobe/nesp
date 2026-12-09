@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {AnyStateHarness} from "./DirectCreateSpec.sol";
+import {SettleActor} from "../../CONTRACTS/core/Types.sol";
+
+// D8 decomposition, lemma. timeoutSettle and approveReceipt both end in _settle(orderId, _orders[orderId].escrow, actor)
+// after guards that only read storage and revert. These call _settle exactly that way from any state the env* setters
+// reach, with no guard at all, so a proof here covers every state from which either entry reaches _settle.
+contract SpecSettleLemmaTimeout is AnyStateHarness {
+    function proveSettleAsTimeoutCreditsOnlyParties(uint256 orderId) external {
+        _resetGhosts();
+        _settle(orderId, _orders[orderId].escrow, SettleActor.Timeout);
+        assert(modelCreditsOutsideParties == 0);
+    }
+}
+
+contract SpecSettleLemmaClient is AnyStateHarness {
+    function proveSettleAsClientCreditsOnlyParties(uint256 orderId) external {
+        _resetGhosts();
+        _settle(orderId, _orders[orderId].escrow, SettleActor.Client);
+        assert(modelCreditsOutsideParties == 0);
+    }
+}

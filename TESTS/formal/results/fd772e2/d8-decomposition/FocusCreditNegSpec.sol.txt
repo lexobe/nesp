@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {AnyStateHarness} from "./DirectCreateSpec.sol";
+import {BalanceKind} from "../../CONTRACTS/core/Types.sol";
+
+// Negative control for lemma C: the recipient is an arbitrary address, so a credit outside the parties must be found.
+contract SpecCreditLemmaNegative is AnyStateHarness {
+    function proveCreditToAnyone(uint256 orderId, address to, address tokenAddr, uint256 amount) external {
+        _resetGhosts();
+        _credit(orderId, to, tokenAddr, amount, BalanceKind.Payout);
+        assert(modelCreditsOutsideParties == 0);
+    }
+}
