@@ -167,7 +167,7 @@ contract ReentrancySkillTest is NESPHarness {
         CallbackToken taxed = new CallbackToken(core);
         taxed.mint(client, 50 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
         taxed.arm(id, abi.encodeWithSignature("cancelOrder(uint256)", id));
         vm.startPrank(client);
         taxed.approve(address(core), 4 ether);
@@ -188,7 +188,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.startPrank(client);
         taxed.approve(address(core), 2 ether);
         uint256 id = core.createAndDeposit(
-            address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default, 2 ether
+            address(taxed), contractor, DUE, REV, DIS, address(0), 0, 2 ether
         );
         vm.stopPrank();
         assertEq(id, predicted);
@@ -201,7 +201,7 @@ contract ReentrancySkillTest is NESPHarness {
         CallbackToken taxed = new CallbackToken(core);
         taxed.mint(client, 50 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
         taxed.arm(id, abi.encodeWithSignature("acceptOrder(uint256)", id));
         vm.startPrank(client);
         taxed.approve(address(core), 1 ether);
@@ -222,7 +222,7 @@ contract ReentrancySkillTest is NESPHarness {
         ReenterPull puller = new ReenterPull(core, abi.encodeWithSignature("withdraw(address)", address(0)));
         vm.deal(address(puller), 1 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(0), address(puller), DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(0), address(puller), DUE, REV, DIS, address(0), 0);
         vm.prank(client);
         core.depositEscrow{value: ONE}(id, ONE);
         vm.prank(address(puller));
@@ -271,7 +271,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.prank(client);
         (bool ok,) = address(core).call(
             abi.encodeWithSignature(
-                "createOrder(address,address,uint48,uint48,uint48,address,uint16, ForfeitPolicy.Default)",
+                "createOrder(address,address,uint48,uint48,uint48,address,uint16)",
                 address(0),
                 contractor,
                 DUE,
@@ -295,7 +295,7 @@ contract ReentrancySkillTest is NESPHarness {
         DepositDuringWithdraw puller = new DepositDuringWithdraw(core);
         vm.deal(address(puller), 1 ether);
         vm.prank(address(puller));
-        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
         vm.prank(address(puller));
         core.depositEscrow{value: ONE}(refundId, ONE);
         vm.prank(address(puller));
@@ -314,14 +314,14 @@ contract ReentrancySkillTest is NESPHarness {
         ClientDuringWithdraw hook = new ClientDuringWithdraw(core);
         vm.deal(address(hook), 10 ether);
         vm.prank(address(hook));
-        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 refundId = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
         vm.prank(address(hook));
         core.depositEscrow{value: ONE}(refundId, ONE);
         vm.prank(address(hook));
         core.cancelOrder(refundId);
 
         vm.prank(address(hook));
-        uint256 live = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 live = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
         vm.prank(address(hook));
         core.depositEscrow{value: 1}(live, 1);
         vm.prank(contractor);

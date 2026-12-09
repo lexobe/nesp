@@ -28,10 +28,10 @@ Preconditions:
 - **Fund three orders.** The client funds order 1 with 1 ETH, order 2 with 4 tokens and a 2.5% fee to `feeto`, and order 3 with 1 ETH.
 
   ```bash
-  $NESPV send create-1 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
+  $NESPV send create-1 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
   $NESPV send approve-2 client token "approve(address,uint256)" $CORE 4000000000000000000 --events Approval
-  $NESPV send create-2 client core "$CREATE_AND_DEPOSIT" $TOKEN $CONTRACTOR 0 0 0 $FEETO 250 0 4000000000000000000 --events OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet
-  $NESPV send create-3 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
+  $NESPV send create-2 client core "$CREATE_AND_DEPOSIT" $TOKEN $CONTRACTOR 0 0 0 $FEETO 250 4000000000000000000 --events OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet
+  $NESPV send create-3 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
   ```
 
 - **Accept and approve from Executing.** Only the contractor can accept. Only the client can approve. Approval credits the whole escrow to the contractor as `Payout`, settles with actor `Client`, and the contractor withdraws 1 ETH.

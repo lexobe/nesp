@@ -104,7 +104,7 @@ contract EdgeCaseSkillTest is NESPHarness {
         FeeOnTransferToken taxed = new FeeOnTransferToken();
         taxed.mint(client, 100 ether);
         vm.prank(client);
-        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
         vm.startPrank(client);
         taxed.approve(address(core), 10 ether);
         vm.expectRevert(bytes("Transfer amount mismatch"));
@@ -145,20 +145,20 @@ contract EdgeCaseSkillTest is NESPHarness {
         core.setFeeValidator(address(0));
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 1, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 1);
         AlwaysYesValidator yes = new AlwaysYesValidator();
         vm.prank(governance);
         core.setFeeValidator(address(yes));
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 10_001, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, 10_001);
     }
 
     function test_withdraw_eth_failure_restores_credit() public {
         RejectEth sink = new RejectEth();
         vm.deal(address(sink), 1);
         vm.prank(client);
-        uint256 id = core.createOrder(address(0), address(sink), DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        uint256 id = core.createOrder(address(0), address(sink), DUE, REV, DIS, address(0), 0);
         vm.prank(client);
         core.depositEscrow{value: ONE}(id, ONE);
         vm.prank(address(sink));

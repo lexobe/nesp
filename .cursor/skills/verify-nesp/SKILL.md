@@ -61,7 +61,7 @@ The helper is `.cursor/skills/verify-nesp/scripts/control-nesp`. It talks to the
 
 ```bash
 .cursor/skills/verify-nesp/scripts/control-nesp call "nextOrderId()(uint256)"
-.cursor/skills/verify-nesp/scripts/control-nesp send --as client --sig "createOrder(address,address,uint48,uint48,uint48,address,uint16,uint8)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0 --arg 0
+.cursor/skills/verify-nesp/scripts/control-nesp send --as client --sig "createOrder(address,address,uint48,uint48,uint48,address,uint16)" --arg token:eth --arg party:contractor --arg 86400 --arg 86400 --arg 604800 --arg token:eth --arg 0
 .cursor/skills/verify-nesp/scripts/control-nesp order 1
 .cursor/skills/verify-nesp/scripts/control-nesp balance core
 .cursor/skills/verify-nesp/scripts/control-nesp withdrawable token:eth party:client
