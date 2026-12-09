@@ -1,6 +1,4 @@
-Compiling 1 files with Solc 0.8.24
-Solc 0.8.24 finished in 6.47s
-Compiler run successful!
+No files changed, compilation skipped
 
 Ran 8 tests for harness/AccessControl.t.sol:AccessControlSkillTest
 [PASS] test_create_is_open_and_rejects_self_dealing() (gas: 269521)
@@ -11,8 +9,8 @@ Ran 8 tests for harness/AccessControl.t.sol:AccessControlSkillTest
 [PASS] test_party_gates_on_live_orders() (gas: 769540)
 [PASS] test_timeouts_are_permissionless_and_signature_settle_is_relayed() (gas: 1406801)
 [PASS] test_withdraw_pays_only_the_credited_account() (gas: 454496)
-Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 13.78ms (9.76ms CPU time)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 25.68ms (19.67ms CPU time)
 
-Ran 1 test suite in 15.92ms (13.78ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
+Ran 1 test suite in 42.86ms (25.68ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

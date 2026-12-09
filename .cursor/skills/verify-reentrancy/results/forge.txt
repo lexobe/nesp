@@ -1,6 +1,4 @@
-Compiling 1 files with Solc 0.8.24
-Solc 0.8.24 finished in 8.70s
-Compiler run successful!
+No files changed, compilation skipped
 
 Ran 9 tests for harness/Reentrancy.t.sol:ReentrancySkillTest
 [PASS] test_client_can_extend_due_from_withdraw_callback() (gas: 964240)
@@ -12,8 +10,8 @@ Ran 9 tests for harness/Reentrancy.t.sol:ReentrancySkillTest
 [PASS] test_withdraw_callback_cannot_deposit_another_order() (gas: 879731)
 [PASS] test_withdraw_callback_cannot_withdraw_twice() (gas: 935758)
 [PASS] test_withdraw_forfeit_callback_cannot_pull_twice() (gas: 1174486)
-Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 10.58ms (6.12ms CPU time)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 14.43ms (8.56ms CPU time)
 
-Ran 1 test suite in 46.67ms (10.58ms CPU time): 9 tests passed, 0 failed, 0 skipped (9 total tests)
+Ran 1 test suite in 54.94ms (14.43ms CPU time): 9 tests passed, 0 failed, 0 skipped (9 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

@@ -1,6 +1,4 @@
-Compiling 7 files with Solc 0.8.24
-Solc 0.8.24 finished in 4.09s
-Compiler run successful!
+No files changed, compilation skipped
 
 Ran 8 tests for harness/EdgeCases.t.sol:EdgeCaseSkillTest
 [PASS] test_deposit_rejects_terminal_and_disputing() (gas: 640349)
@@ -11,8 +9,8 @@ Ran 8 tests for harness/EdgeCases.t.sol:EdgeCaseSkillTest
 [PASS] test_missing_order_deposit_reverts_not_found() (gas: 109934)
 [PASS] test_withdraw_eth_failure_restores_credit() (gas: 522529)
 [PASS] test_zero_amounts_revert() (gas: 280350)
-Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 6.58ms (3.68ms CPU time)
+Suite result: ok. 8 passed; 0 failed; 0 skipped; finished in 12.17ms (3.42ms CPU time)
 
-Ran 1 test suite in 14.28ms (6.58ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
+Ran 1 test suite in 39.83ms (12.17ms CPU time): 8 tests passed, 0 failed, 0 skipped (8 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.
