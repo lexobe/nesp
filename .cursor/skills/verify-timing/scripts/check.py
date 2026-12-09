@@ -8,6 +8,7 @@ check in settleWithSigs fails DisputeComplementary. Exit 1 keeps that finding.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -21,8 +22,14 @@ SKILL = Path(__file__).resolve().parents[1]
 MODEL = SKILL / "model"
 
 
+def widened(body: str) -> str:
+    # bb824c0 adds each deadline in uint256 (uint256(order.readyAt) + uint256(order.revSec)) so
+    # it cannot overflow uint48. The comparison is the same, so read the widened form as the plain one.
+    return re.sub(r"uint256\(\s*order\.(\w+)\s*\)", r"order.\1", body)
+
+
 def flags_from_source() -> dict[str, bool]:
-    src = load_core(ROOT)
+    src = widened(load_core(ROOT))
     _, mark = find_decl(src, "function", "markReady")
     _, raised = find_decl(src, "function", "raiseDispute")
     _, cancel = find_decl(src, "function", "cancelOrder")

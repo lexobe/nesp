@@ -141,9 +141,8 @@ contract InvariantTest is StdInvariant, Test {
      * @dev Verified by checking ghost variables: withdrawn ≤ deposited
      */
     function invariant_PullSemanticsOnly_ETH() public view {
-        // All withdrawn ETH must have been deposited first
         assertLe(
-            handler.ghost_ethWithdrawn(),
+            handler.ghost_ethWithdrawn() + handler.ghost_ethForfeitWithdrawn(),
             handler.ghost_ethDeposited(),
             "INV.10 violation: withdrew more ETH than deposited"
         );
@@ -154,7 +153,7 @@ contract InvariantTest is StdInvariant, Test {
      */
     function invariant_PullSemanticsOnly_ERC20() public view {
         assertLe(
-            handler.ghost_tokenWithdrawn(),
+            handler.ghost_tokenWithdrawn() + handler.ghost_tokenForfeitWithdrawn(),
             handler.ghost_tokenDeposited(),
             "INV.10 violation: withdrew more tokens than deposited"
         );
@@ -200,6 +199,28 @@ contract InvariantTest is StdInvariant, Test {
             Order memory order = core.getOrder(i);
             assertTrue(order.client != order.contractor, "INV.1 violation: self-dealing detected");
         }
+    }
+
+    function invariant_CreatorHasNoClaims() public view {
+        address creator = handler.creator();
+
+        assertEq(core.withdrawableOf(address(0), creator), 0, "creator credited ETH");
+        assertEq(core.withdrawableOf(address(token), creator), 0, "creator credited ERC-20");
+
+        uint256 nextId = core.nextOrderId();
+        for (uint256 i = 1; i < nextId; i++) {
+            Order memory order = core.getOrder(i);
+            assertTrue(order.client != creator, "creator became client");
+            assertTrue(order.contractor != creator, "creator became contractor");
+        }
+    }
+
+    function invariant_NoSignatureSettlementAfterDisputeExpiry() public view {
+        assertFalse(handler.ghost_lateSettleSucceeded(), "settleWithSigs succeeded after dispute expiry");
+    }
+
+    function invariant_OnlyGovernanceWithdrawsForfeit() public view {
+        assertFalse(handler.ghost_nonGovForfeitWithdrawSucceeded(), "non-governance withdrew forfeited funds");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -254,8 +275,8 @@ contract InvariantTest is StdInvariant, Test {
             address actor = handler.actors(i);
             total += core.withdrawableOf(tokenAddr, actor);
         }
-        // Also check governance
         total += core.withdrawableOf(tokenAddr, governance);
+        total += core.withdrawableOf(tokenAddr, handler.creator());
     }
 
     /**
@@ -291,6 +312,8 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("\n=== Invariant Test Statistics ===");
         console2.log("Orders created (ETH):", handler.callCount_createAndDepositETH());
         console2.log("Orders created (ERC20):", handler.callCount_createAndDepositERC20());
+        console2.log("Orders created for (ETH):", handler.callCount_createAndDepositForETH());
+        console2.log("Orders created for (ERC20):", handler.callCount_createAndDepositForERC20());
         console2.log("acceptOrder calls:", handler.callCount_acceptOrder());
         console2.log("markReady calls:", handler.callCount_markReady());
         console2.log("approveReceipt calls:", handler.callCount_approveReceipt());
@@ -299,6 +322,12 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("timeoutSettle calls:", handler.callCount_timeoutSettle());
         console2.log("timeoutForfeit calls:", handler.callCount_timeoutForfeit());
         console2.log("withdraw calls:", handler.callCount_withdraw());
+        console2.log("driveToDispute calls:", handler.callCount_driveToDispute());
+        console2.log("settleWithSigs calls:", handler.callCount_settleWithSigs());
+        console2.log("  with an ERC-1271 party:", handler.callCount_settleWithSigs1271());
+        console2.log("late settleWithSigs attempts:", handler.callCount_lateSettleAttempt());
+        console2.log("withdrawForfeit (governance):", handler.callCount_withdrawForfeit());
+        console2.log("withdrawForfeit attempts (others):", handler.callCount_nonGovForfeitAttempt());
         console2.log("\nGhost variables:");
         console2.log("ETH deposited:", handler.ghost_ethDeposited());
         console2.log("ETH withdrawn:", handler.ghost_ethWithdrawn());

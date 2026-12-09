@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Minimal z3 CLI shim over the system libz3 (C API via ctypes).
+
+solc >= 0.8.30 runs `z3 -in -smt2 [-t:N | rlimit=N] key=value ...` and pipes an
+SMT-LIB2 script on stdin. This shim implements exactly that interface with
+Z3_eval_smtlib2_string, for hosts that have libz3 but no z3 executable.
+"""
+import ctypes
+import ctypes.util
+import os
+import sys
+
+
+def load_libz3():
+    candidates = [os.environ.get("LIBZ3"), ctypes.util.find_library("z3"), "libz3.so.4", "libz3.so"]
+    for name in candidates:
+        if not name:
+            continue
+        try:
+            return ctypes.CDLL(name)
+        except OSError:
+            continue
+    sys.stderr.write("z3 shim: libz3 not found (set LIBZ3=/path/to/libz3.so)\n")
+    sys.exit(2)
+
+
+def main(argv):
+    if "--version" in argv or "-version" in argv:
+        z3 = load_libz3()
+        major, minor, build, rev = (ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint(), ctypes.c_uint())
+        z3.Z3_get_version(ctypes.byref(major), ctypes.byref(minor), ctypes.byref(build), ctypes.byref(rev))
+        print(f"Z3 version {major.value}.{minor.value}.{build.value} (libz3 shim)")
+        return 0
+
+    z3 = load_libz3()
+    z3.Z3_global_param_set.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    z3.Z3_mk_config.restype = ctypes.c_void_p
+    z3.Z3_mk_context.argtypes = [ctypes.c_void_p]
+    z3.Z3_mk_context.restype = ctypes.c_void_p
+    z3.Z3_del_config.argtypes = [ctypes.c_void_p]
+    z3.Z3_eval_smtlib2_string.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    z3.Z3_eval_smtlib2_string.restype = ctypes.c_char_p
+
+    script_path = None
+    for arg in argv:
+        if arg in ("-in", "-smt2"):
+            continue
+        if arg.startswith("-t:"):
+            z3.Z3_global_param_set(b"timeout", arg[3:].encode())
+        elif "=" in arg and not arg.startswith("-"):
+            key, value = arg.split("=", 1)
+            z3.Z3_global_param_set(key.encode(), value.encode())
+        elif not arg.startswith("-"):
+            script_path = arg
+
+    if script_path:
+        with open(script_path, "r", encoding="utf-8") as f:
+            script = f.read()
+    else:
+        script = sys.stdin.read()
+
+    cfg = z3.Z3_mk_config()
+    ctx = z3.Z3_mk_context(cfg)
+    z3.Z3_del_config(cfg)
+    # The default C-API error handler prints "Error: <output>" and exits; the z3 CLI instead
+    # reports command errors inline as (error "...") and continues. Disable the handler.
+    z3.Z3_set_error_handler.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    z3.Z3_set_error_handler(ctx, None)
+    out = z3.Z3_eval_smtlib2_string(ctx, script.encode())
+    sys.stdout.write((out or b"").decode())
+    sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

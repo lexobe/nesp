@@ -79,10 +79,10 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
   - 失败语义：当 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置（零地址）或 `validate(...)` 返回 `false`，创建入口 MUST `revert`（错误命名示例化，语义须一致）。
 - 默认值：若 `dueSec/revSec/disSec` 传入 0，则采用协议默认 `D_due=1d=86_400s`、`D_rev=1d=86_400s`、`D_dis=7d=604_800s`；入库与事件需记录替换后的“生效值”。
 - 修改规则：`E` 仅可单调增加；`D_due/D_rev` 仅允许在争议发生前单调延后；`D_dis` 自设置后固定，不提供延长入口。
-- 有界性：三者必须为有限值且大于 0；为抵御重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出估计）。
+- 有界性：三者必须为有限值且大于 0；为抵御重组，`D_dis ≥ 2·T_reorg`（由部署方按目标链给出估计）。截止时间 `startTime + D_due`、`readyAt + D_rev`、`disputeStart + D_dis` MUST 按精确整数和计算；锚点与窗口取存储类型允许的任意值时，该计算不得溢出、回滚或截断，§3.3 的守卫照常判定。
 - 零值约定：仅在创建入口可传入 0 表示“采用默认值”，其余接口与持久化字段不得为 0。
   - HOW（≤3，可复现）：
-    1) Client 在 `createOrder/createAndDeposit` 提交 `{tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps}`；
+    1) Client 在 `createOrder/createAndDeposit` 提交 `{tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps}`，或由调用方在 `createOrderFor/createAndDepositFor` 代为提交并以参数指定 `client`（见 §6.3）；
     2) Contractor 通过 `acceptOrder` 表示对上述参数的链上确认（隐式同意）；
     3) 自此参数固化：仅允许 `E` 单调增加与 `D_due/D_rev` 在“未进入 Disputing 前”单调延后（见 §3.2），其余修改路径不提供；链下协商可作为 1)/2) 的前置，但不改变链上固化与守卫口径。
 
@@ -135,6 +135,7 @@ NESP 正是这样的底座：**链下协商，链上约束；以对称没收威�
     - 主体解析与归因（信息性）：若实现支持 2771/4337，则解析得到的 `subject` 作为扣款主体并记录于事件 `from`；否则以 `msg.sender` 作为 `from`；`via` 记录调用通道来源，供审计溯源，不作为授权判据。
   - Effects：`escrow ← escrow + amount`（单调增加），触发 `EscrowDeposited`。
   - Failure：
+    - 订单不存在（`orderId` 未创建）MUST `revert`（建议错误名：`ErrOrderNotFound`）；
     - `state ∈ {Disputing, Settled, Forfeited, Cancelled}` MUST `revert`（`ErrFrozen` 或 `ErrInvalidState`）；
     - 资产/转账校验失败 MUST `revert`（`ErrAssetUnsupported` 或等效错误）。
 
@@ -295,6 +296,8 @@ function _safeTransferIn(token, subject, amount) internal {
 ### 5.1 签名与重放
 - 采用 EIP‑712/1271；Domain 至少包含 `{chainId, verifyingContract}`；消息结构（Settlement）至少包含 `{orderId, tokenAddr, amountToSeller(=A), proposer, acceptor, nonce, deadline}`。
 - `amountToSeller ≤ E`；`nonce` 的作用域为 `{orderId, proposer}` 且一次性消费；`deadline` 基于 `block.timestamp` 判定（消费规则参见 §3.3 G.E12 与 §12.1：proposer 必须消费，acceptor 可选）。
+- 签名校验（MUST）：签名者地址有合约代码时，以 ERC‑1271 `isValidSignature(digest, signature)`（`staticcall`）校验，仅当返回魔数 `0x1626ba7e` 时有效；调用回滚、返回其他值或返回数据不足均视为无效。签名者没有代码时，以 ECDSA 恢复校验，并 MUST 拒绝可塑签名（高 `s`）。有代码的签名者不回退到 ECDSA。无效签名 MUST `revert`（`ErrBadSig`）。
+- 合约签名可撤销：以 `settleWithSigs` 执行时的校验结果为准。（信息性）因此合约钱包，包括经 `createOrderFor` 指定为 `client` 的合约钱包，可以签署协商结算；EIP‑7702 委托账户有代码，其委托合约须实现 ERC‑1271。
 - 必须防止跨订单/跨合约/跨链重放。
 
 （信息性）EIP‑712 TypedData 样例（摘录）
@@ -337,10 +340,10 @@ function _safeTransferIn(token, subject, amount) internal {
 ```
 
 ### 5.2 错误映射（统一）（命名示例化，允许等价错误名）
-- `ErrInvalidState`、`ErrExpired`、`ErrBadSig`、`ErrOverEscrow`、`ErrFrozen`、`ErrAssetUnsupported`、`ErrReplay`、`ErrUnauthorized`。
+- `ErrInvalidState`、`ErrExpired`、`ErrBadSig`、`ErrOverEscrow`、`ErrFrozen`、`ErrAssetUnsupported`、`ErrReplay`、`ErrUnauthorized`、`ErrOrderNotFound`。
 
 ### 5.3 交互顺序与重入
-- 提现（含治理提款）`nonReentrant`，遵循 CEI；优先处理 `timeout*` 入口；提现使用 `call` 并检查返回。
+- 提现（含治理提款）与充值入口（`depositEscrow/createAndDeposit/createAndDepositFor`，其 ERC‑20 拉款会调用外部代币合约）`nonReentrant`，遵循 CEI；优先处理 `timeout*` 入口；提现使用 `call` 并检查返回。
 - CEI 范围（规范）：除提现与 ERC‑20 `transferFrom` 外，所有状态变更入口禁止直接向外部地址转账或调用外部不受信任合约；所有状态变更入口均遵循“先校验、再记账、后交互”的顺序。
 
 ### 5.4 时间边界与残余风险
@@ -354,26 +357,31 @@ function _safeTransferIn(token, subject, amount) internal {
 （信息性）证据承诺为可选扩展（NESP‑EVC：Evidence Commitments）；可在应用层增加扩展接口与合约实现，内核不强制，且不纳入本规范评审。
 
 ### 6.1 函数（最小集）
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps)`：创建订单，固化资产/时间锚点与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）。
+- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps)`：创建订单，订单的 `client` 为调用方 `subject`；固化资产/时间锚点与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费；当二者均非零时，创建期 MUST 通过“唯一全局验证器”只读校验）。
 - `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable） ：创建并立即充值指定金额（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`）。
-  - Failure（两入口共通）：
+- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps)`：代下单。订单的 `client` 取参数而非调用方，其余参数与固化口径同 `createOrder`；任何地址均可调用（不设白名单）。触发事件：`OrderCreated`，随后 `OrderCreatedFor`。买方与出资口径见 §6.3。
+- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)`（payable）：代下单并立即充值。托管款由调用方 `subject` 支付（ETH：`msg.value == amount`；ERC‑20：`SafeERC20.safeTransferFrom(subject, this, amount)`），MUST NOT 从 `client` 扣款。依次触发事件：`OrderCreated`、`OrderCreatedFor`、`EscrowDeposited`（`from` 为调用方）。
+  - Failure（以上四个创建入口共通）：
     - 当 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置（零地址）或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
     - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
-- `depositEscrow(orderId, amount)`（payable）：补充托管额，允许 client 或第三方赠与；入口遵守资产与冻结守卫。触发事件：`EscrowDeposited`。
+    - 当 `contractor == client` 时，MUST `revert`（建议错误名：`ErrSelfDealing`）。
+  - Failure（仅代下单入口）：当 `client == address(0)` 时，MUST `revert`（建议错误名：`ErrZeroAddress`）。
+- `depositEscrow(orderId, amount)`（payable）：补充托管额，允许 client 或第三方赠与；入口遵守资产与冻结守卫；`orderId` 不存在时 MUST `revert`（建议错误名：`ErrOrderNotFound`）。触发事件：`EscrowDeposited`。
 - `acceptOrder(orderId)`：承接订单，需 `subject == contractor`，并设置 `startTime`。触发事件：`Accepted`。
 - `markReady(orderId)`：卖方声明交付就绪，仅 `subject == contractor`，设置 `readyAt` 并启动评审窗口。触发事件：`ReadyMarked`。
 - `approveReceipt(orderId)`：买方验证交付并触发结清（`subject == client`）。触发事件：`Settled(actor=Client)` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账；手续费按已固化 `feeRecipient, feeBps` 内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
 - `timeoutSettle(orderId)`：在评审超时后由任意主体触发全额结清。触发事件：`Settled(actor=Timeout)` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账；手续费按已固化参数内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
 - `raiseDispute(orderId)`：进入争议状态，`subject ∈ {client, contractor}`，记录 `disputeStart`。触发事件：`DisputeRaised`。
 - `settleWithSigs(orderId, payload, sig1, sig2)`：争议期内按签名报文结清金额 A（守卫 `A ≤ escrow`）。触发事件：`AmountSettled` 与后续 `BalanceCredited（kind=Payout/Refund/Fee）` 记账（终态为 `Settled`）；手续费按已固化参数内联计算，费用计算遵循 `INV.14` 的 `floor` 规则。
-  - 说明：`payload` 为 EIP‑712 TypedData（见 §5.1）；消息体至少包含 `{orderId, tokenAddr, amountToSeller(=A), proposer, acceptor, nonce, deadline}`，Domain 至少包含 `{chainId, verifyingContract}`；签名校验与防重放口径同 §5.1。
+  - 说明：`payload` 为 EIP‑712 TypedData（见 §5.1）；消息体至少包含 `{orderId, tokenAddr, amountToSeller(=A), proposer, acceptor, nonce, deadline}`，Domain 至少包含 `{chainId, verifyingContract}`；签名校验与防重放口径同 §5.1，签名者可为外部账户（ECDSA）或合约钱包（ERC‑1271）。
+  - 争议窗口：`now ≥ disputeStart + D_dis` 时 MUST `revert`（`ErrExpired`），即使签名自身的 `deadline` 尚未到期（§3.3）；此后托管额只能经 `timeoutForfeit` 进入 ForfeitPool，仅治理可经 `withdrawForfeit` 提取。
 - `timeoutForfeit(orderId)`：争议超时由任意主体触发对称没收。触发事件：`Forfeited(orderId, tokenAddr, amount)`。
 - `cancelOrder(orderId)`：根据守卫（G.E6/G.E7/G.E11）由 client 或 contractor 取消订单。触发事件：`Cancelled`，与后续 `BalanceCredited（kind=Refund）` 记账。
 - `withdraw(tokenAddr)`：提取累计收益或退款（Pull 语义，`nonReentrant`）；成功时触发 `BalanceWithdrawn` 事件。
  - （治理接口）`withdrawForfeit(tokenAddr, to, amount)`：治理提款，将 ForfeitPool 中的罚没资产转出用于协议费用或经社区决议授权的其他用途。
    - Condition：`onlyGovernance`；`amount > 0`；`forfeitBalance[tokenAddr] ≥ amount`。
    - Subject：治理模块地址。
-   - Effects：`forfeitBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`。
+   - Effects：`forfeitBalance[tokenAddr] -= amount`；将资产转给 `to`；ETH 使用 `call{value:amount}`，ERC‑20 使用 `SafeERC20.safeTransfer`，且转出后合约自身余额的减少额 MUST 等于 `amount`，否则整笔回滚、`forfeitBalance` 不变（与 `withdraw` 同口径）。
    - Failure：MUST `revert`（`ErrUnauthorized/ErrAmountZero/ErrInsufficientForfeit` 等）。上述错误命名为示例，实施可采用等价错误名，但语义与守卫必须一致。
 - （治理接口）`setFeeValidator(validator)`：设置全局费用验证器地址（仅影响新创建订单）。
   - Condition：`onlyGovernance` 且 `validator != address(0)`。
@@ -389,6 +397,7 @@ function _safeTransferIn(token, subject, amount) internal {
 
 ### 6.2 事件（最小字段）
 - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps)`：订单建立时触发，固化角色、时间参数与手续费参数（`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）。事件的 `block.timestamp` 视为 `startTime` 候选锚点。
+- `OrderCreatedFor(orderId, creator)`：仅代下单入口（`createOrderFor`/`createAndDepositFor`）触发，紧随同一订单的 `OrderCreated`；`creator` 为调用方 `subject`。是否触发只看入口：直接下单入口（`createOrder`/`createAndDeposit`）不触发；代下单入口即使 `client == creator` 也触发。`OrderCreated` 的字段与含义不变，其中 `client` 始终为订单买方。
 - `EscrowDeposited(orderId, from, amount, newEscrow, via)`：托管额充值成功后触发，记录充值来源与调用通道；未启用受信路径时 `via = address(0)`。
 - `Accepted(orderId, escrow)`：承接订单（进入 Executing）时触发，确认当前托管额；`block.timestamp` 可作为 `startTime` 实际值校验。
 - `ReadyMarked(orderId, readyAt)`：卖方标记交付就绪时触发（进入 Reviewing），固化 `readyAt` 锚点。
@@ -417,6 +426,15 @@ function _safeTransferIn(token, subject, amount) internal {
   - 元交易签名：对需主体守卫的入口可提供 EIP‑712/1271 签名变体，任何地址可提交；核心仅验签与防重放；实现 MAY 记录 `via` 以便审计（最小事件集不要求在除 `EscrowDeposited` 外的事件中携带 `via`）。
 - `depositEscrow` 始终为 permissionless；`via` 仅用于审计与归因，不作为授权判据。
 - 当无法按上述规则确定 `subject` 时，所有需主体守卫的入口 MUST `revert`（`ErrUnauthorized`）；授权失败为回滚路径，不触发对应事件。
+- 创建入口的买方与出资方（MUST）：
+  - 直接下单（`createOrder`/`createAndDeposit`）：`client = subject`。
+  - 代下单（`createOrderFor`/`createAndDepositFor`）：`client` 由调用方以参数指定，不经主体解析，也不要求 `client` 签名或事先同意；调用方 `subject` 记为 `creator`（见 `OrderCreatedFor`）。
+  - 出资：创建并充值时，托管款一律由调用方 `subject` 支付，MUST NOT 从 `client` 扣款。
+  - 权限：订单的全部主体守卫只认 `client` 与 `contractor`；`creator` 不因代下单获得任何订单权限，退款记入 `client`。
+  - 内核不设代下单白名单，也不区分调用方是外部账户还是上层合约。
+- 代下单的理由与剩余影响（信息性）：
+  - 被指定的 `client` 只获得权利（确认收货、争议、取消、退款与提现），不承担任何支出，因此无需其签名。反之，若从 `client` 扣款，任何人都可以用他人地址开单、扣走其事先授权给本合约的代币，再由同伙接单并等评审超时放款；故扣款方必须是调用方。
+  - 任何人都可以自付托管款，开立以他人为买方的订单。被指定者没有资金损失，但按地址统计的数据中会出现其未参与的订单；读取方可用 `OrderCreatedFor.creator` 区分此类订单。
 
 （需主体守卫的入口与签名变体覆盖，信息性）
 - 需主体守卫的入口（最小集）：`acceptOrder`（contractor）、`markReady`（contractor）、`approveReceipt`（client）、`raiseDispute`（client/contractor）、`extendDue`（client）、`extendReview`（contractor）、`cancelOrder`（client/contractor）。
@@ -450,7 +468,7 @@ function _safeTransferIn(token, subject, amount) internal {
 - MET.FP3 ForfeitPool 未提余额（outstanding，系统级，非订单维度去重）：`FP3 = FP1 累计 − FP2 累计`，需与链上 `forfeitBalance[tokenAddr]` 对照一致。
 
 #### 计数与去重规则（口径约束）
-- 每单仅一次：`OrderCreated/Accepted/ReadyMarked/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled`。
+- 每单仅一次：`OrderCreated/Accepted/ReadyMarked/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled`；`OrderCreatedFor` 每单至多一次（仅代下单订单）。
 
 ### 7.2 治理提款回退（信息性）
 - 观测：订阅 `ProtocolFeeWithdrawn` 事件并对比 `forfeitBalance[tokenAddr]` 变动，若在预期窗口内无成功提款或出现失败重试，触发告警。
@@ -566,6 +584,10 @@ function _safeTransferIn(token, subject, amount) internal {
   - 无争议全额/签名金额/超时没收；覆盖 A≤E、计时器边界、Pull/CEI、授权与签名重放。
   - 手续费（BPS）结清三笔记账：`Payout=A−fee`、`Refund=E−A`、`Fee=floor(A*feeBps/10_000)`，且 `escrow=0`、每种 kind≤1。
   - 费率边界：`fee=0`（bps=0）与 `fee` 上限（`bps=bpsMax` 或 10_000）均应通过；签名结清（settleWithSigs）同样计费。
+  - 代下单（`createOrderFor/createAndDepositFor`）：订单 `client` 等于参数；托管款由调用方支付，`client` 的余额与授权不变；`client == address(0)` 与 `contractor == client` 回滚；`creator` 无任何订单权限，取消/结清的退款记入 `client`；事件顺序 `OrderCreated → OrderCreatedFor → EscrowDeposited`；直接下单入口行为不变。
+  - 争议到期：`now == disputeStart + D_dis` 起 `settleWithSigs` 回滚 `ErrExpired`（即使签名 `deadline` 更晚），前一秒仍可结清；到期后只能 `timeoutForfeit`，罚没资金只有治理可经 `withdrawForfeit` 提取，双方与代下单调用方均无可提余额。
+  - 合约钱包签名（ERC‑1271）：钱包作为 `client` 或 `contractor` 均可协商结清；钱包拒绝、回滚、返回数据不足、校验中写状态以及未实现 ERC‑1271 的合约均回滚 `ErrBadSig`；有代码的签名者不回退 ECDSA；外部账户的高 `s` 签名仍被拒绝。
+  - 充值与罚没提取：向不存在的订单充值回滚 `ErrOrderNotFound`；充值入口在代币回调中重入被拒绝；`withdrawForfeit` 的 ERC‑20 余额差不等于 `amount` 时整笔回滚。
 ## 13. 分阶段开放与治理（Phased Opening & Governance）
 
 ### 13.1 透明安全阀（信息性，MAY）
@@ -599,7 +621,7 @@ function _safeTransferIn(token, subject, amount) internal {
 - `feeRecipient/feeBps` 手续费参数（创建期固化；`feeRecipient=address(0)` 或 `feeBps=0` 表示不计费）；费用验证器（FeeValidator，MAY，仅创建期只读校验）；`payoutToSeller = A − fee`。
 
 ### 16.2 指标与事件口径表（简）
-- 事件：`OrderCreated/EscrowDeposited/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/ProtocolFeeWithdrawn`。
+- 事件：`OrderCreated/OrderCreatedFor/EscrowDeposited/Accepted/DisputeRaised/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited(kind=Fee 含在内),Withdrawn}/ProtocolFeeWithdrawn`。
 
 ### 16.3 博弈附录：立即妥协的唯一 SPE（信息性）
 模型与前提（可检验）

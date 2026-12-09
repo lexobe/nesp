@@ -6,7 +6,7 @@ import {INESPEvents} from "../interfaces/INESPEvents.sol";
 import {IFeeValidator} from "../interfaces/IFeeValidator.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
-import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
 
 contract NESPCore is INESPEvents {
     using SafeERC20 for IERC20;
@@ -98,10 +98,26 @@ contract NESPCore is INESPEvents {
         address feeRecipient,
         uint16 feeBps
     ) external returns (uint256 orderId) {
-        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+    }
+
+    /// @notice 代下单（WP §6.1/§6.3）：订单买方为参数 `client`，调用方不获得任何订单权限。
+    function createOrderFor(
+        address client,
+        address tokenAddr,
+        address contractor,
+        uint48 dueSec,
+        uint48 revSec,
+        uint48 disSec,
+        address feeRecipient,
+        uint16 feeBps
+    ) external returns (uint256 orderId) {
+        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit OrderCreatedFor(orderId, msg.sender);
     }
 
     function _createOrder(
+        address client,
         address tokenAddr,
         address contractor,
         uint48 dueSec,
@@ -111,8 +127,9 @@ contract NESPCore is INESPEvents {
         uint16 feeBps
     ) internal returns (uint256 orderId) {
         if (paused) revert ErrPaused();
+        if (client == address(0)) revert ErrZeroAddress();
         if (contractor == address(0)) revert ErrZeroAddress();
-        if (contractor == msg.sender) revert ErrSelfDealing();
+        if (contractor == client) revert ErrSelfDealing();
 
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
@@ -128,7 +145,7 @@ contract NESPCore is INESPEvents {
 
         orderId = nextOrderId++;
         Order storage order = _orders[orderId];
-        order.client = msg.sender;
+        order.client = client;
         order.contractor = contractor;
         order.tokenAddr = tokenAddr;
         order.state = OrderState.Initialized;
@@ -139,7 +156,7 @@ contract NESPCore is INESPEvents {
         order.feeRecipient = feeRecipient;
         order.feeBps = feeBps;
 
-        emit OrderCreated(orderId, msg.sender, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
     }
 
     function createAndDeposit(
@@ -152,7 +169,24 @@ contract NESPCore is INESPEvents {
         uint16 feeBps,
         uint256 amount
     ) external payable nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        _depositEscrow(orderId, amount, msg.sender, address(0));
+    }
+
+    /// @notice 代下单并充值（WP §6.1/§6.3）：托管款由调用方支付，不从 `client` 扣款。
+    function createAndDepositFor(
+        address client,
+        address tokenAddr,
+        address contractor,
+        uint48 dueSec,
+        uint48 revSec,
+        uint48 disSec,
+        address feeRecipient,
+        uint16 feeBps,
+        uint256 amount
+    ) external payable nonReentrant returns (uint256 orderId) {
+        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit OrderCreatedFor(orderId, msg.sender);
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
@@ -204,7 +238,7 @@ contract NESPCore is INESPEvents {
             if (msg.sender != order.client && msg.sender != order.contractor) revert ErrUnauthorized();
         } else if (st == OrderState.Executing) {
             if (msg.sender == order.client) {
-                if (order.startTime == 0 || block.timestamp < order.startTime + order.dueSec) revert ErrInvalidState();
+                if (order.startTime == 0 || block.timestamp < uint256(order.startTime) + uint256(order.dueSec)) revert ErrInvalidState();
             } else if (msg.sender == order.contractor) {
                 // contractor can cancel during Executing
             } else {
@@ -212,7 +246,7 @@ contract NESPCore is INESPEvents {
             }
         } else if (st == OrderState.Reviewing) {
             // G1 Fix: 评审窗口到期时只允许 timeoutSettle，禁止 cancel
-            if (order.readyAt != 0 && block.timestamp >= order.readyAt + order.revSec) {
+            if (order.readyAt != 0 && block.timestamp >= uint256(order.readyAt) + uint256(order.revSec)) {
                 revert ErrExpired();
             }
             if (msg.sender != order.contractor) revert ErrUnauthorized();
@@ -233,7 +267,7 @@ contract NESPCore is INESPEvents {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Executing) revert ErrInvalidState();
         // WP §3.3 G.E3: now < startTime + D_due (non-timeout path)
-        if (block.timestamp >= order.startTime + order.dueSec) revert ErrExpired();
+        if (block.timestamp >= uint256(order.startTime) + uint256(order.dueSec)) revert ErrExpired();
         if (msg.sender != order.contractor) revert ErrUnauthorized();
         order.state = OrderState.Reviewing;
         order.readyAt = uint48(block.timestamp);
@@ -244,7 +278,7 @@ contract NESPCore is INESPEvents {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Executing && order.state != OrderState.Reviewing) revert ErrInvalidState();
         if (order.state == OrderState.Reviewing && order.readyAt > 0) {
-            if (block.timestamp >= order.readyAt + order.revSec) revert ErrExpired();
+            if (block.timestamp >= uint256(order.readyAt) + uint256(order.revSec)) revert ErrExpired();
         }
         if (msg.sender != order.client) revert ErrUnauthorized();
         _settle(orderId, order.escrow, SettleActor.Client);
@@ -255,12 +289,12 @@ contract NESPCore is INESPEvents {
         if (order.state != OrderState.Executing && order.state != OrderState.Reviewing) revert ErrInvalidState();
 
         // WP §3.3 G.E5: Executing state requires now < startTime + D_due (non-timeout path)
-        if (order.state == OrderState.Executing && block.timestamp >= order.startTime + order.dueSec) {
+        if (order.state == OrderState.Executing && block.timestamp >= uint256(order.startTime) + uint256(order.dueSec)) {
             revert ErrExpired();
         }
 
         // WP §3.3 G.E10: Reviewing state requires now < readyAt + D_rev (non-timeout path)
-        if (order.state == OrderState.Reviewing && block.timestamp >= order.readyAt + order.revSec) revert ErrExpired();
+        if (order.state == OrderState.Reviewing && block.timestamp >= uint256(order.readyAt) + uint256(order.revSec)) revert ErrExpired();
 
         if (msg.sender != order.client && msg.sender != order.contractor) revert ErrUnauthorized();
         order.state = OrderState.Disputing;
@@ -271,7 +305,7 @@ contract NESPCore is INESPEvents {
     function timeoutSettle(uint256 orderId) external nonReentrant {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Reviewing) revert ErrInvalidState();
-        if (block.timestamp < order.readyAt + order.revSec) revert ErrInvalidState();
+        if (block.timestamp < uint256(order.readyAt) + uint256(order.revSec)) revert ErrInvalidState();
         _settle(orderId, order.escrow, SettleActor.Timeout);
     }
 
@@ -287,9 +321,7 @@ contract NESPCore is INESPEvents {
     ) external nonReentrant {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Disputing) revert ErrInvalidState();
-        // WP §3.3: when now >= disputeStart + D_dis, only timeoutForfeit is allowed.
-        if (block.timestamp >= order.disputeStart + order.disSec) revert ErrExpired();
-        // Signature deadline still applies independently.
+        if (block.timestamp >= uint256(order.disputeStart) + uint256(order.disSec)) revert ErrExpired();
         if (block.timestamp >= deadline) revert ErrExpired();
         if (amountToSeller > order.escrow) revert ErrOverEscrow();
 
@@ -331,7 +363,7 @@ contract NESPCore is INESPEvents {
     function timeoutForfeit(uint256 orderId) external nonReentrant {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Disputing) revert ErrInvalidState();
-        if (block.timestamp < order.disputeStart + order.disSec) revert ErrInvalidState();
+        if (block.timestamp < uint256(order.disputeStart) + uint256(order.disSec)) revert ErrInvalidState();
         order.state = OrderState.Forfeited;
         uint256 amount = order.escrow;
         if (amount > 0) {
@@ -437,11 +469,9 @@ contract NESPCore is INESPEvents {
             (bool ok, ) = to.call{value: amount}("");
             require(ok, "ETH transfer failed");
         } else {
-            // M3 Fix: Check balance difference to detect fee-on-transfer tokens
             uint256 balBefore = IERC20(tokenAddr).balanceOf(address(this));
             IERC20(tokenAddr).safeTransfer(to, amount);
             uint256 balAfter = IERC20(tokenAddr).balanceOf(address(this));
-            // Ensure the actual transferred amount equals the recorded amount
             require(balBefore - balAfter == amount, "Fee-on-transfer not supported");
         }
         emit ProtocolFeeWithdrawn(tokenAddr, to, amount, msg.sender);
@@ -479,17 +509,14 @@ contract NESPCore is INESPEvents {
         emit BalanceCredited(orderId, to, tokenAddr, amount, kind);
     }
 
-    // M1 Fix: Use OpenZeppelin ECDSA library to prevent signature malleability
-    // ECDSA.recover automatically checks:
-    // - s value is in lower half order (s < secp256k1n/2 + 1)
-    // - v is either 27 or 28
+    // WP §5.1: a signer with code is checked with ERC-1271 isValidSignature (staticcall, magic value
+    // 0x1626ba7e); any other signer with ECDSA, which rejects malleable (high-s) signatures (M1 fix).
     function _verifySignature(bytes32 digest, bytes calldata signature, address expectedSigner)
         internal
-        pure
+        view
         returns (bool)
     {
-        (address recovered, ECDSA.RecoverError error,) = ECDSA.tryRecover(digest, signature);
-        return error == ECDSA.RecoverError.NoError && recovered == expectedSigner;
+        return SignatureChecker.isValidSignatureNowCalldata(expectedSigner, digest, signature);
     }
 
     receive() external payable {}

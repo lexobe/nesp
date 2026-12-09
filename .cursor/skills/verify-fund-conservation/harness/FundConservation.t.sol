@@ -243,10 +243,11 @@ contract FundConservationSkillTest is NESPHarness {
         core.timeoutForfeit(id);
         assertEq(core.forfeitBalance(address(exitFee)), 10 ether);
         uint256 before = exitFee.balanceOf(address(core));
+        // dd0f798: a transfer that moves less than `amount` reverts, so the debit can never exceed what left.
         vm.prank(governance);
+        vm.expectRevert(bytes("Fee-on-transfer not supported"));
         core.withdrawForfeit(address(exitFee), governance, 10 ether);
-        uint256 sent = before - exitFee.balanceOf(address(core));
-        assertEq(sent, 10 ether);
-        assertEq(core.forfeitBalance(address(exitFee)), 0);
+        assertEq(exitFee.balanceOf(address(core)), before);
+        assertEq(core.forfeitBalance(address(exitFee)), 10 ether);
     }
 }

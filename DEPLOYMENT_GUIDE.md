@@ -130,6 +130,22 @@ cast send <NESP_CORE_ADDRESS> \
   --private-key $PRIVATE_KEY
 ```
 
+代下单（如上层合约为用户开单）：`client` 由参数指定，托管款由发送交易的地址支付，发送方不获得订单权限：
+
+```bash
+cast send <NESP_CORE_ADDRESS> \
+  "createAndDepositFor(address,address,address,uint48,uint48,uint48,address,uint16,uint256)" \
+  <CLIENT_ADDRESS> \
+  0x0000000000000000000000000000000000000000 \
+  <CONTRACTOR_ADDRESS> \
+  86400 86400 604800 \
+  0x0000000000000000000000000000000000000000 0 \
+  1000000000000000000 \
+  --value 1000000000000000000 \
+  --rpc-url $BASE_SEPOLIA_RPC_URL \
+  --private-key $PRIVATE_KEY
+```
+
 ### 3. 使用 Web3 前端交互（推荐）
 
 部署后，可以创建简单的前端与合约交互：

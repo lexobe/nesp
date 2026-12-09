@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Scope and run the NESPCore escrow-ledger proofs. See ../SKILL.md.
+
+  ledger scope [BASE]          covered code that changed since BASE (default: the sync commit in SKILL.md),
+                               new entry points the proofs do not cover, and the SpecLedger* contracts to rerun
+  ledger run [Contract ...]    model freshness check, then CHC on the contracts (default: every SpecLedger*)
+
+Env for run: SOLC (default ~/.local/share/svm/0.8.31/solc-0.8.31, then solc on PATH),
+SMT_TIMEOUT_MS (runner default 120000), LEDGER_MEM_KB (default 1300000, ulimit -v for solc and z3).
+A contract in SLOW runs on its own with the limits listed there, unless the variable is set.
+Exit codes of run are those of TESTS/formal/run-smtchecker.sh: 0 proved, 1 counterexample or error, 3 unproved.
+"""
+import fnmatch
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+
+SKILL = pathlib.Path(__file__).resolve().parents[1]
+ROOT = SKILL.parents[2]
+SRC = "CONTRACTS/core/NESPCore.sol"
+TYPES = "CONTRACTS/core/Types.sol"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "TESTS" / "formal"))
+import extract_model  # noqa: E402
+
+CREATE = ["SpecLedgerCreateOrder", "SpecLedgerCreateOrderFor", "SpecLedgerCreateAndDeposit", "SpecLedgerCreateAndDepositFor"]
+SETTLE = ["SpecLedgerApproveReceipt", "SpecLedgerTimeoutSettle", "SpecLedgerSettleWithSigs"]
+ALL = "SpecLedger*"
+LEDGER_SPEC = "TESTS/formal/EscrowLedgerSpec.sol"
+# Contracts that time out under the runner defaults. Measured at bb824c0: SpecLedgerApproveReceipt proves 10 of 12
+# at 120 s per query and 12 of 12 at 600 s (689 s in total, under a 2.6 GB cap).
+SLOW = {"SpecLedgerApproveReceipt": {"SMT_TIMEOUT_MS": "600000", "LEDGER_MEM_KB": "2600000"}}
+
+# NESPCore function -> SpecLedger contracts whose proofs run it.
+COVERAGE = {
+    "createOrder": ["SpecLedgerCreateOrder"],
+    "createOrderFor": ["SpecLedgerCreateOrderFor"],
+    "_createOrder": CREATE,
+    "createAndDeposit": ["SpecLedgerCreateAndDeposit"],
+    "createAndDepositFor": ["SpecLedgerCreateAndDepositFor"],
+    "depositEscrow": ["SpecLedgerDepositEscrow"],
+    "_depositEscrow": ["SpecLedgerCreateAndDeposit", "SpecLedgerCreateAndDepositFor", "SpecLedgerDepositEscrow"],
+    "acceptOrder": ["SpecLedgerAcceptOrder"],
+    "markReady": ["SpecLedgerMarkReady"],
+    "raiseDispute": ["SpecLedgerRaiseDispute"],
+    "extendDue": ["SpecLedgerExtendDue"],
+    "extendReview": ["SpecLedgerExtendReview"],
+    "approveReceipt": ["SpecLedgerApproveReceipt"],
+    "timeoutSettle": ["SpecLedgerTimeoutSettle"],
+    "settleWithSigs": ["SpecLedgerSettleWithSigs"],
+    "_settle": SETTLE,
+    "_credit": SETTLE + ["SpecLedgerCancelOrder"],
+    "cancelOrder": ["SpecLedgerCancelOrder"],
+    "timeoutForfeit": ["SpecLedgerTimeoutForfeit"],
+}
+# Functions the proofs leave out on purpose (see SKILL.md "Not covered"), or replace with an oracle.
+NOT_COVERED = {
+    "getOrder", "withdrawableOf", "withdraw", "setGovernance", "acceptGovernance", "schedulePause",
+    "executePause", "cancelPause", "setFeeValidator", "withdrawForfeit", "_verifySignature",
+}
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+
+
+def sync_commit():
+    m = re.search(r"^Sync commit: `([0-9a-f]{7,40})`", (SKILL / "SKILL.md").read_text(), re.M)
+    if not m:
+        sys.exit("ledger: no 'Sync commit: `<sha>`' line in SKILL.md")
+    return m.group(1)
+
+
+def function_text(src, name):
+    try:
+        return extract_model.extract_function(src, name)
+    except SystemExit:
+        return None
+
+
+def modifier_text(src):
+    m = re.search(r"^    modifier nonReentrant\(\)", src, re.M)
+    return src[m.start():extract_model.block_end(src, m.start())] if m else None
+
+
+def shared_text(src):
+    errors = re.findall(r"^    error \w+\(\);$", src, re.M)
+    state = [l.strip() for l in src.splitlines() for p in extract_model.STATE_PREFIXES + ["mapping(uint256 => mapping(address => uint256)) public nonces;"] if l.strip().startswith(p)]
+    return "\n".join(errors + state)
+
+
+def scope(base):
+    old, new = git("show", "%s:%s" % (base, SRC)), (ROOT / SRC).read_text()
+    print("sync commit: %s (base for this comparison: %s)" % (sync_commit(), base))
+    rerun, changed = set(), []
+    for name, contracts in COVERAGE.items():
+        if function_text(old, name) != function_text(new, name):
+            changed.append(name)
+            rerun.update(contracts)
+    if modifier_text(old) != modifier_text(new):
+        changed.append("modifier nonReentrant")
+        rerun.add(ALL)
+    if shared_text(old) != shared_text(new):
+        changed.append("errors or state variables read by the model")
+        rerun.add(ALL)
+    if git("diff", base, "--", TYPES).strip():
+        changed.append(TYPES)
+        rerun.add(ALL)
+    names = re.findall(r"^    function (\w+)\(", new, re.M)
+    uncovered = [n for n in names if n not in COVERAGE and n not in NOT_COVERED]
+    other = [n for n in NOT_COVERED if function_text(old, n) != function_text(new, n)]
+    print("covered code changed: %s" % (", ".join(changed) or "none"))
+    print("changed, not covered: %s" % (", ".join(sorted(other)) or "none"))
+    if uncovered:
+        print("NEW functions the proofs do not know: %s  -> decide coverage, update COVERAGE in scripts/ledger" % ", ".join(uncovered))
+    if rerun:
+        targets = [ALL] if ALL in rerun else sorted(rerun)
+        print("rerun: %s run %s" % (pathlib.Path(__file__).relative_to(ROOT), " ".join("'%s'" % t if "*" in t else t for t in targets)))
+    else:
+        print("rerun: nothing; the proofs still describe the covered code")
+    return 1 if uncovered else 0
+
+
+def find_solc():
+    for cand in [os.environ.get("SOLC"), str(pathlib.Path.home() / ".local/share/svm/0.8.31/solc-0.8.31"), shutil.which("solc")]:
+        if cand and os.access(cand, os.X_OK):
+            out = subprocess.run([cand, "--version"], capture_output=True, text=True).stdout
+            m = re.search(r"Version: 0\.8\.(\d+)", out)
+            if m and int(m.group(1)) >= 30:
+                return cand
+    sys.exit("ledger: need solc >= 0.8.30 for the SMTChecker; set SOLC (0.8.24/0.8.28 static builds cannot load libz3 4.13)")
+
+
+def run_group(contracts, limits):
+    env = {**limits, **os.environ, "SOLC": find_solc()}
+    mem = env.get("LEDGER_MEM_KB", "1300000")
+    args = " ".join("'%s'" % c for c in contracts)
+    cmd = "ulimit -v %s; exec TESTS/formal/run-smtchecker.sh %s" % (mem, args)
+    return subprocess.run(["bash", "-c", cmd], cwd=ROOT, env=env).returncode
+
+
+def run(contracts):
+    known = re.findall(r"^contract (SpecLedger\w+)", (ROOT / LEDGER_SPEC).read_text(), re.M)
+    wanted = contracts or [ALL]
+    slow = [c for c in known if c in SLOW and any(fnmatch.fnmatchcase(c, w) for w in wanted)]
+    rest = [w for w in wanted if w not in SLOW]
+    if slow and rest:
+        rest = [c for c in known if c not in SLOW and any(fnmatch.fnmatchcase(c, w) for w in rest)] + [
+            w for w in rest if not any(fnmatch.fnmatchcase(c, w) for c in known)]
+    codes = [run_group(rest, {})] if rest else []
+    codes += [run_group([c], SLOW[c]) for c in slow]
+    return 1 if 1 in codes else max(codes)
+
+
+def main(argv):
+    if not argv or argv[0] not in ("scope", "run"):
+        sys.exit(__doc__)
+    if argv[0] == "scope":
+        return scope(argv[1] if len(argv) > 1 else sync_commit())
+    return run(argv[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

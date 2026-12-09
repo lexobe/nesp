@@ -1,0 +1,340 @@
+#!/usr/bin/env bash
+# 链上全覆盖验收流程。在 nespv 的一次运行里（本地 launch，或测试链 attach）按用户路径走遍 NESPCore 和三个 mock 的
+# 每个入口、每个回滚点和每个分支，回滚也作为真实交易上链。跑完用 nespv export-replay 导出，
+# 再用 TESTS/onchain/OnchainReplay.t.sol 回放并量覆盖率。
+#
+#   onchain-coverage.sh a   第一天：除暂停生效以外的全部路径（测试链上约 30 分钟，含一次约 W 秒的等待）
+#   onchain-coverage.sh b   暂停时间锁到期后：executePause 和 ErrPaused。PAUSE_DELAY 是 1 天，测试链上要隔天再跑；
+#                           本地 launch 的链会直接把时间拨过去
+#
+# 退出码是失败的步骤数（0 表示全部通过）。某一步失败不会中断后面的步骤。
+set -uo pipefail
+: "${NESPV_RUN:?export NESPV_RUN first (nespv launch / nespv attach prints it)}"
+# shellcheck disable=SC1091
+source "$NESPV_RUN/state/env.sh"
+PART=${1:-a}
+W=${NESPV_WINDOW:-120}          # 计时订单的履约、评审、争议窗口（秒）
+E=1000000000000                 # ETH 订单金额 1e12 wei
+T=1000000000000000000           # 代币订单金额 1e18
+T10=10000000000000000000        # 10 个代币。超出 bash 的 64 位整数，只能写成字面量
+MAXU=115792089237316195423570985008687907853269984665640564039457584007913129639935
+FAR=9999999999
+WITHDRAW_FORFEIT='withdrawForfeit(address,address,uint256)'
+DEPOSIT='depositEscrow(uint256,uint256)'
+VARS="$NESPV_RUN/state/journey.env"
+FAILS=0
+
+n() { "$NESPV" "$@" || { FAILS=$((FAILS + 1)); echo "!! step failed: $1 $2" >&2; }; }
+oid() { "$NESPV" last OrderCreated orderId; }
+now() { "$NESPV" now; }
+first() { echo "${1%% *}"; }
+sign() { "$NESPV" sign "$@" || { FAILS=$((FAILS + 1)); echo "0x"; }; }
+
+part_a() {
+    # ---------------------------------------------------------------- 0. 测试用合约与授权
+    REJECTOR=$("$NESPV" deploy rejector outsider TESTS/helpers/Fixtures.sol:EthRejectingCaller)
+    SKM=$("$NESPV" deploy skim gov TESTS/helpers/Fixtures.sol:SkimToken)
+    PROBE=$("$NESPV" deploy probe gov TESTS/helpers/Fixtures.sol:ReentryProbeToken)
+    REJECT_V=$("$NESPV" deploy rejectv gov TESTS/helpers/Fixtures.sol:RejectAllValidator)
+    WALLET=$("$NESPV" deploy wallet outsider CONTRACTS/mocks/MockERC1271Wallet.sol:MockERC1271Wallet "$OUTSIDER")
+    "$NESPV" deploy core2 gov CONTRACTS/core/NESPCore.sol:NESPCore "$GOV" >/dev/null || FAILS=$((FAILS + 1))
+    n expect-revert-deploy ctor-zero-governance ErrZeroAddress gov CONTRACTS/core/NESPCore.sol:NESPCore "$ZERO"
+    n send client-approves-token client token "approve(address,uint256)" "$CORE" $MAXU
+    n send skim-mint gov skim "mint(address,uint256)" "$CLIENT" $T10
+    n send skim-approve client skim "approve(address,uint256)" "$CORE" $MAXU
+    n send skim-plain gov skim "configure(address,bool,bool)" "$CORE" false false
+    n send probe-mint gov probe "mint(address,uint256)" "$CLIENT" $T10
+    n send probe-approve client probe "approve(address,uint256)" "$CORE" $MAXU
+
+    # ---------------------------------------------------------------- 1. 计时订单：迁移后马上验“窗口内”的拒绝
+    n send t1-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR $W $W $W $ZERO 0 $E --value $E --events OrderCreated,EscrowDeposited
+    T1=$(oid)
+    n send t1-accept contractor core "acceptOrder(uint256)" $T1 --events Accepted
+    n expect-revert t1-client-cancel-before-due ErrInvalidState client core "cancelOrder(uint256)" $T1
+    n expect-revert t1-outsider-cancel-executing ErrUnauthorized outsider core "cancelOrder(uint256)" $T1
+
+    n send t2-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR $W $W $W $ZERO 0 $E --value $E --events OrderCreated,EscrowDeposited
+    T2=$(oid)
+    n send t2-accept contractor core "acceptOrder(uint256)" $T2 --events Accepted
+
+    n send t3-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR $W $W $W $ZERO 0 $E --value $E --events OrderCreated,EscrowDeposited
+    T3=$(oid)
+    n send t3-accept contractor core "acceptOrder(uint256)" $T3 --events Accepted
+    n send t3-ready contractor core "markReady(uint256)" $T3 --events ReadyMarked
+    n expect-revert t3-client-cancel-reviewing ErrUnauthorized client core "cancelOrder(uint256)" $T3
+    n expect-revert t3-timeout-settle-early ErrInvalidState outsider core "timeoutSettle(uint256)" $T3
+
+    n send t4-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR $W $W $W $ZERO 0 $E --value $E --events OrderCreated,EscrowDeposited
+    T4=$(oid)
+    n send t4-accept contractor core "acceptOrder(uint256)" $T4 --events Accepted
+    n send t4-dispute client core "raiseDispute(uint256)" $T4 --events DisputeRaised
+    n expect-revert t4-forfeit-early ErrInvalidState outsider core "timeoutForfeit(uint256)" $T4
+    DL4=$(( $(now) + 86400 ))
+    SIG4C=$(sign sig-t4-client client $T4 $E $CLIENT $CONTRACTOR 0 $DL4)
+    SIG4K=$(sign sig-t4-contractor contractor $T4 $E $CLIENT $CONTRACTOR 0 $DL4)
+
+    n send t5-create client core "$CREATE_ORDER" $ETH $CONTRACTOR $W $W $W $ZERO 0 --events OrderCreated
+    T5=$(oid)
+    n send t5-accept-unfunded contractor core "acceptOrder(uint256)" $T5 --events Accepted
+    n send t5-dispute contractor core "raiseDispute(uint256)" $T5 --events DisputeRaised
+
+    n send s1-create client core "$CREATE_AND_DEPOSIT" $SKM $CONTRACTOR $W $W $W $ZERO 0 $T
+    S1=$(oid)
+    n send s1-accept contractor core "acceptOrder(uint256)" $S1 --events Accepted
+    n send s1-dispute client core "raiseDispute(uint256)" $S1 --events DisputeRaised
+    PHASE3_AT=$(( $(now) + W + 10 ))
+
+    # ---------------------------------------------------------------- 2. 不计时的路径（默认窗口 1 天 / 1 天 / 7 天）
+    n expect-revert create-for-zero-client ErrZeroAddress creator core "$CREATE_ORDER_FOR" $ZERO $ETH $CONTRACTOR 0 0 0 $ZERO 0
+    n expect-revert create-zero-contractor ErrZeroAddress client core "$CREATE_ORDER" $ETH $ZERO 0 0 0 $ZERO 0
+    n expect-revert create-self-dealing ErrSelfDealing client core "$CREATE_ORDER" $ETH $CLIENT 0 0 0 $ZERO 0
+    n expect-revert create-fee-over-100pct ErrUnauthorized client core "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $FEETO 10001
+    n send direct-eth-to-core outsider core - --value 1
+
+    # 带手续费的 ETH 订单，执行中直接验收
+    n send u1-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $FEETO 250 $E --value $E --events OrderCreated,EscrowDeposited
+    U1=$(oid)
+    n send u1-accept contractor core "acceptOrder(uint256)" $U1 --events Accepted
+    n expect-revert u1-outsider-approve ErrUnauthorized outsider core "approveReceipt(uint256)" $U1
+    n send u1-approve-executing client core "approveReceipt(uint256)" $U1 --events BalanceCredited,BalanceCredited,Settled --expect Settled.actor=Client
+    n check u1-fee-credited core "withdrawableOf(address,address)(uint256)" $ETH $FEETO --equals $((E / 40))
+    n send u1-feeto-withdraw feeto core "withdraw(address)" $ETH --events BalanceWithdrawn
+    n expect-revert u1-feeto-withdraw-again ErrZeroAmount feeto core "withdraw(address)" $ETH
+
+    # 代币订单，评审中验收
+    n send u2-create client core "$CREATE_AND_DEPOSIT" $TOKEN $CONTRACTOR 0 0 0 $FEETO 0 $T
+    U2=$(oid)
+    n expect-revert u2-eth-into-token-order "No ETH for ERC20" client core "$DEPOSIT" $U2 $T --value 1
+    n send u2-accept contractor core "acceptOrder(uint256)" $U2 --events Accepted
+    n expect-revert u2-outsider-ready ErrUnauthorized outsider core "markReady(uint256)" $U2
+    n send u2-ready contractor core "markReady(uint256)" $U2 --events ReadyMarked
+    n send u2-approve-reviewing client core "approveReceipt(uint256)" $U2 --events BalanceCredited,Settled
+    n send u2-contractor-withdraw-token contractor core "withdraw(address)" $TOKEN
+
+    # 代下单，充值守卫，接单守卫，延期，承接方执行中取消
+    n send u3-create-for creator core "$CREATE_AND_DEPOSIT_FOR" $CLIENT $ETH $CONTRACTOR 0 0 0 $ZERO 0 $E --value $E --events OrderCreated,OrderCreatedFor,EscrowDeposited
+    U3=$(oid)
+    n expect-revert u3-eth-mismatch "ETH mismatch" client core "$DEPOSIT" $U3 $E --value 1
+    n expect-revert u3-zero-deposit ErrZeroAmount client core "$DEPOSIT" $U3 0
+    n expect-revert deposit-unknown-order ErrOrderNotFound client core "$DEPOSIT" 999999 $E --value $E
+    n expect-revert u3-outsider-accept ErrUnauthorized outsider core "acceptOrder(uint256)" $U3
+    n send u3-accept contractor core "acceptOrder(uint256)" $U3 --events Accepted
+    n expect-revert u3-accept-twice ErrInvalidState contractor core "acceptOrder(uint256)" $U3
+    n send u3-top-up client core "$DEPOSIT" $U3 $E --value $E --events EscrowDeposited
+    n expect-revert u3-outsider-extend-due ErrUnauthorized outsider core "extendDue(uint256,uint48)" $U3 172800
+    n expect-revert u3-extend-due-not-later ErrInvalidState client core "extendDue(uint256,uint48)" $U3 86400
+    n send u3-extend-due client core "extendDue(uint256,uint48)" $U3 172800 --events DueExtended
+    n expect-revert u3-client-extend-review ErrUnauthorized client core "extendReview(uint256,uint48)" $U3 172800
+    n expect-revert u3-extend-review-not-later ErrInvalidState contractor core "extendReview(uint256,uint48)" $U3 86400
+    n send u3-extend-review-executing contractor core "extendReview(uint256,uint48)" $U3 172800 --events ReviewExtended
+    n send u3-contractor-cancel-executing contractor core "cancelOrder(uint256)" $U3 --events BalanceCredited,Cancelled
+    n expect-revert u3-deposit-cancelled ErrFrozen client core "$DEPOSIT" $U3 $E --value $E
+    n expect-revert u3-cancel-cancelled ErrInvalidState client core "cancelOrder(uint256)" $U3
+
+    # 未充值、未接单的订单上，每个需要其它状态的入口都拒绝
+    n send u4-create client core "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $ZERO 0 --events OrderCreated
+    U4=$(oid)
+    n expect-revert u4-ready-initialized ErrInvalidState contractor core "markReady(uint256)" $U4
+    n expect-revert u4-approve-initialized ErrInvalidState client core "approveReceipt(uint256)" $U4
+    n expect-revert u4-dispute-initialized ErrInvalidState client core "raiseDispute(uint256)" $U4
+    n expect-revert u4-extend-due-initialized ErrInvalidState client core "extendDue(uint256,uint48)" $U4 172800
+    n expect-revert u4-extend-review-initialized ErrInvalidState contractor core "extendReview(uint256,uint48)" $U4 172800
+    n expect-revert u4-timeout-settle-initialized ErrInvalidState outsider core "timeoutSettle(uint256)" $U4
+    n expect-revert u4-settle-initialized ErrInvalidState outsider core "$SETTLE_WITH_SIGS" $U4 0 $CLIENT $CONTRACTOR 0 $FAR 0x 0x
+    n expect-revert u4-forfeit-initialized ErrInvalidState outsider core "timeoutForfeit(uint256)" $U4
+    n expect-revert u4-outsider-cancel-initialized ErrUnauthorized outsider core "cancelOrder(uint256)" $U4
+    n send u4-contractor-cancel-unfunded contractor core "cancelOrder(uint256)" $U4 --events Cancelled
+
+    # 代下单后由委托方自己充值，再在初始状态取消
+    n send u5-create-for creator core "$CREATE_ORDER_FOR" $CLIENT $ETH $CONTRACTOR 0 0 0 $ZERO 0 --events OrderCreated,OrderCreatedFor
+    U5=$(oid)
+    n send u5-deposit client core "$DEPOSIT" $U5 $E --value $E --events EscrowDeposited
+    n send u5-client-cancel-initialized client core "cancelOrder(uint256)" $U5 --events BalanceCredited,Cancelled
+
+    # 评审中延长评审期，承接方在评审中取消
+    n send u6-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ZERO 0 $E --value $E --events OrderCreated,EscrowDeposited
+    U6=$(oid)
+    n send u6-accept contractor core "acceptOrder(uint256)" $U6 --events Accepted
+    n send u6-ready contractor core "markReady(uint256)" $U6 --events ReadyMarked
+    n send u6-extend-review-reviewing contractor core "extendReview(uint256,uint48)" $U6 172800 --events ReviewExtended
+    n send u6-contractor-cancel-reviewing contractor core "cancelOrder(uint256)" $U6 --events BalanceCredited,Cancelled
+
+    # EOA 签名协商结算：每个守卫各拒绝一次，再由承接方提议、全额结算
+    n send d1-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ZERO 0 $E --value $E --events OrderCreated,EscrowDeposited
+    D1=$(oid)
+    n send d1-accept contractor core "acceptOrder(uint256)" $D1 --events Accepted
+    n expect-revert d1-settle-executing ErrInvalidState outsider core "$SETTLE_WITH_SIGS" $D1 0 $CLIENT $CONTRACTOR 0 $FAR 0x 0x
+    n expect-revert d1-outsider-dispute ErrUnauthorized outsider core "raiseDispute(uint256)" $D1
+    n send d1-dispute client core "raiseDispute(uint256)" $D1 --events DisputeRaised --expect DisputeRaised.by=client
+    n expect-revert d1-deposit-disputing ErrFrozen client core "$DEPOSIT" $D1 $E --value $E
+    DL=$(( $(now) + 86400 ))
+    SK=$(sign sig-d1-contractor contractor $D1 $E $CONTRACTOR $CLIENT 0 $DL)
+    SC=$(sign sig-d1-client client $D1 $E $CONTRACTOR $CLIENT 0 $DL)
+    SX=$(sign sig-d1-outsider outsider $D1 $E $CONTRACTOR $CLIENT 0 $DL)
+    n expect-revert d1-deadline-passed ErrExpired outsider core "$SETTLE_WITH_SIGS" $D1 $E $CONTRACTOR $CLIENT 0 1 $SK $SC
+    n expect-revert d1-over-escrow ErrOverEscrow outsider core "$SETTLE_WITH_SIGS" $D1 $((E + 1)) $CONTRACTOR $CLIENT 0 $DL $SK $SC
+    n expect-revert d1-outsider-as-proposer ErrUnauthorized outsider core "$SETTLE_WITH_SIGS" $D1 $E $OUTSIDER $CLIENT 0 $DL $SX $SC
+    n expect-revert d1-wrong-nonce ErrReplay outsider core "$SETTLE_WITH_SIGS" $D1 $E $CONTRACTOR $CLIENT 1 $DL $SK $SC
+    n expect-revert d1-forged-proposer-sig ErrBadSig outsider core "$SETTLE_WITH_SIGS" $D1 $E $CONTRACTOR $CLIENT 0 $DL $SX $SC
+    n expect-revert d1-forged-acceptor-sig ErrBadSig outsider core "$SETTLE_WITH_SIGS" $D1 $E $CONTRACTOR $CLIENT 0 $DL $SK $SX
+    n send d1-settle outsider core "$SETTLE_WITH_SIGS" $D1 $E $CONTRACTOR $CLIENT 0 $DL $SK $SC --events AmountSettled,BalanceCredited,Settled --expect Settled.actor=Negotiated
+    n check d1-nonce-used core "nonces(uint256,address)(uint256)" $D1 $CONTRACTOR --equals 1
+    n expect-revert d1-replay ErrInvalidState outsider core "$SETTLE_WITH_SIGS" $D1 $E $CONTRACTOR $CLIENT 0 $DL $SK $SC
+    n expect-revert d1-deposit-settled ErrFrozen client core "$DEPOSIT" $D1 $E --value $E
+    n expect-revert d1-cancel-settled ErrInvalidState client core "cancelOrder(uint256)" $D1
+
+    # 带手续费的订单在评审中由承接方发起争议，协商给承接方 0：没有手续费，全额退回
+    n send d2-create client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $FEETO 100 $E --value $E --events OrderCreated,EscrowDeposited
+    D2=$(oid)
+    n send d2-accept contractor core "acceptOrder(uint256)" $D2 --events Accepted
+    n send d2-ready contractor core "markReady(uint256)" $D2 --events ReadyMarked
+    n send d2-dispute-reviewing contractor core "raiseDispute(uint256)" $D2 --events DisputeRaised --expect DisputeRaised.by=contractor
+    DL2=$(( $(now) + 86400 ))
+    SC2=$(sign sig-d2-client client $D2 0 $CLIENT $CONTRACTOR 0 $DL2)
+    SK2=$(sign sig-d2-contractor contractor $D2 0 $CLIENT $CONTRACTOR 0 $DL2)
+    n send d2-settle-nothing-to-seller contractor core "$SETTLE_WITH_SIGS" $D2 0 $CLIENT $CONTRACTOR 0 $DL2 $SC2 $SK2 --events AmountSettled,BalanceCredited,Settled
+
+    # ERC-1271 合约钱包做委托方：非持有人改不了模式；拒绝、回滚、短返回、签名人不对、签名格式不对都判为坏签名
+    n send w1-create-for-wallet creator core "$CREATE_AND_DEPOSIT_FOR" $WALLET $ETH $CONTRACTOR 0 0 0 $ZERO 0 $E --value $E --events OrderCreated,OrderCreatedFor,EscrowDeposited
+    W1=$(oid)
+    n send w1-accept contractor core "acceptOrder(uint256)" $W1 --events Accepted
+    n send w1-dispute contractor core "raiseDispute(uint256)" $W1 --events DisputeRaised
+    DLW=$(( $(now) + 86400 ))
+    AMT=$((E * 3 / 10))
+    SW=$(sign sig-w1-owner outsider $W1 $AMT $WALLET $CONTRACTOR 0 $DLW)
+    SWX=$(sign sig-w1-not-owner client $W1 $AMT $WALLET $CONTRACTOR 0 $DLW)
+    SKW=$(sign sig-w1-contractor contractor $W1 $AMT $WALLET $CONTRACTOR 0 $DLW)
+    n expect-revert w1-non-owner-set-mode "wallet: not owner" contractor wallet "setMode(uint8)" 1
+    n expect-revert w1-non-owner-execute "wallet: not owner" contractor wallet "execute(address,uint256,bytes)" $CORE 0 0x
+    n expect-revert w1-not-owner-signature ErrBadSig contractor core "$SETTLE_WITH_SIGS" $W1 $AMT $WALLET $CONTRACTOR 0 $DLW $SWX $SKW
+    n expect-revert w1-malformed-signature ErrBadSig contractor core "$SETTLE_WITH_SIGS" $W1 $AMT $WALLET $CONTRACTOR 0 $DLW 0x1234 $SKW
+    for m in 1 2 3; do
+        n send w1-mode-$m outsider wallet "setMode(uint8)" $m
+        n expect-revert w1-mode-$m-refuses ErrBadSig contractor core "$SETTLE_WITH_SIGS" $W1 $AMT $WALLET $CONTRACTOR 0 $DLW $SW $SKW
+    done
+    n send w1-mode-valid outsider wallet "setMode(uint8)" 0
+    n send w1-settle contractor core "$SETTLE_WITH_SIGS" $W1 $AMT $WALLET $CONTRACTOR 0 $DLW $SW $SKW --events AmountSettled,BalanceCredited,BalanceCredited,Settled --expect AmountSettled.proposer=wallet
+    WD=$(cast calldata "withdraw(address)" $ETH)
+    n send w1-wallet-withdraw outsider wallet "execute(address,uint256,bytes)" $CORE 0 $WD --events BalanceWithdrawn --expect BalanceWithdrawn.to=wallet
+    n expect-revert w1-wallet-withdraw-again ErrZeroAmount outsider wallet "execute(address,uint256,bytes)" $CORE 0 $WD
+
+    # 重入：代币在 transferFrom 回调里依次重入 13 个带锁入口，全部 ErrReentrant，外层充值照常完成
+    n send p-create client core "$CREATE_ORDER" $PROBE $CONTRACTOR 0 0 0 $ZERO 0 --events OrderCreated
+    P=$(oid)
+    CALLS=(
+        "$(cast calldata "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ZERO 0 1)"
+        "$(cast calldata "$CREATE_AND_DEPOSIT_FOR" $CLIENT $ETH $CONTRACTOR 0 0 0 $ZERO 0 1)"
+        "$(cast calldata "$DEPOSIT" $P 1)"
+        "$(cast calldata "acceptOrder(uint256)" $P)"
+        "$(cast calldata "cancelOrder(uint256)" $P)"
+        "$(cast calldata "markReady(uint256)" $P)"
+        "$(cast calldata "approveReceipt(uint256)" $P)"
+        "$(cast calldata "raiseDispute(uint256)" $P)"
+        "$(cast calldata "timeoutSettle(uint256)" $P)"
+        "$(cast calldata "$SETTLE_WITH_SIGS" $P 0 $CLIENT $CONTRACTOR 0 $FAR 0x 0x)"
+        "$(cast calldata "timeoutForfeit(uint256)" $P)"
+        "$(cast calldata "withdraw(address)" $ETH)"
+        "$(cast calldata "$WITHDRAW_FORFEIT" $ETH $GOV 1)"
+    )
+    ARR="[$(IFS=,; echo "${CALLS[*]}")]"
+    n send p-arm client probe "arm(address,bytes[])" "$CORE" "$ARR"
+    n send p-deposit-reenters client core "$DEPOSIT" $P $T
+    n check p-reentries-refused probe "errorCount()(uint256)" --equals 13
+    n check p-reentries-succeeded probe "succeeded()(uint256)" --equals 0
+    SEL=$(cast sig "ErrReentrant()")
+    for i in $(seq 0 12); do n check p-reentry-$i probe "errors(uint256)(bytes)" $i --equals "$SEL"; done
+    n check-order p-order $P state=Initialized escrow=$T
+
+    # 收不了 ETH 的合约账户：退款记上了，提现时 ETH 转账失败
+    n send r-create-for-rejector creator core "$CREATE_AND_DEPOSIT_FOR" $REJECTOR $ETH $CONTRACTOR 0 0 0 $ZERO 0 $E --value $E --events OrderCreated,OrderCreatedFor,EscrowDeposited
+    R=$(oid)
+    n send r-contractor-cancel contractor core "cancelOrder(uint256)" $R --events BalanceCredited,Cancelled
+    n expect-revert r-withdraw-eth-fails "ETH transfer failed" outsider rejector "exec(address,bytes)" $CORE $WD
+
+    # 转账数额不符的代币：转出时多扣、转入时少到，都被拒绝
+    n send s2-create client core "$CREATE_AND_DEPOSIT" $SKM $CONTRACTOR 0 0 0 $ZERO 0 $T
+    S2=$(oid)
+    n send s2-contractor-cancel contractor core "cancelOrder(uint256)" $S2 --events BalanceCredited,Cancelled
+    n send skim-extra-out gov skim "configure(address,bool,bool)" "$CORE" false true
+    n expect-revert s2-withdraw-extra-out "Fee-on-transfer not supported" client core "withdraw(address)" $SKM
+    n send skim-in gov skim "configure(address,bool,bool)" "$CORE" true false
+    n send s3-create client core "$CREATE_ORDER" $SKM $CONTRACTOR 0 0 0 $ZERO 0 --events OrderCreated
+    S3=$(oid)
+    n expect-revert s3-deposit-short "Transfer amount mismatch" client core "$DEPOSIT" $S3 $T
+    n send skim-plain-again gov skim "configure(address,bool,bool)" "$CORE" false false
+    n send s2-withdraw client core "withdraw(address)" $SKM
+
+    # 第二个实例：手续费校验器、治理两步转移、暂停时间锁（第二天在 part b 生效）
+    n expect-revert core2-fee-without-validator ErrUnauthorized client core2 "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $FEETO 100
+    n expect-revert core2-outsider-set-validator ErrUnauthorized outsider core2 "setFeeValidator(address)" $REJECT_V
+    n send core2-set-reject-validator gov core2 "setFeeValidator(address)" $REJECT_V --events FeeValidatorUpdated
+    n expect-revert core2-fee-rejected ErrUnauthorized client core2 "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $FEETO 100
+    n send core2-order client core2 "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $ZERO 0 --events OrderCreated
+    echo "CORE2_ORDER=$(oid)" > "$VARS"
+    n expect-revert core2-outsider-set-governance ErrUnauthorized outsider core2 "setGovernance(address)" $CREATOR
+    n expect-revert core2-set-governance-zero ErrZeroAddress gov core2 "setGovernance(address)" $ZERO
+    n send core2-set-governance gov core2 "setGovernance(address)" $CREATOR --events GovernanceTransferStarted
+    n expect-revert core2-outsider-accept-governance ErrUnauthorized outsider core2 "acceptGovernance()"
+    n send core2-accept-governance creator core2 "acceptGovernance()" --events GovernanceTransferred
+    n expect-revert core2-old-governance-schedules ErrUnauthorized gov core2 "schedulePause(bool)" true
+    n expect-revert core2-execute-unscheduled ErrInvalidState outsider core2 "executePause()"
+    n send core2-schedule-pause creator core2 "schedulePause(bool)" true --events PauseScheduled
+    n expect-revert core2-execute-before-eta ErrTimelockNotReady outsider core2 "executePause()"
+    n expect-revert core2-outsider-cancel-pause ErrUnauthorized outsider core2 "cancelPause()"
+    n send core2-cancel-pause creator core2 "cancelPause()" --events PauseCancelled
+    n send core2-schedule-pause-again creator core2 "schedulePause(bool)" true --events PauseScheduled
+
+    # ---------------------------------------------------------------- 3. 计时订单窗口过后
+    n wait-until $PHASE3_AT
+    n send t1-client-cancel-after-due client core "cancelOrder(uint256)" $T1 --events BalanceCredited,Cancelled
+    n expect-revert t2-ready-after-due ErrExpired contractor core "markReady(uint256)" $T2
+    n expect-revert t2-dispute-after-due ErrExpired client core "raiseDispute(uint256)" $T2
+    n expect-revert t3-cancel-after-review ErrExpired contractor core "cancelOrder(uint256)" $T3
+    n expect-revert t3-approve-after-review ErrExpired client core "approveReceipt(uint256)" $T3
+    n expect-revert t3-dispute-after-review ErrExpired client core "raiseDispute(uint256)" $T3
+    n send t3-timeout-settle outsider core "timeoutSettle(uint256)" $T3 --events BalanceCredited,Settled --expect Settled.actor=Timeout
+    n expect-revert t4-settle-after-window ErrExpired outsider core "$SETTLE_WITH_SIGS" $T4 $E $CLIENT $CONTRACTOR 0 $DL4 $SIG4C $SIG4K
+    n send t4-forfeit outsider core "timeoutForfeit(uint256)" $T4 --events Forfeited
+    n expect-revert t4-deposit-forfeited ErrFrozen client core "$DEPOSIT" $T4 $E --value $E
+    n send t5-forfeit-empty outsider core "timeoutForfeit(uint256)" $T5 --events Forfeited
+    n send s1-forfeit outsider core "timeoutForfeit(uint256)" $S1 --events Forfeited
+    n check forfeit-eth core "forfeitBalance(address)(uint256)" $ETH --equals $E
+    n check forfeit-skim core "forfeitBalance(address)(uint256)" $SKM --equals $T
+
+    n expect-revert outsider-withdraw-forfeit ErrUnauthorized outsider core "$WITHDRAW_FORFEIT" $ETH $OUTSIDER 1
+    n expect-revert withdraw-forfeit-zero ErrZeroAmount gov core "$WITHDRAW_FORFEIT" $ETH $GOV 0
+    n expect-revert withdraw-forfeit-too-much ErrInsufficientForfeit gov core "$WITHDRAW_FORFEIT" $ETH $GOV $((E + 1))
+    n expect-revert withdraw-forfeit-to-rejector "ETH transfer failed" gov core "$WITHDRAW_FORFEIT" $ETH $REJECTOR $E
+    n send withdraw-forfeit-eth gov core "$WITHDRAW_FORFEIT" $ETH $FEETO $E --events ProtocolFeeWithdrawn
+    n send skim-extra-out-again gov skim "configure(address,bool,bool)" "$CORE" false true
+    n expect-revert withdraw-forfeit-extra-out "Fee-on-transfer not supported" gov core "$WITHDRAW_FORFEIT" $SKM $GOV $((T / 2))
+    n send skim-plain-last gov skim "configure(address,bool,bool)" "$CORE" false false
+    n send withdraw-forfeit-skim gov core "$WITHDRAW_FORFEIT" $SKM $GOV $((T / 2))
+    n send client-withdraw-eth client core "withdraw(address)" $ETH --events BalanceWithdrawn
+    n send contractor-withdraw-eth contractor core "withdraw(address)" $ETH --events BalanceWithdrawn
+    n check-order t3-final $T3 state=Settled escrow=0
+}
+
+part_b() {
+    # shellcheck disable=SC1090
+    source "$VARS"
+    ETA=$(first "$("$NESPV" call core2-pause-eta core2 "pauseEta()(uint256)")")
+    NOW=$(now)
+    if [ "$NESPV_NETWORK" != local ] && [ $((ETA - NOW)) -gt ${NESPV_MAX_WAIT:-1800} ]; then
+        echo "part b can run once chain time reaches $ETA ($(date -d @"$ETA" '+%F %T %Z')); it is $NOW now" >&2
+        exit 100
+    fi
+    n wait-until $ETA
+    n send core2-execute-pause outsider core2 "executePause()" --events PauseExecuted
+    n check core2-paused core2 "paused()(bool)" --equals true
+    n expect-revert core2-create-while-paused ErrPaused client core2 "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $ZERO 0
+    n expect-revert core2-deposit-while-paused ErrPaused client core2 "$DEPOSIT" $CORE2_ORDER $E --value $E
+}
+
+case "$PART" in
+    a) part_a ;;
+    b) part_b ;;
+    *) echo "usage: onchain-coverage.sh a|b" >&2; exit 2 ;;
+esac
+echo "onchain-coverage part $PART: $FAILS failed step(s)"
+exit $FAILS

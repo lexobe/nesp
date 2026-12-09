@@ -34,7 +34,9 @@ TESTS/
 **✅ 订单管理**
 - `createOrder()` - 创建订单（E0: → Initialized）
 - `createAndDeposit()` - 创建并充值（Gas 优化）
-- `depositEscrow()` - 补充托管额（Permissionless，SIA3）
+- `createOrderFor()` - 代下单：`client` 取参数，调用方不获得订单权限（WP §6.1/§6.3）
+- `createAndDepositFor()` - 代下单并充值：托管款由调用方支付，不从 `client` 扣款
+- `depositEscrow()` - 补充托管额（Permissionless，SIA3；`nonReentrant`；订单不存在回滚 `ErrOrderNotFound`）
 
 **✅ 状态转换（E1-E13，完整覆盖）**
 - `acceptOrder()` - E1: Initialized → Executing
@@ -43,7 +45,7 @@ TESTS/
 - `approveReceipt()` - E4/E8: → Settled（买方主动验收）
 - `raiseDispute()` - E5/E10: → Disputing（双方都可发起）
 - `timeoutSettle()` - E9: Reviewing → Settled（超时自动）
-- `settleWithSigs()` - E12: Disputing → Settled（EIP-712 签名协商）
+- `settleWithSigs()` - E12: Disputing → Settled（EIP-712 签名协商；合约钱包按 ERC-1271 校验；争议窗口到期后回滚 `ErrExpired`）
 - `timeoutForfeit()` - E13: Disputing → Forfeited（超时没收）
 
 **✅ 辅助功能（SIA1-SIA2）**
@@ -54,11 +56,11 @@ TESTS/
 - `_settle()` - 统一结清逻辑（三笔记账）
 - `_creditBalance()` - 余额记账
 - `withdraw()` - 用户自主提现
-- `withdrawForfeit()` - 治理提款（ForfeitPool）
+- `withdrawForfeit()` - 治理提款（ForfeitPool；ERC-20 余额差须等于 `amount`）
 
 **✅ 安全机制**
 - `nonReentrant` - 重入防护
-- `_verifySignature()` - EIP-712 签名验证（Assembly 优化）
+- `_verifySignature()` - 签名验证（OpenZeppelin `SignatureChecker`：有代码的签名者走 ERC-1271，否则 ECDSA 并拒绝高 `s`）
 - Custom Errors - Gas 优化错误处理（10 个错误类型）
 
 **✅ 治理功能**

@@ -1,0 +1,1163 @@
+#!/usr/bin/env python3
+"""nespv drives NESPCore on a disposable local anvil chain, or on a public testnet, and keeps evidence.
+
+Every command except launch reads the run directory from NESPV_RUN.
+Run "nespv help" for the command list.
+"""
+import datetime
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+HERE = pathlib.Path(__file__).resolve()
+REPO = HERE.parents[4]
+ROOT = pathlib.Path(os.environ.get("NESPV_ROOT", str(pathlib.Path.home() / ".cache" / "nesp-verify")))
+CHAIN_ID = "31337"
+ZERO = "0x" + "0" * 40
+ROLES = ["gov", "client", "contractor", "creator", "outsider", "feeto"]
+# Public testnets nespv may attach to. Keys come from NESPV_TESTNET_ENV, never from the repo's .env.
+NETWORKS = {
+    "base-sepolia": {"chain_id": "84532", "rpc_var": "BASE_SEPOLIA_RPC_URL", "rpc": "https://sepolia.base.org",
+                     "script": "script/DeployBaseSepolia.s.sol"},
+}
+TESTNET_ENV = pathlib.Path(os.environ.get("NESPV_TESTNET_ENV", str(pathlib.Path.home() / ".config" / "nesp-testnet" / "base-sepolia.env")))
+MAX_WAIT = int(os.environ.get("NESPV_MAX_WAIT", "1800"))
+ROLE_FUND_WEI = int(os.environ.get("NESPV_ROLE_FUND_WEI", str(2 * 10 ** 15)))
+# the deploy script refuses a deployer holding 0.01 ETH or less, and attach then funds five roles
+GOV_MIN_WEI = int(os.environ.get("NESPV_GOV_MIN_WEI", str(25 * 10 ** 15)))
+ARTIFACTS = {
+    "NESPCore": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "MockERC20": "CONTRACTS/mocks/MockERC20.sol:MockERC20",
+    "AlwaysYesValidator": "CONTRACTS/mocks/AlwaysYesValidator.sol:AlwaysYesValidator",
+}
+STATES = ["Initialized", "Executing", "Reviewing", "Disputing", "Settled", "Forfeited", "Cancelled"]
+ENUMS = {
+    "OrderState": STATES,
+    "SettleActor": ["Client", "Timeout", "Negotiated"],
+    "BalanceKind": ["Payout", "Refund", "Fee"],
+}
+ORDER_FIELDS = [
+    ("client", "address"), ("contractor", "address"), ("tokenAddr", "address"), ("state", "state"),
+    ("dueSec", "uint"), ("revSec", "uint"), ("escrow", "uint"), ("startTime", "uint"), ("readyAt", "uint"),
+    ("disputeStart", "uint"), ("disSec", "uint"), ("feeRecipient", "address"), ("feeBps", "uint"),
+]
+
+ENV = dict(os.environ)
+_foundry = pathlib.Path.home() / ".foundry" / "bin"
+if _foundry.is_dir():
+    ENV["PATH"] = str(_foundry) + os.pathsep + ENV.get("PATH", "")
+ENV["FOUNDRY_DISABLE_REMOTE_LOOKUPS"] = "1"
+ENV.pop("ETH_RPC_URL", None)
+
+
+def die(msg, code=2):
+    print("nespv: " + msg, file=sys.stderr)
+    sys.exit(code)
+
+
+READ_ONLY = {"chain-id", "block", "call", "code", "balance", "receipt", "nonce"}
+TRANSIENT = re.compile(r"429|rate limit|too many requests|timed out|timeout|connection (reset|refused|closed)|error sending request|502|503", re.I)
+
+
+def sh(args, check=True, env=None):
+    for attempt in range(4):
+        p = subprocess.run(args, cwd=REPO, env=env or ENV, capture_output=True, text=True)
+        # a public RPC throttles now and then; retry reads only, never a send
+        if p.returncode == 0 or args[:1] != ["cast"] or args[1] not in READ_ONLY or "revert" in p.stdout + p.stderr \
+                or not TRANSIENT.search(p.stdout + p.stderr):
+            break
+        time.sleep(2 ** (attempt + 1))
+    if check and p.returncode != 0:
+        die("command failed (%d): %s\n%s%s" % (p.returncode, " ".join(args), p.stdout, p.stderr))
+    return p
+
+
+def run_dir():
+    r = os.environ.get("NESPV_RUN")
+    if not r:
+        die("NESPV_RUN is not set. Run 'nespv launch' and export the path it prints.")
+    return pathlib.Path(r)
+
+
+def load(require_live=True):
+    d = run_dir()
+    f = d / "state" / "run.json"
+    if not f.exists():
+        if require_live:
+            die("%s has no live state. It was cleaned up or never launched." % d)
+        return {"dir": d}
+    st = json.loads(f.read_text())
+    st["dir"] = d
+    return st
+
+
+def save(st):
+    data = {k: v for k, v in st.items() if k != "dir"}
+    (st["dir"] / "state" / "run.json").write_text(json.dumps(data, indent=2))
+
+
+def ev(st, name):
+    return st["dir"] / "evidence" / name
+
+
+def seq(st):
+    f = st["dir"] / "state" / "seq"
+    n = int(f.read_text()) + 1 if f.exists() else 1
+    f.write_text(str(n))
+    return "%03d" % n
+
+
+def journal(st, line):
+    with open(ev(st, "journal.md"), "a") as fh:
+        fh.write(line.rstrip() + "\n")
+
+
+def names(st):
+    out = {}
+    for role, info in st.get("roles", {}).items():
+        out[info["addr"].lower()] = role
+    for name, addr in st.get("contracts", {}).items():
+        out[addr.lower()] = name
+    out[ZERO] = "ETH/zero"
+    return out
+
+
+def label(st, addr):
+    addr = addr.lower()
+    n = names(st).get(addr)
+    return "%s(%s)" % (addr, n) if n else addr
+
+
+def resolve_to(st, to):
+    c = st.get("contracts", {})
+    return c.get(to, to)
+
+
+def is_local(st):
+    return st.get("network", "local") == "local"
+
+
+def chain_id_of(st):
+    return st.get("chain_id", CHAIN_ID)
+
+
+def guard_chain(st):
+    if is_local(st):
+        if not st["rpc"].startswith("http://127.0.0.1:"):
+            die("refusing a non-local RPC: " + st["rpc"])
+    else:
+        net = NETWORKS.get(st["network"])
+        if not net or chain_id_of(st) != net["chain_id"]:
+            die("unknown network in run state: %r" % st.get("network"))
+    p = sh(["cast", "chain-id", "--rpc-url", st["rpc"]], check=False)
+    if p.returncode != 0 or p.stdout.strip() != chain_id_of(st):
+        die("the run's node is not answering as chain %s at %s. Run 'nespv doctor'." % (chain_id_of(st), st["rpc"]))
+
+
+def latest_block(st):
+    b = json.loads(sh(["cast", "block", "latest", "--json", "--rpc-url", st["rpc"]]).stdout)
+    if "number" not in b and isinstance(b.get("data"), dict):
+        b = b["data"]  # cast 1.10 wraps some --json output in {"schema_version", "success", "data", ...}
+    return int(str(b["number"]), 0), int(str(b["timestamp"]), 0)
+
+
+def block_time(st, number):
+    return int(sh(["cast", "block", str(number), "-f", "timestamp", "--rpc-url", st["rpc"]]).stdout.strip(), 0)
+
+
+def calldata(sig, args):
+    if sig == "-":
+        return "0x"
+    return sh(["cast", "calldata", sig] + list(args)).stdout.strip()
+
+
+def ctor_types(target):
+    for item in artifact_json(target)["abi"]:
+        if item.get("type") == "constructor":
+            return [i["type"] for i in item["inputs"]]
+    return []
+
+
+def ctor_encoded(target, ctor):
+    types = ctor_types(target)
+    if not types:
+        return "0x"
+    return sh(["cast", "abi-encode", "constructor(%s)" % ",".join(types)] + list(ctor)).stdout.strip()
+
+
+def add_setup_replay(st, entry):
+    f = ev(st, "000-setup-replay.json")
+    items = json.loads(f.read_text()) if f.exists() else []
+    items.append(entry)
+    f.write_text(json.dumps(items, indent=2))
+
+
+def keccak(text):
+    return sh(["cast", "keccak", text]).stdout.strip().lower()
+
+
+def build_abi_tables():
+    events, errors = {}, {}
+    for art in ["NESPCore.sol/NESPCore.json", "MockERC20.sol/MockERC20.json", "MockERC1271Wallet.sol/MockERC1271Wallet.json"]:
+        path = REPO / "out" / art
+        if not path.exists():
+            continue
+        for item in json.loads(path.read_text())["abi"]:
+            if item.get("type") not in ("event", "error"):
+                continue
+            sig = "%s(%s)" % (item["name"], ",".join(i["type"] for i in item["inputs"]))
+            h = keccak(sig)
+            if item["type"] == "event":
+                events[h] = {"name": item["name"], "inputs": item["inputs"]}
+            else:
+                errors[h[:10]] = sig
+    errors["0x08c379a0"] = "Error(string)"
+    errors["0x4e487b71"] = "Panic(uint256)"
+    return {"events": events, "errors": errors}
+
+
+def fmt_word(st, typ, internal, word):
+    word = word[-64:].rjust(64, "0")
+    v = int(word, 16)
+    if typ == "address":
+        return label(st, "0x" + word[-40:])
+    if typ == "bool":
+        return str(bool(v))
+    if typ.startswith("uint"):
+        if internal and internal.startswith("enum "):
+            names_ = ENUMS.get(internal.split(".")[-1].split()[-1])
+            if names_ and v < len(names_):
+                return names_[v]
+        return str(v)
+    return "0x" + word
+
+
+def decode_logs(st, receipt):
+    abi = json.loads((st["dir"] / "state" / "abi.json").read_text())
+    out = []
+    for log in receipt.get("logs", []):
+        topics = log.get("topics", [])
+        meta = abi["events"].get(topics[0].lower()) if topics else None
+        src = names(st).get(log.get("address", "").lower(), log.get("address", ""))
+        if not meta:
+            out.append({"event": "unknown", "address": src, "topics": topics, "data": log.get("data")})
+            continue
+        data = (log.get("data") or "0x")[2:]
+        words = [data[i:i + 64] for i in range(0, len(data), 64)]
+        args, ti, wi = {}, 1, 0
+        for inp in meta["inputs"]:
+            if inp.get("indexed"):
+                raw = topics[ti][2:] if ti < len(topics) else "0"
+                ti += 1
+            else:
+                raw = words[wi] if wi < len(words) else "0"
+                wi += 1
+            args[inp["name"] or "arg%d" % len(args)] = fmt_word(st, inp["type"], inp.get("internalType"), raw)
+        out.append({"event": meta["name"], "address": src, "args": args})
+    return out
+
+
+def decode_revert(st, text):
+    abi = json.loads((st["dir"] / "state" / "abi.json").read_text())
+    m = re.search(r"(0x[0-9a-fA-F]{8,})", text.split("revert", 1)[-1]) or re.search(r'data: "?(0x[0-9a-fA-F]{8,})', text)
+    if m:
+        data = m.group(1).lower()
+        sel = data[:10]
+        if sel == "0x08c379a0" and len(data) >= 138:
+            body = data[10:]
+            n = int(body[64:128], 16)
+            return bytes.fromhex(body[128:128 + 2 * n]).decode("utf-8", "replace")
+        sig = abi["errors"].get(sel)
+        if sig:
+            return sig.split("(")[0]
+        return "unknown error " + sel
+    m = re.search(r"execution reverted: ([^\n\"]+)", text) or re.search(r"revert: ([^\n\"]+)", text)
+    if m:
+        return m.group(1).strip()
+    return None
+
+
+def split_opts(args):
+    """Pull --value V, --events A,B and repeated --expect Event.arg=value out of a command line."""
+    rest, value, events, expects = [], None, None, []
+    it = iter(args)
+    for a in it:
+        if a == "--value":
+            value = next(it)
+        elif a == "--events":
+            events = [e for e in next(it).split(",") if e]
+        elif a == "--expect":
+            expects.append(next(it))
+        else:
+            rest.append(a)
+    return rest, value, events, expects
+
+
+def matches(st, actual, expected):
+    a, e = str(actual).strip().lower(), str(expected).strip().lower()
+    if a == e or a.split(" ")[0] == e:
+        return True
+    m = re.match(r"(0x[0-9a-f]{40})(?:\((.+)\))?$", a)
+    if m:
+        return e == m.group(1) or e == (m.group(2) or names(st).get(m.group(1)))
+    return False
+
+
+def key_args(st, role):
+    """Local runs keep anvil's throwaway keys in run.json. Network runs sign from the run's copy of the mnemonic, so no key lands in a command line."""
+    info = st["roles"][role]
+    if "pk" in info:
+        return ["--private-key", info["pk"]]
+    return ["--mnemonic", str(st["dir"] / "state" / "mnemonic.txt"), "--mnemonic-index", str(info["index"])]
+
+
+def send_raw(st, role, to, sig, args, value=None):
+    if role not in st["roles"]:
+        die("unknown role %r. Roles are %s." % (role, ", ".join(ROLES)))
+    cmd = ["cast", "send", "--json", "--rpc-url", st["rpc"]] + key_args(st, role)
+    if value:
+        cmd += ["--value", value]
+    cmd += [resolve_to(st, to)] + ([] if sig == "-" else [sig] + list(args))
+    return sh(cmd, check=False)
+
+
+def logs_of(receipt):
+    return [{"emitter": lg["address"], "topics": lg.get("topics", []), "data": lg.get("data") or "0x"} for lg in receipt.get("logs", [])]
+
+
+REVERT_GAS = 1500000
+CREATE_REVERT_GAS = 8000000
+
+
+def record_revert(st, lab, role, expect, tail, value, replay, action):
+    """Preflight the call; if it reverts, mine it with a fixed gas limit so the revert is a real transaction in a real block."""
+    guard_chain(st)
+    n = seq(st)
+    vopt = ["--value", value] if value else []
+    p = sh(["cast", "call", "--rpc-url", st["rpc"], "--from", st["roles"][role]["addr"]] + vopt + tail, check=False)
+    text = p.stdout + p.stderr
+    rec = {"label": lab, "action": action, "expected_revert": expect}
+    checks = []
+    if p.returncode == 0:
+        rec.update(outcome="succeeds", error=None)
+        checks.append(("expected revert %s, but the call succeeds, so nothing was sent" % expect, False))
+    elif "revert" not in text:
+        die("preflight call failed without a revert:\n" + text[-2000:])
+    else:
+        m = re.search(r'data: "(0x[0-9a-fA-F]*)"', text)
+        raw = m.group(1).lower() if m else "0x"
+        rec["error"] = decode_revert(st, text)
+        rec["revert_data"] = raw
+        limit = CREATE_REVERT_GAS if tail[:1] == ["--create"] else REVERT_GAS
+        s = sh(["cast", "send", "--json", "--rpc-url", st["rpc"]] + key_args(st, role) + vopt + ["--gas-limit", str(limit)] + tail, check=False)
+        receipt = parse_json_out(s.stdout) if s.returncode == 0 else None
+        if not receipt:
+            die("sending the reverting transaction failed:\n" + (s.stdout + s.stderr)[-2000:])
+        rec["receipt"] = receipt
+        failed = str(receipt.get("status")) in ("0x0", "0", "False", "false")
+        gas = int(str(receipt.get("gasUsed")), 0)
+        bn = int(str(receipt.get("blockNumber")), 0)
+        rec["outcome"] = "revert" if failed else "ok"
+        replay.update({"block": bn, "timestamp": block_time(st, bn), "ok": not failed, "ret": raw if failed else "0x",
+                       "tx": receipt.get("transactionHash"), "logs": [] if failed else logs_of(receipt)})
+        rec["replay"] = replay
+        checks.append(("expected revert " + expect, rec["error"] == expect))
+        checks.append(("mined and reverted in block %d" % bn, failed))
+        checks.append(("not out of gas (%d of %d)" % (gas, limit), gas < limit))
+    rec["checks"] = [{"check": c, "pass": ok} for c, ok in checks]
+    rec["pass"] = all(ok for _, ok in checks)
+    path = ev(st, "%s-%s.json" % (n, lab))
+    path.write_text(json.dumps(rec, indent=2))
+    head = "[%s %s] %s %s REVERT %s" % (n, lab, role, action.get("sig", "create").split("(")[0], rec.get("error"))
+    if rec.get("receipt"):
+        head += " tx=%s block=%s" % (rec["receipt"].get("transactionHash"), int(str(rec["receipt"].get("blockNumber")), 0))
+    lines = [head] + ["  %s: %s" % (c, "PASS" if ok else "FAIL") for c, ok in checks]
+    print("\n".join(lines))
+    journal(st, "\n".join(lines) + "\n  evidence: " + path.name)
+    return 0 if rec["pass"] else 1
+
+
+def parse_json_out(text):
+    text = text.strip()
+    start = text.find("{")
+    return json.loads(text[start:]) if start >= 0 else None
+
+
+def record_tx(st, lab, role, to, sig, args, value, events=None, expects=()):
+    guard_chain(st)
+    n = seq(st)
+    p = send_raw(st, role, to, sig, args, value)
+    action = {"role": role, "from": st["roles"][role]["addr"], "to": resolve_to(st, to), "sig": sig, "args": args, "value": value}
+    rec = {"label": lab, "action": action}
+    replay = {"kind": "tx", "label": lab, "from": action["from"], "to": action["to"], "value": str(value or 0), "data": calldata(sig, args)}
+    ok = False
+    if p.returncode == 0:
+        receipt = parse_json_out(p.stdout)
+        ok = receipt is not None and str(receipt.get("status")) in ("0x1", "1", "True", "true")
+        rec["receipt"] = receipt
+        rec["events"] = decode_logs(st, receipt or {})
+        rec["error"] = None
+    else:
+        rec["error"] = decode_revert(st, p.stdout + p.stderr)
+        rec["stderr"] = (p.stdout + p.stderr)[-4000:]
+    rec["outcome"] = "ok" if ok else "revert"
+    if ok:
+        bn = int(str(rec["receipt"].get("blockNumber")), 0)
+        replay.update({"block": bn, "timestamp": block_time(st, bn), "ok": True, "ret": "0x", "tx": rec["receipt"].get("transactionHash"),
+                       "logs": logs_of(rec["receipt"])})
+        rec["replay"] = replay
+    checks = []
+    if ok and events is not None:
+        seen = [e["event"] for e in rec["events"]]
+        checks.append(("events %s (saw %s)" % (",".join(events), ",".join(seen) or "none"), seen == events))
+    for x in expects if ok else []:
+        name, _, rest = x.partition(".")
+        arg, _, want = rest.partition("=")
+        hit = any(e["event"] == name and matches(st, e.get("args", {}).get(arg, ""), want) for e in rec["events"])
+        checks.append(("expect " + x, hit))
+    rec["checks"] = [{"check": c, "pass": p} for c, p in checks]
+    rec["pass"] = all(p for _, p in checks) and ok
+    path = ev(st, "%s-%s.json" % (n, lab))
+    path.write_text(json.dumps(rec, indent=2))
+    head = "[%s %s] %s %s %s" % (n, lab, role, sig.split("(")[0], "ok" if ok else "REVERT " + str(rec["error"]))
+    if ok:
+        r = rec["receipt"]
+        head += " tx=%s block=%s gas=%s" % (r.get("transactionHash"), int(str(r.get("blockNumber")), 0), int(str(r.get("gasUsed")), 0))
+    lines = [head]
+    for e in rec.get("events") or []:
+        lines.append("  %s %s" % (e["event"], " ".join("%s=%s" % kv for kv in e.get("args", {}).items())))
+    for c, p in checks:
+        lines.append("  %s: %s" % (c, "PASS" if p else "FAIL"))
+    print("\n".join(lines))
+    journal(st, "\n".join(lines) + "\n  evidence: " + path.name)
+    return 0 if rec["pass"] else 1
+
+
+def deploy(st, role, target, ctor):
+    cmd = ["forge", "create", "--broadcast", "--json", "--rpc-url", st["rpc"]] + key_args(st, role) + [target]
+    if ctor:
+        cmd += ["--constructor-args"] + list(ctor)
+    out = parse_json_out(sh(cmd).stdout)
+    if not out or "deployedTo" not in out:
+        die("forge create returned no address for " + target)
+    return out
+
+
+def call_raw(st, to, sig, args):
+    return sh(["cast", "call", "--rpc-url", st["rpc"], resolve_to(st, to), sig] + list(args)).stdout.strip()
+
+
+def view_replay(st, to, sig, args):
+    """A view read, with its raw return data, for export-replay to compare against."""
+    bare = sig.split(")(")[0] + (")" if ")(" in sig else "")
+    raw = sh(["cast", "call", "--rpc-url", st["rpc"], resolve_to(st, to), bare] + list(args)).stdout.strip()
+    bn, ts = latest_block(st)
+    return {"kind": "view", "label": "view " + bare, "from": ZERO, "to": resolve_to(st, to), "value": "0", "data": calldata(bare, args),
+            "block": bn, "timestamp": ts, "ok": True, "ret": raw}
+
+
+def read_order(st, oid):
+    raw = call_raw(st, "core", "getOrder(uint256)", [str(oid)])[2:]
+    words = [raw[i:i + 64] for i in range(0, len(raw), 64)]
+    order = {}
+    for (name, kind), w in zip(ORDER_FIELDS, words):
+        v = int(w, 16)
+        if kind == "address":
+            order[name] = label(st, "0x" + w[-40:])
+        elif kind == "state":
+            order[name] = STATES[v] if v < len(STATES) else str(v)
+        else:
+            order[name] = str(v)
+    return order
+
+
+def proc_cmdline(pid):
+    try:
+        return pathlib.Path("/proc/%d/cmdline" % pid).read_bytes().replace(b"\0", b" ").decode()
+    except OSError:
+        return ""
+
+
+def ours(st):
+    pid = st.get("pid")
+    if not pid:
+        return False
+    cl = proc_cmdline(pid)
+    return "anvil" in cl and ("--port %s " % st["port"]) in cl + " "
+
+
+def source_fingerprint():
+    h = hashlib.sha256()
+    for rel in ["CONTRACTS/core/NESPCore.sol", "CONTRACTS/core/Types.sol", "CONTRACTS/interfaces/INESPEvents.sol"]:
+        h.update((REPO / rel).read_bytes())
+    return h.hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- commands
+
+def read_env_file(path):
+    if not path.exists():
+        die("no testnet key file at %s. Set NESPV_TESTNET_ENV or create it (mode 600)." % path)
+    out = {}
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, _, v = line.partition("=")
+        k = k.strip()
+        if k.startswith("export "):
+            k = k[len("export "):].strip()
+        out[k] = v.strip().strip('"').strip("'")
+    return out
+
+
+def write_secret(path, text):
+    fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(text)
+
+
+def cmd_attach(argv):
+    if not argv or argv[0] not in NETWORKS:
+        die("usage: nespv attach NETWORK [RUN_ID]. Networks: " + ", ".join(NETWORKS))
+    name = argv[0]
+    net = NETWORKS[name]
+    run_id = argv[1] if len(argv) > 1 else "%s-%s-%d" % (name, datetime.datetime.now().strftime("%Y%m%d-%H%M%S"), os.getpid())
+    cfg = read_env_file(TESTNET_ENV)
+    mnemonic = cfg.get("NESP_TESTNET_MNEMONIC", "")
+    if len(mnemonic.split()) not in (12, 15, 18, 21, 24):
+        die("%s has no NESP_TESTNET_MNEMONIC" % TESTNET_ENV)
+    rpc = cfg.get(net["rpc_var"]) or net["rpc"]
+    cid = sh(["cast", "chain-id", "--rpc-url", rpc], check=False).stdout.strip()
+    if cid != net["chain_id"]:
+        die("%s answers as chain %r, not %s (%s)" % (rpc, cid, net["chain_id"], name))
+    d = ROOT / run_id
+    if d.exists():
+        die("%s already exists. Pick another run id." % d)
+    (d / "state").mkdir(parents=True)
+    os.chmod(d / "state", 0o700)
+    (d / "evidence").mkdir()
+    mf = d / "state" / "mnemonic.txt"
+    write_secret(mf, mnemonic + "\n")
+    st = {"run_id": run_id, "dir": d, "network": name, "chain_id": net["chain_id"], "rpc": rpc,
+          "rehearsal": rpc.startswith("http://127.0.0.1:"), "started": datetime.datetime.now().isoformat(timespec="seconds"), "roles": {}}
+    try:
+        for i, r in enumerate(ROLES):
+            addr = sh(["cast", "wallet", "address", "--mnemonic", str(mf), "--mnemonic-index", str(i)]).stdout.strip()
+            st["roles"][r] = {"addr": addr, "index": i}
+        save(st)
+        gov = st["roles"]["gov"]["addr"]
+        bal = int(sh(["cast", "balance", "--rpc-url", rpc, gov]).stdout.strip())
+        if bal < GOV_MIN_WEI:
+            die("gov %s holds %d wei on %s (chain %s). Fund it with at least %d wei first." % (gov, bal, name, net["chain_id"], GOV_MIN_WEI))
+        sh(["forge", "build"])
+        gov_pk = sh(["cast", "wallet", "private-key", "--mnemonic", str(mf), "--mnemonic-index", "0"]).stdout.strip()
+        p = sh(["forge", "script", net["script"], "--rpc-url", rpc, "--broadcast", "--slow"], check=False, env=dict(ENV, PRIVATE_KEY=gov_pk))
+        del gov_pk
+        (d / "evidence" / "000-deploy-script.log").write_text(p.stdout + p.stderr)
+        if p.returncode != 0:
+            die("forge script failed. See %s" % (d / "evidence" / "000-deploy-script.log"))
+        bfile = REPO / "broadcast" / pathlib.Path(net["script"]).name / net["chain_id"] / "run-latest.json"
+        b = json.loads(bfile.read_text())
+        (d / "evidence" / "000-broadcast.json").write_text(json.dumps(b, indent=2))
+        receipts = {r["transactionHash"]: r for r in b["receipts"]}
+        roles_by_name = {"NESPCore": "core", "MockERC20": "token", "AlwaysYesValidator": "validator"}
+        st["contracts"] = {}
+        for tx in b["transactions"]:
+            rc = receipts[tx["hash"]]
+            bn = int(str(rc["blockNumber"]), 0)
+            t = tx["transaction"]
+            entry = {"from": t["from"], "value": str(int(str(t.get("value") or "0x0"), 0)), "block": bn, "timestamp": block_time(st, bn),
+                     "ok": str(rc.get("status")) in ("0x1", "1"), "ret": "0x", "tx": tx["hash"], "logs": logs_of(rc)}
+            if tx["transactionType"] == "CREATE":
+                target = ARTIFACTS[tx["contractName"]]
+                code = artifact_json(target)["bytecode"]["object"].lower()
+                if not t["input"].lower().startswith(code):
+                    die("the broadcast creation code of %s differs from out/. Rebuild and attach again." % tx["contractName"])
+                entry.update(kind="create", label="deploy script " + tx["contractName"], artifact=target, to=tx["contractAddress"],
+                             data="0x" + t["input"][len(code):])
+                st["contracts"][roles_by_name[tx["contractName"]]] = tx["contractAddress"]
+            else:
+                entry.update(kind="tx", label="deploy script " + (tx.get("function") or "call"), to=t["to"], data=t["input"])
+            add_setup_replay(st, entry)
+        deployments = sorted((REPO / "deployments").glob("base-sepolia-*.json"), key=lambda f: f.stat().st_mtime)
+        if deployments:
+            st["deployment_record"] = str(deployments[-1].relative_to(REPO))
+            shutil.copy(deployments[-1], d / "evidence" / "000-deployment-record.json")
+        save(st)
+        (d / "state" / "abi.json").write_text(json.dumps(build_abi_tables()))
+        funding = []
+        for r in ROLES[1:]:
+            have = int(sh(["cast", "balance", "--rpc-url", rpc, st["roles"][r]["addr"]]).stdout.strip())
+            if have < ROLE_FUND_WEI:
+                rc = parse_json_out(send_raw(st, "gov", st["roles"][r]["addr"], "-", [], str(ROLE_FUND_WEI - have)).stdout) or {}
+                if str(rc.get("status")) not in ("0x1", "1"):
+                    die("funding %s failed" % r)
+                funding.append({"role": r, "wei": ROLE_FUND_WEI - have, "tx": rc.get("transactionHash")})
+        (d / "evidence" / "000-funding.json").write_text(json.dumps(funding, indent=2))
+        for r in ("client", "contractor", "creator", "outsider"):
+            setup_tx(st, "gov", "token", "mint(address,uint256)", [st["roles"][r]["addr"], str(10 ** 24)])
+        rev = sh(["git", "rev-parse", "--short", "HEAD"], check=False).stdout.strip()
+        dirty = bool(sh(["git", "status", "--porcelain", "--", "CONTRACTS"], check=False).stdout.strip())
+        st["build"] = {"git": rev, "contracts_dirty": dirty, "fingerprint": source_fingerprint()}
+        save(st)
+        write_env(st)
+        summary = {"run_id": run_id, "network": name, "chain_id": net["chain_id"], "rpc": rpc, "rehearsal": st["rehearsal"],
+                   "contracts": st["contracts"], "roles": {r: st["roles"][r]["addr"] for r in ROLES}, "funding": funding, "build": st["build"]}
+        ev(st, "000-launch.json").write_text(json.dumps(summary, indent=2))
+        journal(st, "# nespv run %s\nattached to %s (chain %s) via %s%s, core %s, build %s%s" % (
+            run_id, name, net["chain_id"], rpc, " (local rehearsal)" if st["rehearsal"] else "", st["contracts"]["core"], rev,
+            " (CONTRACTS dirty)" if dirty else ""))
+    except SystemExit:
+        shutil.rmtree(d / "state", ignore_errors=True)
+        print("nespv: attach failed. Evidence kept in %s" % (d / "evidence"), file=sys.stderr)
+        raise
+    print("ready: NESPCore %s on %s (chain %s)" % (st["contracts"]["core"], name, net["chain_id"]))
+    print("export NESPV_RUN=%s" % d)
+    print('source "$NESPV_RUN/state/env.sh"')
+    return 0
+
+
+def cmd_launch(argv):
+    run_id = argv[0] if argv else datetime.datetime.now().strftime("%Y%m%d-%H%M%S") + "-%d" % os.getpid()
+    d = ROOT / run_id
+    if d.exists():
+        die("%s already exists. Pick another run id." % d)
+    for tool in ("anvil", "cast", "forge"):
+        if not shutil.which(tool, path=ENV["PATH"]):
+            die(tool + " is not installed. Install Foundry with foundryup.")
+    (d / "state").mkdir(parents=True)
+    (d / "evidence").mkdir()
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    log = open(d / "evidence" / "anvil.log", "w")
+    proc = subprocess.Popen(
+        ["anvil", "--host", "127.0.0.1", "--port", str(port), "--chain-id", CHAIN_ID, "--accounts", "10",
+         "--balance", "10000", "--config-out", str(d / "state" / "anvil.json")],
+        stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=ENV, start_new_session=True)
+    st = {"run_id": run_id, "dir": d, "rpc": "http://127.0.0.1:%d" % port, "port": port, "pid": proc.pid,
+          "started": datetime.datetime.now().isoformat(timespec="seconds")}
+    save(st)
+    try:
+        for _ in range(100):
+            if proc.poll() is not None:
+                die("anvil exited early. See %s" % (d / "evidence" / "anvil.log"))
+            p = sh(["cast", "chain-id", "--rpc-url", st["rpc"]], check=False)
+            if p.returncode == 0 and p.stdout.strip() == CHAIN_ID:
+                break
+            time.sleep(0.1)
+        else:
+            die("anvil did not answer on %s within 10 s" % st["rpc"])
+        cfg = json.loads((d / "state" / "anvil.json").read_text())
+        st["roles"] = {r: {"addr": cfg["available_accounts"][i], "pk": cfg["private_keys"][i]} for i, r in enumerate(ROLES)}
+        save(st)
+        sh(["forge", "build"])
+        gov = st["roles"]["gov"]["addr"]
+        core = setup_create(st, "gov", ARTIFACTS["NESPCore"], [gov])
+        token = setup_create(st, "gov", ARTIFACTS["MockERC20"], ["NESP Test Token", "NESP"])
+        validator = setup_create(st, "gov", ARTIFACTS["AlwaysYesValidator"], [])
+        st["contracts"] = {"core": core, "token": token, "validator": validator}
+        save(st)
+        (d / "state" / "abi.json").write_text(json.dumps(build_abi_tables()))
+        setup_tx(st, "gov", "core", "setFeeValidator(address)", [st["contracts"]["validator"]])
+        for r in ("client", "contractor", "creator", "outsider"):
+            setup_tx(st, "gov", "token", "mint(address,uint256)", [st["roles"][r]["addr"], str(10 ** 24)])
+        rev = sh(["git", "rev-parse", "--short", "HEAD"], check=False).stdout.strip()
+        dirty = bool(sh(["git", "status", "--porcelain", "--", "CONTRACTS"], check=False).stdout.strip())
+        st["build"] = {"git": rev, "contracts_dirty": dirty, "fingerprint": source_fingerprint()}
+        save(st)
+        write_env(st)
+        summary = {"run_id": run_id, "rpc": st["rpc"], "chain_id": CHAIN_ID, "anvil_pid": proc.pid,
+                   "contracts": st["contracts"], "roles": {r: st["roles"][r]["addr"] for r in ROLES}, "build": st["build"]}
+        ev(st, "000-launch.json").write_text(json.dumps(summary, indent=2))
+        journal(st, "# nespv run %s\nlaunched %s on %s, core %s, build %s%s" % (
+            run_id, st["started"], st["rpc"], st["contracts"]["core"], rev, " (CONTRACTS dirty)" if dirty else ""))
+    except SystemExit:
+        _stop(st)
+        shutil.rmtree(d / "state", ignore_errors=True)
+        print("nespv: launch failed. Evidence kept in %s" % (d / "evidence"), file=sys.stderr)
+        raise
+    print("ready: NESPCore %s on %s (chain %s, anvil pid %d)" % (st["contracts"]["core"], st["rpc"], CHAIN_ID, proc.pid))
+    print("export NESPV_RUN=%s" % d)
+    print('source "$NESPV_RUN/state/env.sh"')
+    return 0
+
+
+def write_env(st):
+    d = st["dir"]
+    if True:
+        env_lines = [
+            "export NESPV_RUN='%s'" % d,
+            "export NESPV='%s'" % HERE,
+            "export RPC='%s'" % st["rpc"],
+            "export ETH_RPC_URL='%s'" % st["rpc"],
+            "export ETH='%s'" % ZERO,
+            "export ZERO='%s'" % ZERO,
+            'export PATH="%s:$PATH"' % _foundry,
+            "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16)'",
+            "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)'",
+            "export CREATE_ORDER_FOR='createOrderFor(address,address,address,uint48,uint48,uint48,address,uint16)'",
+            "export CREATE_AND_DEPOSIT_FOR='createAndDepositFor(address,address,address,uint48,uint48,uint48,address,uint16,uint256)'",
+            "export SETTLE_WITH_SIGS='settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)'",
+        ] + ["export %s='%s'" % (k.upper(), v) for k, v in st["contracts"].items()] + [
+            "export %s='%s'" % (r.upper(), st["roles"][r]["addr"]) for r in ROLES] + [
+            "export NESPV_NETWORK='%s'" % st.get("network", "local"), "export CHAIN_ID='%s'" % chain_id_of(st)]
+        (st["dir"] / "state" / "env.sh").write_text("\n".join(env_lines) + "\n")
+
+
+def receipt_json(st, txhash):
+    return json.loads(sh(["cast", "receipt", "--json", "--rpc-url", st["rpc"], txhash]).stdout)
+
+
+def artifact_json(target):
+    path, _, name = target.partition(":")
+    return json.loads((REPO / "out" / pathlib.Path(path).name / (name + ".json")).read_text())
+
+
+def receipt_block(st, txhash):
+    return int(sh(["cast", "receipt", "--rpc-url", st["rpc"], txhash, "blockNumber"]).stdout.strip(), 0)
+
+
+def setup_create(st, role, target, ctor):
+    out = deploy(st, role, target, ctor)
+    bn = receipt_block(st, out["transactionHash"])
+    add_setup_replay(st, {"kind": "create", "label": "setup " + target.split(":")[-1], "artifact": target, "from": st["roles"][role]["addr"],
+                          "to": out["deployedTo"], "value": "0", "data": ctor_encoded(target, ctor), "block": bn, "timestamp": block_time(st, bn),
+                          "ok": True, "ret": "0x", "tx": out["transactionHash"], "logs": logs_of(receipt_json(st, out["transactionHash"]))})
+    return out["deployedTo"]
+
+
+def setup_tx(st, role, to, sig, args, value=None):
+    p = send_raw(st, role, to, sig, args, value)
+    receipt = parse_json_out(p.stdout) if p.returncode == 0 else None
+    if not receipt or str(receipt.get("status")) not in ("0x1", "1", "True", "true"):
+        die("setup transaction failed: %s\n%s%s" % (sig, p.stdout, p.stderr))
+    bn = int(str(receipt.get("blockNumber")), 0)
+    add_setup_replay(st, {"kind": "tx", "label": "setup " + sig.split("(")[0], "from": st["roles"][role]["addr"], "to": resolve_to(st, to),
+                          "value": str(value or 0), "data": calldata(sig, args), "block": bn, "timestamp": block_time(st, bn), "ok": True,
+                          "ret": "0x", "tx": receipt.get("transactionHash"), "logs": logs_of(receipt)})
+    return receipt
+
+
+def cmd_doctor(argv):
+    st = load()
+    checks = []
+
+    def check(name, ok, detail=""):
+        checks.append(ok)
+        print("%-5s %s%s" % ("ok" if ok else "FAIL", name, (": " + detail) if detail else ""))
+
+    if is_local(st):
+        check("anvil process %s is ours" % st.get("pid"), ours(st), proc_cmdline(st.get("pid", 0)).strip()[:80])
+        ss = sh(["ss", "-ltnpH", "sport = :%s" % st["port"]], check=False).stdout
+        check("port %s owned by pid %s" % (st["port"], st["pid"]), ("pid=%s," % st["pid"]) in ss, ss.strip()[:100])
+        check("rpc is loopback", st["rpc"].startswith("http://127.0.0.1:"), st["rpc"])
+    else:
+        check("network %s is a known testnet" % st["network"], st["network"] in NETWORKS, st["rpc"])
+    cid = sh(["cast", "chain-id", "--rpc-url", st["rpc"]], check=False).stdout.strip()
+    check("chain id is " + chain_id_of(st), cid == chain_id_of(st), cid)
+    if cid == chain_id_of(st):
+        code = sh(["cast", "code", "--rpc-url", st["rpc"], st["contracts"]["core"]], check=False).stdout.strip()
+        check("NESPCore has code at " + st["contracts"]["core"], len(code) > 2, "%d bytes" % ((len(code) - 2) // 2))
+        gov = call_raw(st, "core", "governance()(address)", [])
+        check("governance is gov", gov.lower() == st["roles"]["gov"]["addr"].lower(), gov)
+        paused = call_raw(st, "core", "paused()(bool)", [])
+        check("not paused", paused == "false", paused)
+        nxt = call_raw(st, "core", "nextOrderId()(uint256)", [])
+        print("info  nextOrderId %s, block time %s" % (nxt, sh(["cast", "block", "latest", "-f", "timestamp", "--rpc-url", st["rpc"]], check=False).stdout.strip()))
+    fp = source_fingerprint()
+    check("deployed build matches the checkout", fp == st["build"]["fingerprint"],
+          "launched %s at %s, checkout now %s" % (st["build"]["fingerprint"], st["build"]["git"], fp))
+    return 0 if all(checks) else 1
+
+
+def cmd_send(argv):
+    if len(argv) < 4:
+        die("usage: nespv send LABEL ROLE TO SIG [ARGS...] [--value V]")
+    lab, role, to, sig = argv[:4]
+    args, value, events, expects = split_opts(argv[4:])
+    return record_tx(load(), lab, role, to, sig, args, value, events=events, expects=expects)
+
+
+def cmd_expect_revert(argv):
+    if len(argv) < 5:
+        die("usage: nespv expect-revert LABEL ERROR ROLE TO SIG [ARGS...] [--value V]")
+    lab, expect, role, to, sig = argv[:5]
+    args, value, _, _ = split_opts(argv[5:])
+    st = load()
+    action = {"role": role, "from": st["roles"][role]["addr"], "to": resolve_to(st, to), "sig": sig, "args": args, "value": value}
+    replay = {"kind": "tx", "label": lab, "from": action["from"], "to": action["to"], "value": str(value or 0), "data": calldata(sig, args)}
+    tail = [resolve_to(st, to)] + ([] if sig == "-" else [sig] + list(args))
+    return record_revert(st, lab, role, expect, tail, value, replay, action)
+
+
+def cmd_expect_revert_deploy(argv):
+    if len(argv) < 4:
+        die("usage: nespv expect-revert-deploy LABEL ERROR ROLE PATH:CONTRACT [CONSTRUCTOR_ARGS...]")
+    lab, expect, role, target = argv[:4]
+    st = load()
+    args = ctor_encoded(target, argv[4:])
+    init = artifact_json(target)["bytecode"]["object"] + args[2:]
+    action = {"role": role, "from": st["roles"][role]["addr"], "deploy": target, "args": argv[4:]}
+    replay = {"kind": "create", "label": lab, "artifact": target, "from": action["from"], "to": ZERO, "value": "0", "data": args}
+    return record_revert(st, lab, role, expect, ["--create", init], None, replay, action)
+
+
+def cmd_call(argv):
+    if len(argv) < 3:
+        die("usage: nespv call LABEL TO SIG [ARGS...]")
+    st = load()
+    guard_chain(st)
+    lab, to, sig = argv[:3]
+    out = call_raw(st, to, sig, argv[3:])
+    n = seq(st)
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "to": resolve_to(st, to), "sig": sig, "args": argv[3:], "result": out,
+                                                            "replay": view_replay(st, to, sig, argv[3:])}, indent=2))
+    print(out)
+    journal(st, "[%s %s] call %s %s -> %s" % (n, lab, sig, " ".join(argv[3:]), out))
+    return 0
+
+
+def cmd_check(argv):
+    if "--equals" not in argv or len(argv) < 5:
+        die("usage: nespv check LABEL TO SIG [ARGS...] --equals VALUE")
+    i = argv.index("--equals")
+    want = argv[i + 1]
+    lab, to, sig = argv[:3]
+    args = argv[3:i]
+    st = load()
+    guard_chain(st)
+    out = call_raw(st, to, sig, args)
+    ok = matches(st, out, want)
+    n = seq(st)
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "to": resolve_to(st, to), "sig": sig, "args": args, "result": out, "equals": want, "pass": ok,
+                                                            "replay": view_replay(st, to, sig, args)}, indent=2))
+    line = "[%s %s] %s %s = %s, want %s: %s" % (n, lab, sig.split("(")[0], " ".join(args), out, want, "PASS" if ok else "FAIL")
+    print(line)
+    journal(st, line)
+    return 0 if ok else 1
+
+
+def cmd_check_order(argv):
+    if len(argv) < 3:
+        die("usage: nespv check-order LABEL ORDER_ID FIELD=VALUE...")
+    st = load()
+    guard_chain(st)
+    lab, oid = argv[:2]
+    order = read_order(st, oid)
+    results = []
+    for spec in argv[2:]:
+        field, _, want = spec.partition("=")
+        if field not in order:
+            die("unknown order field %r. Fields are %s." % (field, ", ".join(order)))
+        results.append((field, order[field], want, matches(st, order[field], want)))
+    n = seq(st)
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "orderId": oid, "order": order, "checks": [
+        {"field": f, "actual": a, "want": w, "pass": p} for f, a, w, p in results],
+        "replay": view_replay(st, "core", "getOrder(uint256)", [str(oid)])}, indent=2))
+    lines = ["[%s %s] order %s" % (n, lab, oid)] + ["  %-12s %s, want %s: %s" % (f, a, w, "PASS" if p else "FAIL") for f, a, w, p in results]
+    print("\n".join(lines))
+    journal(st, "\n".join(lines))
+    return 0 if all(r[3] for r in results) else 1
+
+
+def cmd_order(argv):
+    if len(argv) != 2:
+        die("usage: nespv order LABEL ORDER_ID")
+    st = load()
+    guard_chain(st)
+    lab, oid = argv
+    order = read_order(st, oid)
+    n = seq(st)
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "orderId": oid, "order": order}, indent=2))
+    text = "[%s %s] order %s\n" % (n, lab, oid) + "\n".join("  %-12s %s" % kv for kv in order.items())
+    print(text)
+    journal(st, text)
+    return 0
+
+
+def cmd_balances(argv):
+    if len(argv) < 1:
+        die("usage: nespv balances LABEL [ADDRESS...]")
+    st = load()
+    guard_chain(st)
+    lab = argv[0]
+    token = st["contracts"]["token"]
+    who = [(r, st["roles"][r]["addr"]) for r in ROLES] + [("core", st["contracts"]["core"])] + [(a, a) for a in argv[1:]]
+    rows = []
+    for name, addr in who:
+        eth = sh(["cast", "balance", "--rpc-url", st["rpc"], addr]).stdout.strip()
+        tok = int(call_raw(st, "token", "balanceOf(address)", [addr]), 16)
+        w_eth = int(call_raw(st, "core", "withdrawableOf(address,address)", [ZERO, addr]), 16)
+        w_tok = int(call_raw(st, "core", "withdrawableOf(address,address)", [token, addr]), 16)
+        rows.append({"who": name, "address": addr, "eth_wei": eth, "token": str(tok), "withdrawable_eth": str(w_eth), "withdrawable_token": str(w_tok)})
+    pool = {"eth": str(int(call_raw(st, "core", "forfeitBalance(address)", [ZERO]), 16)),
+            "token": str(int(call_raw(st, "core", "forfeitBalance(address)", [token]), 16))}
+    n = seq(st)
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "rows": rows, "forfeitBalance": pool}, indent=2))
+    lines = ["[%s %s] balances (wei)" % (n, lab), "  %-10s %26s %26s %22s %22s" % ("who", "eth", "token", "withdrawable_eth", "withdrawable_token")]
+    for r in rows:
+        lines.append("  %-10s %26s %26s %22s %22s" % (r["who"][:10], r["eth_wei"], r["token"], r["withdrawable_eth"], r["withdrawable_token"]))
+    lines.append("  forfeitBalance eth=%s token=%s" % (pool["eth"], pool["token"]))
+    print("\n".join(lines))
+    journal(st, "\n".join(lines))
+    return 0
+
+
+def cmd_now(argv):
+    st = load()
+    guard_chain(st)
+    print(sh(["cast", "block", "latest", "-f", "timestamp", "--rpc-url", st["rpc"]]).stdout.strip())
+    return 0
+
+
+def advance_to(st, target):
+    """Local anvil: move the clock to at least target. Testnet: wait in real time until a block reaches target."""
+    _, before = latest_block(st)
+    now = before
+    if now < target:
+        if is_local(st):
+            sh(["cast", "rpc", "--rpc-url", st["rpc"], "evm_increaseTime", str(target - now)])
+            sh(["cast", "rpc", "--rpc-url", st["rpc"], "evm_mine"])
+        else:
+            if target - now > MAX_WAIT:
+                die("refusing to wait %ss of real time on %s (limit %ss, raise NESPV_MAX_WAIT)" % (target - now, st["network"], MAX_WAIT))
+            while now < target:
+                time.sleep(min(5, max(1, target - now)))
+                _, now = latest_block(st)
+        _, now = latest_block(st)
+    return before, now
+
+
+def cmd_warp(argv):
+    if len(argv) != 1 or not argv[0].isdigit():
+        die("usage: nespv warp SECONDS")
+    st = load()
+    guard_chain(st)
+    _, now = latest_block(st)
+    before, after = advance_to(st, now + int(argv[0]))
+    n = seq(st)
+    line = "[%s %s] +%ss block time %s -> %s" % (n, "warp" if is_local(st) else "wait", argv[0], before, after)
+    print(line)
+    journal(st, line)
+    return 0
+
+
+def cmd_wait_until(argv):
+    if len(argv) != 1 or not argv[0].isdigit():
+        die("usage: nespv wait-until UNIX_TIME")
+    st = load()
+    guard_chain(st)
+    before, after = advance_to(st, int(argv[0]))
+    n = seq(st)
+    line = "[%s %s] until %s, block time %s -> %s" % (n, "warp" if is_local(st) else "wait", argv[0], before, after)
+    print(line)
+    journal(st, line)
+    return 0
+
+
+def cmd_field(argv):
+    if len(argv) != 2:
+        die("usage: nespv field ORDER_ID FIELD")
+    st = load()
+    guard_chain(st)
+    order = read_order(st, argv[0])
+    if argv[1] not in order:
+        die("unknown order field %r. Fields are %s." % (argv[1], ", ".join(order)))
+    print(order[argv[1]].split("(")[0])
+    return 0
+
+
+def cmd_sign(argv):
+    if len(argv) != 8:
+        die("usage: nespv sign LABEL ROLE ORDER_ID AMOUNT_TO_SELLER PROPOSER ACCEPTOR NONCE DEADLINE")
+    st = load()
+    guard_chain(st)
+    lab, role, oid, amount, proposer, acceptor, nonce, deadline = argv
+    token = read_order(st, oid)["tokenAddr"].split("(")[0]
+    typed = {
+        "types": {
+            "EIP712Domain": [{"name": "name", "type": "string"}, {"name": "version", "type": "string"},
+                             {"name": "chainId", "type": "uint256"}, {"name": "verifyingContract", "type": "address"}],
+            "Settlement": [{"name": "orderId", "type": "uint256"}, {"name": "tokenAddr", "type": "address"},
+                           {"name": "amountToSeller", "type": "uint256"}, {"name": "proposer", "type": "address"},
+                           {"name": "acceptor", "type": "address"}, {"name": "nonce", "type": "uint256"},
+                           {"name": "deadline", "type": "uint256"}],
+        },
+        "primaryType": "Settlement",
+        "domain": {"name": "NESP", "version": "1", "chainId": int(chain_id_of(st)), "verifyingContract": st["contracts"]["core"]},
+        "message": {"orderId": int(oid), "tokenAddr": token, "amountToSeller": int(amount), "proposer": proposer,
+                    "acceptor": acceptor, "nonce": int(nonce), "deadline": int(deadline)},
+    }
+    n = seq(st)
+    tf = ev(st, "%s-%s.typed.json" % (n, lab))
+    tf.write_text(json.dumps(typed, indent=2))
+    sig = sh(["cast", "wallet", "sign", "--data", "--from-file", str(tf)] + key_args(st, role)).stdout.strip()
+    ev(st, "%s-%s.sig.txt" % (n, lab)).write_text(sig + "\n")
+    journal(st, "[%s %s] %s signed Settlement order=%s amount=%s proposer=%s acceptor=%s nonce=%s deadline=%s" % (
+        n, lab, role, oid, amount, label(st, proposer), label(st, acceptor), nonce, deadline))
+    print(sig)
+    return 0
+
+
+def cmd_deploy(argv):
+    if len(argv) < 3:
+        die("usage: nespv deploy LABEL ROLE PATH:CONTRACT [CONSTRUCTOR_ARGS...]")
+    st = load()
+    guard_chain(st)
+    lab, role, target = argv[:3]
+    out = deploy(st, role, target, argv[3:])
+    st.setdefault("contracts", {})[lab] = out["deployedTo"]
+    save(st)
+    write_env(st)
+    n = seq(st)
+    bn = receipt_block(st, out["transactionHash"])
+    replay = {"kind": "create", "label": lab, "artifact": target, "from": st["roles"][role]["addr"], "to": out["deployedTo"], "value": "0",
+              "data": ctor_encoded(target, argv[3:]), "block": bn, "timestamp": block_time(st, bn), "ok": True, "ret": "0x",
+              "tx": out["transactionHash"], "logs": logs_of(receipt_json(st, out["transactionHash"]))}
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "role": role, "target": target, "args": argv[3:], "result": out,
+                                                            "replay": replay}, indent=2))
+    journal(st, "[%s %s] %s deployed %s at %s" % (n, lab, role, target, out["deployedTo"]))
+    print(out["deployedTo"])
+    return 0
+
+
+def _stop(st):
+    pid = st.get("pid")
+    if not pid or not ours(st):
+        return "anvil pid %s is not running as this run's node; nothing killed" % pid
+    os.kill(pid, signal.SIGTERM)
+    for _ in range(50):
+        if not ours(st):
+            return "stopped anvil pid %d" % pid
+        time.sleep(0.1)
+    os.kill(pid, signal.SIGKILL)
+    return "killed anvil pid %d" % pid
+
+
+def evidence_records(st):
+    out = []
+    for f in sorted((st["dir"] / "evidence").glob("[0-9][0-9][0-9]-*.json")):
+        if f.name.startswith("000-"):
+            continue
+        try:
+            out.append((f, json.loads(f.read_text())))
+        except ValueError:
+            pass
+    return out
+
+
+def cmd_last(argv):
+    if len(argv) != 2:
+        die("usage: nespv last EVENT ARG")
+    st = load()
+    for _, rec in reversed(evidence_records(st)):
+        for e in rec.get("events") or []:
+            if e["event"] == argv[0] and argv[1] in e.get("args", {}):
+                print(e["args"][argv[1]].split("(")[0])
+                return 0
+    die("no recorded %s event" % argv[0])
+
+
+def masked_runtime(code_hex, art):
+    code = bytearray.fromhex(code_hex[2:] if code_hex.startswith("0x") else code_hex)
+    for refs in (art["deployedBytecode"].get("immutableReferences") or {}).values():
+        for r in refs:
+            code[r["start"]:r["start"] + r["length"]] = bytes(r["length"])
+    return bytes(code)
+
+
+def cmd_export_replay(argv):
+    if len(argv) != 1:
+        die("usage: nespv export-replay OUT.json")
+    st = load()
+    guard_chain(st)
+    sh(["forge", "build"])
+    setup = ev(st, "000-setup-replay.json")
+    steps = json.loads(setup.read_text()) if setup.exists() else []
+    steps += [rec["replay"] for _, rec in evidence_records(st) if rec.get("replay")]
+    mismatched = []
+    for s in steps:
+        if s["kind"] == "create" and s["ok"]:
+            art = artifact_json(s["artifact"])
+            onchain = sh(["cast", "code", "--rpc-url", st["rpc"], s["to"]]).stdout.strip()
+            s["codeMatchesBuild"] = masked_runtime(onchain, art) == masked_runtime(art["deployedBytecode"]["object"], art)
+            if not s["codeMatchesBuild"]:
+                mismatched.append("%s at %s" % (s["artifact"], s["to"]))
+    if mismatched:
+        die("on-chain runtime code differs from this checkout's build: " + "; ".join(mismatched))
+    for s in steps:
+        # a CREATE address depends only on deployer and nonce, so the replay redeploys with the same nonce and lands on the same address
+        if s["kind"] == "create" and s["ok"] and "nonce" not in s:
+            s["nonce"] = int(sh(["cast", "tx", "--rpc-url", st["rpc"], s["tx"], "nonce"]).stdout.strip(), 0)
+    defaults = {"artifact": "", "nonce": 0, "logs": []}
+    keys = ["kind", "label", "artifact", "from", "to", "nonce", "value", "data", "block", "timestamp", "ok", "ret", "logs"]
+    flat = [json.dumps({k: s.get(k, defaults.get(k)) for k in keys}) for s in steps]
+    senders = sorted({s["from"].lower() for s in steps if s["kind"] != "view"})
+    out = {"network": st.get("network", "local"), "chainId": int(chain_id_of(st)), "run": st["run_id"], "rpc": st["rpc"],
+           "rehearsal": st.get("rehearsal", is_local(st)), "build": st.get("build"), "senders": senders, "count": len(flat), "steps": flat,
+           "txs": sum(1 for s in steps if s["kind"] != "view"), "reverts": sum(1 for s in steps if not s["ok"])}
+    path = pathlib.Path(argv[0])
+    if not path.is_absolute():
+        path = pathlib.Path.cwd() / path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=1) + "\n")
+    shutil.copy(path, ev(st, "replay-export.json"))
+    line = "export-replay: %d steps (%d transactions, %d mined reverts), runtime code of %d contracts matches the build -> %s" % (
+        len(flat), out["txs"], out["reverts"], sum(1 for s in steps if s.get("codeMatchesBuild")), path)
+    print(line)
+    journal(st, line)
+    return 0
+
+
+def cmd_cleanup(argv):
+    st = load(require_live=False)
+    d = st["dir"]
+    if "pid" in st:
+        msg = _stop(st)
+    elif st.get("network"):
+        msg = "network run on %s: no node to stop, role keys removed with state/" % st["network"]
+    else:
+        msg = "no live state"
+    shutil.rmtree(d / "state", ignore_errors=True)
+    if (d / "evidence").is_dir():
+        with open(d / "evidence" / "journal.md", "a") as fh:
+            fh.write("cleanup %s: %s\n" % (datetime.datetime.now().isoformat(timespec="seconds"), msg))
+    files = sorted(p.name for p in (d / "evidence").glob("*")) if (d / "evidence").is_dir() else []
+    print(msg)
+    print("evidence kept in %s (%d files)" % (d / "evidence", len(files)))
+    return 0
+
+
+COMMANDS = {
+    "launch": cmd_launch, "doctor": cmd_doctor, "send": cmd_send, "expect-revert": cmd_expect_revert,
+    "call": cmd_call, "check": cmd_check, "check-order": cmd_check_order, "order": cmd_order, "balances": cmd_balances, "now": cmd_now, "warp": cmd_warp,
+    "sign": cmd_sign, "deploy": cmd_deploy, "cleanup": cmd_cleanup,
+    "attach": cmd_attach, "expect-revert-deploy": cmd_expect_revert_deploy, "wait-until": cmd_wait_until, "field": cmd_field,
+    "last": cmd_last, "export-replay": cmd_export_replay,
+}
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] in ("help", "-h", "--help"):
+        print(__doc__.strip())
+        print("commands: " + ", ".join(COMMANDS))
+        return 0
+    cmd = COMMANDS.get(sys.argv[1])
+    if not cmd:
+        die("unknown command %r" % sys.argv[1])
+    return cmd(sys.argv[2:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

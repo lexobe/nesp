@@ -83,7 +83,7 @@ Note: This subsection is a reading aid. Chapters 3–6 (state machine, invariant
 - Negotiation scope & timing: `E`, `D_due`, `D_rev`, `D_dis` are agreed per order between Client and Contractor. Implementations MUST persist them at order creation/acceptance.
 - Defaults: if `dueSec/revSec/disSec` are passed as 0, use protocol defaults `D_due = 1d = 86_400s`, `D_rev = 1d = 86_400s`, `D_dis = 7d = 604_800s`; store and emit the effective values.
 - Mutation rules: `E` may only increase; `D_due/D_rev` may extend monotonically before a dispute; `D_dis` is immutable once set.
-- Finiteness: all three MUST be finite and greater than zero. To resist chain reorgs, enforce `D_dis ≥ 2 · T_reorg` (deployment-specific estimate).
+- Finiteness: all three MUST be finite and greater than zero. To resist chain reorgs, enforce `D_dis ≥ 2 · T_reorg` (deployment-specific estimate). Deadlines `startTime + D_due`, `readyAt + D_rev` and `disputeStart + D_dis` MUST be computed as exact integer sums. For any anchor and window value their storage types allow, the computation MUST NOT overflow, revert or truncate, and the §3.3 guards apply as written.
 - Zero-value convention: only creation entry points may take 0 as “use default”; persisted fields and other entry points MUST NOT hold zero.
 
 ### 2.7 “Cannot Reach Agreement” Triggers (Normative & Informative)
@@ -116,6 +116,7 @@ Note: This subsection is a reading aid. Chapters 3–6 (state machine, invariant
 - Guard order: if `state ∈ {Disputing}` → `ErrFrozen`; if `state ∈ {Settled, Forfeited, Cancelled}` → `ErrInvalidState`; otherwise proceed to monetary/asset checks.
 - Asset semantics: for ETH orders, require `msg.value == amount`; for ERC-20 orders, require `msg.value == 0`, set `payer ≡ subject`, and credit only after `SafeERC20.transferFrom(payer, address(this), amount)` succeeds. On trusted paths `payer = client`; on gifts the caller is the payer and must have prior approval.
 - Applicability: SIA3 is allowed while the order is `Initialized`, `Executing`, or `Reviewing`. Deposits are forbidden in `Disputing` or any terminal state.
+- Unknown order: depositing to an `orderId` that was never created MUST revert (suggested error: `ErrOrderNotFound`).
 
 ### 3.3 Guards & Side Effects
 - Parameter persistence: persist `D_due/D_rev/D_dis` at order creation/acceptance. Do not rely on implicit defaults.
@@ -187,6 +188,8 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ### 5.1 Signatures & Replay
 - Use EIP-712/EIP-1271. The domain MUST include `{chainId, contract, orderId, tokenAddr, amountToSeller (=A), proposer, acceptor, nonce, deadline}`.
 - Enforce `amountToSeller ≤ E`; the `nonce` scope is at least `{orderId, signer}` and consumes once; `deadline` evaluates against `block.timestamp`.
+- Signature check (MUST): if the signer address has code, verify with ERC-1271 `isValidSignature(digest, signature)` (`staticcall`); the signature is valid only if it returns the magic value `0x1626ba7e`. A revert, any other return value, or short return data counts as invalid. If the signer has no code, verify by ECDSA recovery and MUST reject malleable (high-`s`) signatures. A signer with code gets no ECDSA fallback. An invalid signature MUST revert (`ErrBadSig`).
+- Contract signatures are revocable: the result at `settleWithSigs` execution counts. (Informative) Contract wallets can therefore sign negotiated settlements, including a wallet designated as `client` via `createOrderFor`; an EIP-7702 delegated account has code, so its delegate must implement ERC-1271.
 - Prevent cross-order, cross-contract, and cross-chain replay.
 
 (Informative) EIP-712 TypedData sample (excerpt)
@@ -229,10 +232,10 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ```
 
 ### 5.2 Error Mapping (Unified)
-- `ErrInvalidState`, `ErrExpired`, `ErrBadSig`, `ErrOverEscrow`, `ErrFrozen`, `ErrFeeForbidden`, `ErrAssetUnsupported`, `ErrReplay`, `ErrUnauthorized`.
+- `ErrInvalidState`, `ErrExpired`, `ErrBadSig`, `ErrOverEscrow`, `ErrFrozen`, `ErrFeeForbidden`, `ErrAssetUnsupported`, `ErrReplay`, `ErrUnauthorized`, `ErrOrderNotFound`.
 
 ### 5.3 Call Order & Reentrancy
-- Withdrawals are `nonReentrant` and follow the checks-effects-interactions (CEI) pattern. Timeout entry points run before other actions when overdue. Withdrawals use `call` and MUST check return values.
+- Withdrawals (including governance withdrawals) and the deposit entries (`depositEscrow/createAndDeposit/createAndDepositFor`, whose ERC-20 pull calls the external token) are `nonReentrant` and follow the checks-effects-interactions (CEI) pattern. Timeout entry points run before other actions when overdue. Withdrawals use `call` and MUST check return values.
 - CEI scope (normative): apart from withdrawal and ERC-20 `transferFrom`, all state-changing entry points MUST NOT transfer value to or call untrusted contracts inline. Every entry point obeys “validate → mutate → interact”.
 
 ### 5.4 Time Bounds & Residual Risks
@@ -243,19 +246,24 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 ## 6. API & Events (Minimal Sufficient Set)
 
 ### 6.1 Functions (Minimal Set)
-- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec) -> orderId`: creates an order and fixes asset and timer anchors. Emits `OrderCreated`.
+- `createOrder(tokenAddr, contractor, dueSec, revSec, disSec) -> orderId`: creates an order whose `client` is the caller (`subject`) and fixes asset and timer anchors. Emits `OrderCreated`.
 - `createAndDeposit(tokenAddr, contractor, dueSec, revSec, disSec, amount)` (payable): creates an order and immediately deposits `amount`. For ETH require `msg.value == amount`; for ERC-20 perform `transferFrom(subject, this, amount)`. Emits `OrderCreated` and `EscrowDeposited` in the same transaction.
-- `depositEscrow(orderId, amount)` (payable): tops up escrow for the client or third-party gifts. Respects asset and freeze guards. Emits `EscrowDeposited`.
+- `createOrderFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps) -> orderId`: creates an order on behalf of `client`. The order's `client` is the argument, not the caller; every other parameter is fixed exactly as in `createOrder`. Any address may call it (no whitelist). Emits `OrderCreated`, then `OrderCreatedFor`. Buyer and payer rules: §6.3.
+- `createAndDepositFor(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, amount)` (payable): creates an order on behalf of `client` and immediately deposits `amount`. The caller (`subject`) pays (ETH: `msg.value == amount`; ERC-20: `SafeERC20.safeTransferFrom(subject, this, amount)`); it MUST NOT debit `client`. Emits, in order, `OrderCreated`, `OrderCreatedFor` and `EscrowDeposited` (`from` = caller).
+  - Failure (all four creation entries): `contractor == client` MUST revert (suggested error: `ErrSelfDealing`).
+  - Failure (on-behalf entries only): `client == address(0)` MUST revert (suggested error: `ErrZeroAddress`).
+- `depositEscrow(orderId, amount)` (payable): tops up escrow for the client or third-party gifts. Respects asset and freeze guards; an `orderId` that was never created MUST revert (suggested error: `ErrOrderNotFound`). Emits `EscrowDeposited`.
 - `acceptOrder(orderId)`: contractor accepts the order, sets `startTime`, and emits `Accepted`.
 - `markReady(orderId)`: contractor declares readiness, sets `readyAt`, starts the review window, and emits `ReadyMarked`.
 - `approveReceipt(orderId)`: client approves delivery, triggers settlement, emits `Settled(actor = Client)`, and leads to `BalanceCredited` / refund bookkeeping.
 - `timeoutSettle(orderId)`: any address may trigger full settlement after review expiry. Emits `Settled(actor = Timeout)` and subsequent `BalanceCredited`.
 - `raiseDispute(orderId)`: enters Disputing for either party, records `disputeStart`, and emits `DisputeRaised`.
-- `settleWithSigs(orderId, payload, sig1, sig2)`: during the dispute window, settles amount A via signatures (`A ≤ escrow`). Emits `AmountSettled` and the corresponding `BalanceCredited/Refund` (terminal state `Settled`).
+- `settleWithSigs(orderId, payload, sig1, sig2)`: during the dispute window, settles amount A via signatures (`A ≤ escrow`). Emits `AmountSettled` and the corresponding `BalanceCredited/Refund` (terminal state `Settled`). Signers may be externally owned accounts (ECDSA) or contract wallets (ERC-1271), see §5.1.
+  - Dispute window: when `now ≥ disputeStart + D_dis` it MUST revert (`ErrExpired`), even if the signatures' own `deadline` is later (§3.3). From then on the escrow can only go to the ForfeitPool via `timeoutForfeit`, and only governance can withdraw it.
 - `timeoutForfeit(orderId)`: any address may trigger symmetric forfeiture after the dispute deadline. Emits `Forfeited`.
 - `cancelOrder(orderId)`: client or contractor cancels according to guards G.E6/G.E7/G.E11. Emits `Cancelled`.
 - `withdraw(tokenAddr)`: withdraws accumulated payouts or refunds (pull semantics, `nonReentrant`). Emits `BalanceWithdrawn`.
-- `withdrawForfeitPool(to, tokenAddr, amount, governanceProof, reasonHash)`: governance-controlled withdrawal of forfeited funds. Validates the governance proof (e.g., Timelock execution, DAO proposal, Snapshot attestation), enforces `amount ≤ forfeitPoolBalance`, and emits `ForfeitPoolWithdrawn`.
+- `withdrawForfeitPool(to, tokenAddr, amount, governanceProof, reasonHash)`: governance-controlled withdrawal of forfeited funds. Validates the governance proof (e.g., Timelock execution, DAO proposal, Snapshot attestation), enforces `amount ≤ forfeitPoolBalance`, and emits `ForfeitPoolWithdrawn`. For ERC-20 the contract's own balance MUST drop by exactly `amount`; otherwise the whole withdrawal reverts and the pool balance is unchanged (same rule as `withdraw`).
 - `getOrder(orderId) view`: read-only query returning `{client, contractor, tokenAddr, state, escrow, dueSec, revSec, disSec, startTime, readyAt, disputeStart}`.
 - `withdrawableOf(tokenAddr, account) view`: read-only query exposing the aggregated withdrawable balance (Payout/Refund) for wallets and monitoring tools.
 - `extendDue(orderId, newDueSec)`: client extends the performance window monotonically. Emits `DueExtended` with old/new values.
@@ -263,6 +271,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 
 ### 6.2 Events (Minimal Fields)
 - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, ts)`: emitted on creation, fixing roles and timing parameters.
+- `OrderCreatedFor(orderId, creator)`: emitted only by the on-behalf entries (`createOrderFor`/`createAndDepositFor`), right after the same order's `OrderCreated`; `creator` is the caller (`subject`). Emission depends only on the entry: the direct entries (`createOrder`/`createAndDeposit`) never emit it, and the on-behalf entries emit it even when `client == creator`. `OrderCreated` is unchanged; its `client` is always the order's buyer.
 - `EscrowDeposited(orderId, from, amount, newEscrow, ts, via)`: emitted after escrow top-up; records funding source and call channel.
 - `Accepted(orderId, escrow, ts)`: emitted when the order enters Executing via acceptance; confirms current escrow and sets `startTime`.
 - `ReadyMarked(orderId, readyAt, ts)`: emitted when the contractor marks readiness, entering Reviewing and persisting `readyAt`.
@@ -281,6 +290,16 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `EscrowDeposited.via` defaults to `address(0)` for direct calls (`msg.sender == tx.origin`). Deployments MAY opt into trusted forwarding (e.g., ERC-2771 forwarders or ERC-4337 EntryPoints); when enabled, `via` captures the configured contract address.
 - For each allowed forwarder/EntryPoint, record the address and ensure `isTrustedForwarder(via) = true` (2771) or `via == entryPoint` (4337). Other callers MUST revert with `ErrUnauthorized`.
 - Multi-hop forwarding or nesting remains disallowed; detection MUST revert. On failed authorisation, revert without emitting `EscrowDeposited`.
+
+- Buyer and payer of the creation entries (MUST):
+  - Direct creation (`createOrder`/`createAndDeposit`): `client = subject`.
+  - On-behalf creation (`createOrderFor`/`createAndDepositFor`): the caller names `client` as an argument; it is not resolved as a subject, and no signature or prior consent from `client` is required. The caller's `subject` is recorded as `creator` (see `OrderCreatedFor`).
+  - Funding: when creating and depositing, the escrow is always paid by the caller's `subject`; implementations MUST NOT debit `client`.
+  - Permissions: every subject guard of an order recognises only `client` and `contractor`; `creator` gains no order permission by creating on behalf, and refunds are credited to `client`.
+  - The core keeps no whitelist for on-behalf creation and does not distinguish externally owned accounts from upstream contracts as callers.
+- Rationale and residual impact of on-behalf creation (Informative):
+  - The designated `client` only gains rights (approve, dispute, cancel, refund and withdraw) and bears no cost, so its signature is not required. Conversely, if `client` were debited, anyone could open an order naming another address, pull tokens that address had approved to this contract, then have an accomplice accept and wait for the review timeout to release the funds; hence the payer must be the caller.
+  - Anyone can pay escrow to open an order that names someone else as buyer. The named address loses no funds, but per-address statistics will include orders it never took part in; readers can tell such orders apart with `OrderCreatedFor.creator`.
 
 #### Definitions & Observable Anchors (Supplementary, Non-Normative)
 - “Multi-hop” refers to routing through multiple relay contracts within the same call path (beyond the trusted forwarder or configured EntryPoint). Any such chain MUST revert with `ErrUnauthorized`.
@@ -303,7 +322,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - GOV.4 ForfeitPool ledger: cumulative forfeitures, governance-authorised withdrawals, `reasonHash` fingerprints, and remaining balance sanity checks.
 
 #### Counting & De-duplication Rules (Semantic Constraints)
-- Once per order: `OrderCreated`, `Accepted`, `ReadyMarked`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`.
+- Once per order: `OrderCreated`, `Accepted`, `ReadyMarked`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`; `OrderCreatedFor` at most once per order (on-behalf orders only).
 - `BalanceCredited`: deduplicate by `kind ∈ {Payout, Refund}`—at most one per kind per order (max two credits per order).
 - Repeatable events per order:
   - `EscrowDeposited` (multiple top-ups or gifts).
@@ -389,6 +408,10 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 
 ### 12.2 Testing & Verification (Representative)
 - Representative scenarios: dispute-free full settlement, signed negotiated settlement, timeout forfeiture. Cover A ≤ E, timer boundaries, pull/CEI behaviour, authorisation, and replay resistance.
+- On-behalf creation (`createOrderFor/createAndDepositFor`): the order's `client` equals the argument; the caller pays and the client's balance and allowance are unchanged; `client == address(0)` and `contractor == client` revert; `creator` holds no order permission and cancellation/settlement refunds go to `client`; events in order `OrderCreated → OrderCreatedFor → EscrowDeposited`; the direct entries behave as before.
+- Dispute expiry: from `now == disputeStart + D_dis`, `settleWithSigs` reverts `ErrExpired` even with a later signature `deadline`, and still settles one second earlier; after expiry only `timeoutForfeit` applies, and only governance can withdraw the forfeited funds via `withdrawForfeit`; neither party nor the on-behalf caller has a withdrawable balance.
+- Contract-wallet signatures (ERC-1271): a wallet can settle as `client` or `contractor`; a wallet that rejects, reverts, returns short data, or writes state during the check, and a contract without ERC-1271, all revert `ErrBadSig`; a signer with code gets no ECDSA fallback; high-`s` EOA signatures are still rejected.
+- Deposits and forfeit withdrawals: depositing to an unknown order reverts `ErrOrderNotFound`; reentering a deposit entry from a token callback is rejected; `withdrawForfeit` reverts as a whole when the ERC-20 balance delta differs from `amount`.
 
 ## 13. Phased Opening & Governance
 
@@ -416,7 +439,7 @@ Note: for fee-on-transfer, rebase, pausable, or freezable assets, if the equalit
 - `ForfeitPool` logical forfeiture account (defaults to protocol custody; withdrawals require governance authorisation).
 
 ### 16.2 Metric & Event Catalogue (Summary)
-- Events: `OrderCreated`, `EscrowDeposited`, `Accepted`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`, `Balance{Credited,Withdrawn}`, `ForfeitPoolWithdrawn`.
+- Events: `OrderCreated`, `OrderCreatedFor`, `EscrowDeposited`, `Accepted`, `DisputeRaised`, `Settled`, `AmountSettled`, `Forfeited`, `Cancelled`, `Balance{Credited,Withdrawn}`, `ForfeitPoolWithdrawn`.
 
 ### 16.3 Game-Theory Appendix: Immediate Compromise as the Unique SPE (Informative)
 Model & premises (verifiable):

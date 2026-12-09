@@ -54,11 +54,8 @@ contract ReentrantCancelToken {
 
         if (armed && !entered && targetOrderId != 0) {
             entered = true;
-            // Attempt to cancel as contractor during escrow deposit callback.
             try core.cancelOrder(targetOrderId) {
-                // do nothing
             } catch {
-                // expected when reentrancy guard works
             }
         }
 

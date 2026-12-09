@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
 import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
 import {MockERC20} from "../../CONTRACTS/mocks/MockERC20.sol";
+import {MockERC1271Wallet} from "../../CONTRACTS/mocks/MockERC1271Wallet.sol";
 
 /**
  * @title Handler
@@ -37,7 +38,14 @@ contract Handler is Test {
     mapping(address => bool) public isActor;
 
     address public governance;
-    uint256 public constant NUM_ACTORS = 5;
+    uint256 internal constant NUM_EOA_ACTORS = 5;
+    uint256 public constant NUM_ACTORS = NUM_EOA_ACTORS + 1;
+
+    mapping(address => uint256) internal signingKey;
+
+    address public forfeitSink;
+
+    address public creator;
 
     /*//////////////////////////////////////////////////////////////
                             GHOST VARIABLES
@@ -48,6 +56,11 @@ contract Handler is Test {
     uint256 public ghost_ethWithdrawn;
     uint256 public ghost_tokenDeposited;
     uint256 public ghost_tokenWithdrawn;
+    uint256 public ghost_ethForfeitWithdrawn;
+    uint256 public ghost_tokenForfeitWithdrawn;
+
+    bool public ghost_lateSettleSucceeded;
+    bool public ghost_nonGovForfeitWithdrawSucceeded;
 
     // Track order IDs for random selection
     uint256[] public orderIds;
@@ -56,6 +69,8 @@ contract Handler is Test {
     // Track action counts for statistics
     uint256 public callCount_createAndDepositETH;
     uint256 public callCount_createAndDepositERC20;
+    uint256 public callCount_createAndDepositForETH;
+    uint256 public callCount_createAndDepositForERC20;
     uint256 public callCount_acceptOrder;
     uint256 public callCount_markReady;
     uint256 public callCount_approveReceipt;
@@ -64,6 +79,12 @@ contract Handler is Test {
     uint256 public callCount_timeoutSettle;
     uint256 public callCount_timeoutForfeit;
     uint256 public callCount_withdraw;
+    uint256 public callCount_driveToDispute;
+    uint256 public callCount_settleWithSigs;
+    uint256 public callCount_settleWithSigs1271;
+    uint256 public callCount_lateSettleAttempt;
+    uint256 public callCount_withdrawForfeit;
+    uint256 public callCount_nonGovForfeitAttempt;
 
     /*//////////////////////////////////////////////////////////////
                                 CONSTRUCTOR
@@ -75,20 +96,47 @@ contract Handler is Test {
         governance = msg.sender;
 
         // Create actors
-        for (uint256 i = 0; i < NUM_ACTORS; i++) {
-            address actor = makeAddr(string(abi.encodePacked("actor", vm.toString(i))));
-            actors.push(actor);
-            isActor[actor] = true;
-
-            // Fund actors
-            vm.deal(actor, 1000 ether);
-            token.mint(actor, 1000000e18);
+        for (uint256 i = 0; i < NUM_EOA_ACTORS; i++) {
+            (address actor, uint256 pk) = makeAddrAndKey(string(abi.encodePacked("actor", vm.toString(i))));
+            _addActor(actor, pk);
         }
+        (address walletOwner, uint256 ownerPk) = makeAddrAndKey("walletOwner");
+        _addActor(address(new MockERC1271Wallet(walletOwner)), ownerPk);
+
+        forfeitSink = makeAddr("forfeitSink");
+
+        creator = makeAddr("creator");
+        vm.deal(creator, 1_000_000 ether);
+        token.mint(creator, 1_000_000_000e18);
     }
 
     /*//////////////////////////////////////////////////////////////
                             HELPER FUNCTIONS
     //////////////////////////////////////////////////////////////*/
+
+    function _addActor(address actor, uint256 pk) internal {
+        actors.push(actor);
+        isActor[actor] = true;
+        signingKey[actor] = pk;
+
+        vm.deal(actor, 1000 ether);
+        token.mint(actor, 1000000e18);
+    }
+
+    function _findOrder(uint256 seed, OrderState state) internal view returns (uint256) {
+        uint256 n = orderIds.length;
+        if (n == 0) return 0;
+        uint256 start = seed % n;
+        for (uint256 i = 0; i < n; i++) {
+            uint256 id = orderIds[(start + i) % n];
+            if (core.getOrder(id).state == state) return id;
+        }
+        return 0;
+    }
+
+    function _isWallet(address a) internal view returns (bool) {
+        return a.code.length > 0;
+    }
 
     /**
      * @notice Select a random actor
@@ -208,6 +256,68 @@ contract Handler is Test {
         } catch {
             // Expected failures
         }
+    }
+
+    function createAndDepositForETH(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
+        external
+    {
+        address client = _randomActor(clientSeed);
+        address contractor = _randomActor(contractorSeed);
+        if (client == contractor) return;
+
+        amount = _boundAmount(amount);
+        (bool ok, uint256 orderId) = _createFor(client, contractor, address(0), amount, packedWindows);
+        if (ok) {
+            orderIds.push(orderId);
+            orderExists[orderId] = true;
+            ghost_ethDeposited += amount;
+            callCount_createAndDepositForETH++;
+        }
+    }
+
+    function createAndDepositForERC20(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
+        external
+    {
+        address client = _randomActor(clientSeed);
+        address contractor = _randomActor(contractorSeed);
+        if (client == contractor) return;
+
+        amount = bound(amount, 1e18, 1000e18);
+        vm.prank(creator);
+        token.approve(address(core), amount);
+
+        (bool ok, uint256 orderId) = _createFor(client, contractor, address(token), amount, packedWindows);
+        if (ok) {
+            orderIds.push(orderId);
+            orderExists[orderId] = true;
+            ghost_tokenDeposited += amount;
+            callCount_createAndDepositForERC20++;
+        }
+    }
+
+    function _createFor(address client, address contractor, address tokenAddr, uint256 amount, uint256 packedWindows)
+        internal
+        returns (bool ok, uint256 orderId)
+    {
+        uint256 value = tokenAddr == address(0) ? amount : 0;
+        bytes memory callData = abi.encodeCall(
+            core.createAndDepositFor,
+            (
+                client,
+                tokenAddr,
+                contractor,
+                _boundTime(uint48(packedWindows)),
+                _boundTime(uint48(packedWindows >> 48)),
+                _boundTime(uint48(packedWindows >> 96)),
+                address(0),
+                0,
+                amount
+            )
+        );
+        vm.prank(creator);
+        bytes memory ret;
+        (ok, ret) = address(core).call{value: value}(callData);
+        if (ok) orderId = abi.decode(ret, (uint256));
     }
 
     /**
@@ -384,6 +494,128 @@ contract Handler is Test {
         } catch {
             // Expected: ErrZeroAmount
         }
+    }
+
+    function driveToDispute(uint256 orderSeed, bool byClient) external {
+        uint256 orderId = _findOrder(orderSeed, OrderState.Initialized);
+        if (orderId != 0) {
+            vm.prank(core.getOrder(orderId).contractor);
+            try core.acceptOrder(orderId) {} catch {}
+        }
+        orderId = _findOrder(orderSeed, OrderState.Executing);
+        if (orderId == 0) orderId = _findOrder(orderSeed, OrderState.Reviewing);
+        if (orderId == 0) return;
+
+        Order memory order = core.getOrder(orderId);
+        vm.prank(byClient ? order.client : order.contractor);
+        try core.raiseDispute(orderId) {
+            callCount_driveToDispute++;
+        } catch {}
+    }
+
+    function settleWithSigs(uint256 orderSeed, uint256 amountSeed, bool clientProposes) external {
+        uint256 orderId = _findOrder(orderSeed, OrderState.Disputing);
+        if (orderId == 0) return;
+
+        Order memory order = core.getOrder(orderId);
+        if (order.state != OrderState.Disputing) return;
+        if (block.timestamp >= order.disputeStart + order.disSec) return;
+
+        (address proposer, address acceptor) =
+            clientProposes ? (order.client, order.contractor) : (order.contractor, order.client);
+        bytes memory data = _settleCalldata(orderId, bound(amountSeed, 0, order.escrow), proposer, acceptor);
+
+        (bool ok,) = address(core).call(data);
+        if (ok) {
+            callCount_settleWithSigs++;
+            if (_isWallet(proposer) || _isWallet(acceptor)) callCount_settleWithSigs1271++;
+        }
+    }
+
+    function settleWithSigsAfterExpiry(uint256 orderSeed, uint256 amountSeed, uint256 delaySeed) external {
+        uint256 orderId = _findOrder(orderSeed, OrderState.Disputing);
+        if (orderId == 0) return;
+
+        Order memory order = core.getOrder(orderId);
+        if (order.state != OrderState.Disputing) return;
+
+        uint256 expiry = order.disputeStart + order.disSec;
+        if (block.timestamp < expiry) vm.warp(expiry + bound(delaySeed, 0, 3 days));
+
+        bytes memory data = _settleCalldata(orderId, bound(amountSeed, 0, order.escrow), order.client, order.contractor);
+        callCount_lateSettleAttempt++;
+        (bool ok,) = address(core).call(data);
+        if (ok) {
+            ghost_lateSettleSucceeded = true;
+            return;
+        }
+
+        try core.timeoutForfeit(orderId) {
+            callCount_timeoutForfeit++;
+        } catch {}
+    }
+
+    function withdrawForfeitAsGovernance(uint256 amountSeed, uint256 tokenChoice) external {
+        address tokenAddr = (tokenChoice % 2 == 0) ? address(0) : address(token);
+        uint256 available = core.forfeitBalance(tokenAddr);
+        if (available == 0) return;
+        uint256 amount = bound(amountSeed, 1, available);
+
+        vm.prank(governance);
+        try core.withdrawForfeit(tokenAddr, forfeitSink, amount) {
+            callCount_withdrawForfeit++;
+            if (tokenAddr == address(0)) ghost_ethForfeitWithdrawn += amount;
+            else ghost_tokenForfeitWithdrawn += amount;
+        } catch {}
+    }
+
+    function withdrawForfeitAsNonGovernance(uint256 actorSeed, uint256 amountSeed, uint256 tokenChoice) external {
+        address tokenAddr = (tokenChoice % 2 == 0) ? address(0) : address(token);
+        address caller = (actorSeed % (NUM_ACTORS + 1) == NUM_ACTORS) ? creator : _randomActor(actorSeed);
+        uint256 available = core.forfeitBalance(tokenAddr);
+        uint256 amount = available == 0 ? 1 : bound(amountSeed, 1, available);
+
+        callCount_nonGovForfeitAttempt++;
+        vm.prank(caller);
+        try core.withdrawForfeit(tokenAddr, caller, amount) {
+            ghost_nonGovForfeitWithdrawSucceeded = true;
+        } catch {}
+    }
+
+    function _settleCalldata(uint256 orderId, uint256 amountToSeller, address proposer, address acceptor)
+        internal
+        view
+        returns (bytes memory)
+    {
+        uint256 nonce = core.nonces(orderId, proposer);
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes32 digest = keccak256(
+            abi.encodePacked(
+                "\x19\x01",
+                core.DOMAIN_SEPARATOR(),
+                keccak256(
+                    abi.encode(
+                        core.SETTLEMENT_TYPEHASH(),
+                        orderId,
+                        core.getOrder(orderId).tokenAddr,
+                        amountToSeller,
+                        proposer,
+                        acceptor,
+                        nonce,
+                        deadline
+                    )
+                )
+            )
+        );
+        return abi.encodeCall(
+            core.settleWithSigs,
+            (orderId, amountToSeller, proposer, acceptor, nonce, deadline, _sign(proposer, digest), _sign(acceptor, digest))
+        );
+    }
+
+    function _sign(address signer, bytes32 digest) internal view returns (bytes memory) {
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signingKey[signer], digest);
+        return abi.encodePacked(r, s, v);
     }
 
     /*//////////////////////////////////////////////////////////////

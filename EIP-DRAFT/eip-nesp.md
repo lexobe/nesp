@@ -9,7 +9,7 @@
 - Type: Standards Track (ERC)  
 - Category: ERC  
 - Created: 2025-10-09  
-- Requires: ERC-20, ERC-712 (ERC-2771 / ERC-4337 optional)  
+- Requires: ERC-20, ERC-712, ERC-1271 (ERC-2771 / ERC-4337 optional)  
 - Replaces: None  
 - License: CC0-1.0
 
