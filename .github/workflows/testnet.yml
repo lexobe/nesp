@@ -5,7 +5,8 @@
 # policy admits main alone; the mnemonic is an environment secret, so pull requests, forks and other branches never see it.
 # deploy sends the deployment and the role funding and stops; report-deploy writes that to the issue; run continues the
 # journey until it finishes or waits for a pause timelock. The schedule (every 2 hours; each tick bills a minute on a private
-# repo) picks a waiting run up once pauseEta is less than NESPV_MAX_WAIT away; the job then waits on chain time for the rest.
+# repo) picks a waiting run up once pauseEta is at most NESPV_MAX_WAIT (15 min) away, so a signing job idles at most that long
+# on chain time; a timelock therefore ends up to about two hours before the tick that continues the run.
 # Each signing job pushes the run state and evidence (never the mnemonic) to the orphan branch testnet-state, during and
 # after every stage, so a lost runner costs nothing: the next job recovers every transaction from that state and the chain.
 name: Base Sepolia testnet
@@ -38,7 +39,7 @@ env:
   FOUNDRY_VERSION: v1.10.1
   TESTNET_ISSUE: '13'
   FOUNDRY_DISABLE_REMOTE_LOOKUPS: '1'
-  NESPV_MAX_WAIT: '7500'
+  NESPV_MAX_WAIT: '900'
 
 jobs:
   gate:
