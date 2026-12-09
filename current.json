@@ -1,0 +1,105 @@
+{
+  "network": "base-sepolia",
+  "chain_id": 84532,
+  "active": "bs-202612091955-8a368eb",
+  "runs": {
+    "bs-202612091955-8a368eb": {
+      "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
+      "ci_run": "48389599375",
+      "runtime_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+      "manifest": {
+        "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
+        "forge": [
+          "forge Version: 1.10.1",
+          "Commit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378"
+        ],
+        "hash": "sha256 of the decoded bytes",
+        "contracts": {
+          "NESPCore": {
+            "creation_size": 14841,
+            "creation_sha256": "4bc8dab7097b7c1398a9c3358d18ffcef634f70252bcde025cd31e675e687323",
+            "runtime_size": 14468,
+            "runtime_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+            "immutables": [
+              {
+                "id": "137",
+                "start": 911,
+                "length": 32
+              },
+              {
+                "id": "137",
+                "start": 3548,
+                "length": 32
+              }
+            ],
+            "runtime_masked_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          },
+          "MockERC20": {
+            "creation_size": 2628,
+            "creation_sha256": "e14388677c73c547d5d9f26e69ab2656a310331783514cdf062a348ebbdaddcc",
+            "runtime_size": 1884,
+            "runtime_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "immutables": [],
+            "runtime_masked_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          },
+          "AlwaysYesValidator": {
+            "creation_size": 232,
+            "creation_sha256": "93a244f22c4f5df3f1d0f22a52948ea2d1718a244af45fe6e3f03b4854a5c52f",
+            "runtime_size": 204,
+            "runtime_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "immutables": [],
+            "runtime_masked_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          },
+          "MockERC1271Wallet": {
+            "creation_size": 1926,
+            "creation_sha256": "9fa9ca2aa68dbdad0bcf70e8725440bca598f142222d713fb1b3c4f80d5d9833",
+            "runtime_size": 1774,
+            "runtime_sha256": "9a7d3c104a3bdf79504a03787e350a43ac1340426f567512b0f6cf0e6ffd745e",
+            "immutables": [
+              {
+                "id": "2577",
+                "start": 235,
+                "length": 32
+              },
+              {
+                "id": "2577",
+                "start": 564,
+                "length": 32
+              },
+              {
+                "id": "2577",
+                "start": 667,
+                "length": 32
+              },
+              {
+                "id": "2577",
+                "start": 815,
+                "length": 32
+              }
+            ],
+            "runtime_masked_sha256": "9a7d3c104a3bdf79504a03787e350a43ac1340426f567512b0f6cf0e6ffd745e",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          }
+        }
+      },
+      "stage": "new",
+      "status": "running",
+      "started": "2026-12-09T19:55:40+00:00",
+      "attempts": {},
+      "history": [],
+      "jobs": [
+        {
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/48391496415",
+          "started": "2026-12-09T19:55:40+00:00",
+          "stage": "new",
+          "scripts_commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda"
+        }
+      ],
+      "updated": "2026-12-09T19:55:40+00:00"
+    }
+  },
+  "updated": "2026-12-09T19:55:40+00:00"
+}

@@ -1,0 +1,20 @@
+{
+  "run_id": "bs-202612091955-8a368eb",
+  "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
+  "ci_run": "48389599375",
+  "runtime_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
+  "stage": "new",
+  "status": "running",
+  "started": "2026-12-09T19:55:40+00:00",
+  "attempts": {},
+  "history": [],
+  "jobs": [
+    {
+      "actions_run": "https://github.com/lexobe/nesp/actions/runs/48391496415",
+      "started": "2026-12-09T19:55:40+00:00",
+      "stage": "new",
+      "scripts_commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda"
+    }
+  ],
+  "updated": "2026-12-09T19:55:40+00:00"
+}
