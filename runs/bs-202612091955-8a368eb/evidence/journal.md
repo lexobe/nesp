@@ -1058,3 +1058,4 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x355c
 [263 t3-final] order 3
   state        Settled, want Settled: PASS
   escrow       0, want 0: PASS
+[264 core2-pause-eta] call pauseEta()(uint256)  -> 1796933129 [1.796e9]
