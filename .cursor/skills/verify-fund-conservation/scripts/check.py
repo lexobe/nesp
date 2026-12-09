@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check escrow conservation, pull payments, and the accepted M-2 ETH path."""
+"""Check escrow conservation, pull payments, forfeit isolation and extra assets (INV.8 after issue #8)."""
 
 from __future__ import annotations
 
@@ -27,9 +27,7 @@ def main() -> None:
             return
         print(
             "verdict=fail property. The trace is results/forge.txt. "
-            "test_receive_does_not_create_unaccounted_eth is audit M-2 (accepted, unfixed). "
-            "test_withdrawForfeit_matches_token_delta is the SPEC/zh §12.1 balance-delta gap. "
-            "Do not change CONTRACTS/ to hide either trace.",
+            "Do not change CONTRACTS/ or weaken an assertion to hide a trace.",
             file=sys.stderr,
         )
         sys.exit(1)

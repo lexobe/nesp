@@ -6,7 +6,7 @@ import {console2} from "forge-std/console2.sol";
 import {StdInvariant} from "forge-std/StdInvariant.sol";
 
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {MockERC20} from "../../CONTRACTS/mocks/MockERC20.sol";
 import {AlwaysYesValidator} from "../../CONTRACTS/mocks/AlwaysYesValidator.sol";
 
@@ -76,36 +76,85 @@ contract InvariantTest is StdInvariant, Test {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice INV.8: Contract balance = user balances + forfeit + pending escrows
+     * @notice INV.8: contract balance = pending escrows + withdrawable balances + donation pool + locked balance
+     * + extra assets (sent outside every entry point, counted apart and never withdrawable)
      * @dev This must ALWAYS hold, regardless of action sequence
      */
     function invariant_GlobalBalanceEquality_ETH() public view {
-        uint256 contractBalance = address(core).balance;
-        uint256 totalUserBalances = _sumUserBalances(address(0));
-        uint256 forfeit = core.forfeitBalance(address(0));
-        uint256 pendingEscrow = _sumPendingEscrows(address(0));
-
-        assertEq(
-            contractBalance,
-            totalUserBalances + forfeit + pendingEscrow,
-            "INV.8 violation: ETH balance mismatch"
-        );
+        _checkConservation(address(0), address(core).balance);
     }
 
     /**
      * @notice INV.8 for ERC-20 tokens
      */
     function invariant_GlobalBalanceEquality_ERC20() public view {
-        uint256 contractBalance = token.balanceOf(address(core));
-        uint256 totalUserBalances = _sumUserBalances(address(token));
-        uint256 forfeit = core.forfeitBalance(address(token));
-        uint256 pendingEscrow = _sumPendingEscrows(address(token));
+        _checkConservation(address(token), token.balanceOf(address(core)));
+    }
 
+    function _checkConservation(address tokenAddr, uint256 contractBalance) internal view {
         assertEq(
             contractBalance,
-            totalUserBalances + forfeit + pendingEscrow,
-            "INV.8 violation: ERC-20 balance mismatch"
+            _sumPendingEscrows(tokenAddr) + _sumUserBalances(tokenAddr) + core.donationBalance(tokenAddr)
+                + core.lockedForfeitBalance(tokenAddr) + handler.ghost_extra(tokenAddr),
+            "INV.8 violation: balance mismatch"
         );
+    }
+
+    /**
+     * @notice INV.8: the locked balance is exactly the escrow forfeited by Lock orders; nothing lowers it.
+     */
+    function invariant_LockedIsLockForfeits() public view {
+        assertEq(core.lockedForfeitBalance(address(0)), handler.ghost_locked(address(0)), "ETH locked balance");
+        assertEq(core.lockedForfeitBalance(address(token)), handler.ghost_locked(address(token)), "ERC-20 locked balance");
+    }
+
+    /**
+     * @notice INV.8: the donation pool is the escrow forfeited by Donate orders less what governance withdrew;
+     * extra assets and locked forfeits never enter it.
+     */
+    function invariant_DonationIsDonateForfeitsLessWithdrawn() public view {
+        assertEq(
+            core.donationBalance(address(0)),
+            handler.ghost_donated(address(0)) - handler.ghost_ethDonationWithdrawn(),
+            "ETH donation pool"
+        );
+        assertEq(
+            core.donationBalance(address(token)),
+            handler.ghost_donated(address(token)) - handler.ghost_tokenDonationWithdrawn(),
+            "ERC-20 donation pool"
+        );
+    }
+
+    /**
+     * @notice WP §2.6 (issue #11): every order holds Donate or Lock. It starts as Donate and only a successful
+     * setForfeitPolicy changes it, so it always equals the handler's record.
+     */
+    function invariant_PolicyOnlyChangedBySetter() public view {
+        uint256 nextId = core.nextOrderId();
+        for (uint256 i = 1; i < nextId; i++) {
+            ForfeitPolicy p = core.getOrder(i).forfeitPolicy;
+            assertTrue(p != ForfeitPolicy.Default, "order holds Default");
+            assertEq(uint8(p), uint8(handler.ghost_policy(i)), "policy changed outside setForfeitPolicy");
+        }
+    }
+
+    /**
+     * @notice WP §2.6, §3.2 SIA4 (issue #11): once an order leaves Initialized its policy is the value it held when
+     * accept or cancel moved it, in every later state.
+     */
+    function invariant_PolicyFrozenOutsideInitialized() public view {
+        uint256 nextId = core.nextOrderId();
+        for (uint256 i = 1; i < nextId; i++) {
+            Order memory o = core.getOrder(i);
+            if (o.state == OrderState.Initialized) continue;
+            assertTrue(handler.ghost_leftInitialized(i), "left Initialized without accept or cancel");
+            assertEq(uint8(o.forfeitPolicy), uint8(handler.ghost_frozenPolicy(i)), "policy changed after leaving Initialized");
+        }
+    }
+
+    /// @notice WP §3.2 SIA4: setForfeitPolicy succeeds exactly for the client, in Initialized, with Donate or Lock.
+    function invariant_SetterOnlyClientWhileInitialized() public view {
+        assertFalse(handler.ghost_setterBreach(), "setForfeitPolicy outcome broke SIA4");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -142,7 +191,7 @@ contract InvariantTest is StdInvariant, Test {
      */
     function invariant_PullSemanticsOnly_ETH() public view {
         assertLe(
-            handler.ghost_ethWithdrawn() + handler.ghost_ethForfeitWithdrawn(),
+            handler.ghost_ethWithdrawn() + handler.ghost_ethDonationWithdrawn(),
             handler.ghost_ethDeposited(),
             "INV.10 violation: withdrew more ETH than deposited"
         );
@@ -153,7 +202,7 @@ contract InvariantTest is StdInvariant, Test {
      */
     function invariant_PullSemanticsOnly_ERC20() public view {
         assertLe(
-            handler.ghost_tokenWithdrawn() + handler.ghost_tokenForfeitWithdrawn(),
+            handler.ghost_tokenWithdrawn() + handler.ghost_tokenDonationWithdrawn(),
             handler.ghost_tokenDeposited(),
             "INV.10 violation: withdrew more tokens than deposited"
         );
@@ -201,17 +250,19 @@ contract InvariantTest is StdInvariant, Test {
         }
     }
 
-    function invariant_CreatorHasNoClaims() public view {
-        address creator = handler.creator();
+    /// Issue #9 maps #4's invariant_CreatorHasNoClaims onto the direct entries: a wallet that funds orders it is not a
+    /// party to (depositEscrow gifts, extra assets, timeouts, governance attempts) gains no claim and no party role.
+    function invariant_OutsiderHasNoClaims() public view {
+        address outsider = handler.outsider();
 
-        assertEq(core.withdrawableOf(address(0), creator), 0, "creator credited ETH");
-        assertEq(core.withdrawableOf(address(token), creator), 0, "creator credited ERC-20");
+        assertEq(core.withdrawableOf(address(0), outsider), 0, "outsider credited ETH");
+        assertEq(core.withdrawableOf(address(token), outsider), 0, "outsider credited ERC-20");
 
         uint256 nextId = core.nextOrderId();
         for (uint256 i = 1; i < nextId; i++) {
             Order memory order = core.getOrder(i);
-            assertTrue(order.client != creator, "creator became client");
-            assertTrue(order.contractor != creator, "creator became contractor");
+            assertTrue(order.client != outsider, "outsider became client");
+            assertTrue(order.contractor != outsider, "outsider became contractor");
         }
     }
 
@@ -219,8 +270,8 @@ contract InvariantTest is StdInvariant, Test {
         assertFalse(handler.ghost_lateSettleSucceeded(), "settleWithSigs succeeded after dispute expiry");
     }
 
-    function invariant_OnlyGovernanceWithdrawsForfeit() public view {
-        assertFalse(handler.ghost_nonGovForfeitWithdrawSucceeded(), "non-governance withdrew forfeited funds");
+    function invariant_OnlyGovernanceWithdrawsDonation() public view {
+        assertFalse(handler.ghost_nonGovDonationWithdrawSucceeded(), "non-governance withdrew from the donation pool");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -243,9 +294,11 @@ contract InvariantTest is StdInvariant, Test {
             core.withdrawableOf(address(token), actor); // ERC-20
         }
 
-        // Check forfeit balances
-        core.forfeitBalance(address(0));
-        core.forfeitBalance(address(token));
+        // Check the donation pool and the locked balance
+        core.donationBalance(address(0));
+        core.donationBalance(address(token));
+        core.lockedForfeitBalance(address(0));
+        core.lockedForfeitBalance(address(token));
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -276,7 +329,7 @@ contract InvariantTest is StdInvariant, Test {
             total += core.withdrawableOf(tokenAddr, actor);
         }
         total += core.withdrawableOf(tokenAddr, governance);
-        total += core.withdrawableOf(tokenAddr, handler.creator());
+        total += core.withdrawableOf(tokenAddr, handler.outsider());
     }
 
     /**
@@ -312,8 +365,8 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("\n=== Invariant Test Statistics ===");
         console2.log("Orders created (ETH):", handler.callCount_createAndDepositETH());
         console2.log("Orders created (ERC20):", handler.callCount_createAndDepositERC20());
-        console2.log("Orders created for (ETH):", handler.callCount_createAndDepositForETH());
-        console2.log("Orders created for (ERC20):", handler.callCount_createAndDepositForERC20());
+        console2.log("Outsider top-ups (ETH):", handler.callCount_outsiderTopUpETH());
+        console2.log("Outsider top-ups (ERC20):", handler.callCount_outsiderTopUpERC20());
         console2.log("acceptOrder calls:", handler.callCount_acceptOrder());
         console2.log("markReady calls:", handler.callCount_markReady());
         console2.log("approveReceipt calls:", handler.callCount_approveReceipt());
@@ -326,8 +379,12 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("settleWithSigs calls:", handler.callCount_settleWithSigs());
         console2.log("  with an ERC-1271 party:", handler.callCount_settleWithSigs1271());
         console2.log("late settleWithSigs attempts:", handler.callCount_lateSettleAttempt());
-        console2.log("withdrawForfeit (governance):", handler.callCount_withdrawForfeit());
-        console2.log("withdrawForfeit attempts (others):", handler.callCount_nonGovForfeitAttempt());
+        console2.log("withdrawDonation (governance):", handler.callCount_withdrawDonation());
+        console2.log("withdrawDonation attempts (others):", handler.callCount_nonGovDonationAttempt());
+        console2.log("setForfeitPolicy Donate / Lock / rejected:", handler.callCount_setPolicyDonate(), handler.callCount_setPolicyLock());
+        console2.log("  rejected:", handler.callCount_setPolicyRejected());
+        console2.log("forfeits Donate / Lock:", handler.callCount_forfeitDonate(), handler.callCount_forfeitLock());
+        console2.log("sendExtra calls:", handler.callCount_sendExtra());
         console2.log("\nGhost variables:");
         console2.log("ETH deposited:", handler.ghost_ethDeposited());
         console2.log("ETH withdrawn:", handler.ghost_ethWithdrawn());

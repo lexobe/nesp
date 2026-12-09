@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun (issue #11 final run): proveApproveReceiptByClientFromOtherStates from EscrowLedgerSpec.sol,
+// copied verbatim with every assert except P1 removed. Removing asserts only lets more paths reach P1, so a
+// proof here implies P1 of the original function. Scratch file, not committed under TESTS/formal/.
+contract SpecLedgerApproveReceiptCase2P1 is EscrowLedgerHarness {
+    function proveApproveReceiptByClientFromOtherStates(uint256 feeChoice, address probe) external {
+        require(msg.sender == _order.client && _order.state != OrderState.Executing); // case 2 of 3
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        modelFeeChoice = feeChoice;
+        approveReceipt(ID);
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+    }
+
+}

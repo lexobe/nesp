@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 
 contract CallbackToken {
     NESPCore public core;
@@ -76,7 +76,7 @@ contract ReenterPull {
     }
 
     function pullForfeit(uint256 amount) external {
-        core.withdrawForfeit(address(0), address(this), amount);
+        core.withdrawDonation(address(0), address(this), amount);
     }
 
     receive() external payable {
@@ -161,7 +161,7 @@ contract ClientDuringWithdraw {
     }
 }
 
-/// @notice Reentrancy across deposit, withdraw, withdrawForfeit, and the fee validator.
+/// @notice Reentrancy across deposit, withdraw, withdrawDonation, and the fee validator.
 contract ReentrancySkillTest is NESPHarness {
     function test_deposit_callback_cannot_cancel_or_rewrite_escrow() public {
         CallbackToken taxed = new CallbackToken(core);
@@ -218,6 +218,25 @@ contract ReentrancySkillTest is NESPHarness {
         assertEq(core.getOrder(id).escrow, 2 ether);
     }
 
+    /// issue #11: setForfeitPolicy holds the lock. The token itself is the client, so inside the deposit's
+    /// transferFrom its call passes the caller and state checks and can only fail on the lock.
+    function test_deposit_callback_cannot_change_forfeit_policy() public {
+        CallbackToken taxed = new CallbackToken(core);
+        taxed.mint(client, 50 ether);
+        vm.prank(address(taxed));
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
+        assertEq(core.getOrder(id).client, address(taxed));
+        taxed.arm(id, abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id, uint8(ForfeitPolicy.Lock)));
+        vm.startPrank(client);
+        taxed.approve(address(core), 1 ether);
+        core.depositEscrow(id, 1 ether);
+        vm.stopPrank();
+        assertTrue(taxed.entered());
+        assertFalse(taxed.innerSucceeded());
+        assertEq(uint256(core.getOrder(id).forfeitPolicy), uint256(ForfeitPolicy.Donate));
+        assertEq(core.getOrder(id).escrow, 1 ether);
+    }
+
     function test_withdraw_callback_cannot_withdraw_twice() public {
         ReenterPull puller = new ReenterPull(core, abi.encodeWithSignature("withdraw(address)", address(0)));
         vm.deal(address(puller), 1 ether);
@@ -241,7 +260,7 @@ contract ReentrancySkillTest is NESPHarness {
     function test_withdraw_forfeit_callback_cannot_pull_twice() public {
         ReenterPull puller = new ReenterPull(core, "");
         puller.setPayload(
-            abi.encodeWithSignature("withdrawForfeit(address,address,uint256)", address(0), address(puller), ONE)
+            abi.encodeWithSignature("withdrawDonation(address,address,uint256)", address(0), address(puller), ONE)
         );
         vm.prank(governance);
         core.setGovernance(address(puller));
@@ -258,7 +277,7 @@ contract ReentrancySkillTest is NESPHarness {
         assertTrue(puller.entered());
         assertFalse(puller.secondOk());
         assertEq(address(puller).balance, before + ONE);
-        assertEq(core.forfeitBalance(address(0)), 0);
+        assertEq(core.donationBalance(address(0)), 0);
     }
 
     function test_fee_validator_staticcall_cannot_cancel() public {

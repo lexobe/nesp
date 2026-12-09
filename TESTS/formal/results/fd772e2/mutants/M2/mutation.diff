@@ -1,0 +1,11 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -473,7 +473,7 @@
+         if (order.feeRecipient != address(0) && order.feeBps > 0 && amountToSeller > 0) {
+             fee = (amountToSeller * uint256(order.feeBps)) / 10_000;
+         }
+-        uint256 payout = amountToSeller - fee;
++        uint256 payout = amountToSeller;
+         uint256 refund = order.escrow > amountToSeller ? (order.escrow - amountToSeller) : 0;
+ 
+         if (payout > 0) _credit(orderId, order.contractor, order.tokenAddr, payout, BalanceKind.Payout);

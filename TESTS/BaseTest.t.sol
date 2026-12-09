@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test, console2} from "forge-std/Test.sol";
 import {NESPCore} from "../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState} from "../CONTRACTS/core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "../CONTRACTS/core/Types.sol";
 import {MockERC20} from "../CONTRACTS/mocks/MockERC20.sol";
 import {AlwaysYesValidator} from "../CONTRACTS/mocks/AlwaysYesValidator.sol";
 

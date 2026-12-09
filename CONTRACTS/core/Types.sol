@@ -17,6 +17,14 @@ enum BalanceKind {
     Fee
 }
 
+/// WP §2.6: where a timeoutForfeit sends the escrow. Creation stores Donate and setForfeitPolicy
+/// rejects Default, so an issued order holds Donate or Lock; only an unknown order reads Default (0).
+enum ForfeitPolicy {
+    Default,
+    Donate,
+    Lock
+}
+
 enum SettleActor {
     Client,
     Timeout,
@@ -37,5 +45,6 @@ struct Order {
     uint48 disSec;
     address feeRecipient;
     uint16 feeBps;
+    ForfeitPolicy forfeitPolicy; // appended last: getOrder keeps its first 13 fields; fits the feeRecipient slot
 }
 

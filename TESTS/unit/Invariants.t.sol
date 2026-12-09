@@ -121,7 +121,7 @@ contract InvariantsTest is BaseTest {
         assertEq(core.withdrawableOf(address(0), contractor), 0);
 
         // 8. Verify forfeit balance increased
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT);
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -132,7 +132,7 @@ contract InvariantsTest is BaseTest {
      * @notice INV.8: Contract balance equals user balances + forfeit + pending escrows
      * @dev WP §4.3 INV.8: "合约余额 = 用户可提余额 + ForfeitPool + 未终态订单托管"
      *
-     * Formula: contractBalance = Σ(userBalances) + forfeitBalance + Σ(pendingEscrows)
+     * Formula: contractBalance = Σ(userBalances) + donationBalance + Σ(pendingEscrows)
      *
      * Test Scenario:
      * 1. Create 3 orders with different states
@@ -195,7 +195,7 @@ contract InvariantsTest is BaseTest {
         uint256 contractBalance = address(core).balance;
         uint256 clientBalance = core.withdrawableOf(address(0), client);
         uint256 contractorBalance = core.withdrawableOf(address(0), contractor);
-        uint256 forfeit = core.forfeitBalance(address(0));
+        uint256 forfeit = core.donationBalance(address(0));
 
         // Order 1: 1 ETH to contractor
         // Order 2: 2 ETH forfeited
@@ -249,7 +249,7 @@ contract InvariantsTest is BaseTest {
         // Verify final state
         uint256 contractBalance = token.balanceOf(address(core));
         uint256 contractorBalance = core.withdrawableOf(address(token), contractor);
-        uint256 forfeit = core.forfeitBalance(address(token));
+        uint256 forfeit = core.donationBalance(address(token));
         Order memory ord2 = core.getOrder(order2);
 
         assertEq(contractorBalance, escrow1);
@@ -285,12 +285,12 @@ contract InvariantsTest is BaseTest {
         // 2. Governance withdraws half of forfeit
         uint256 withdrawAmount = 2.5 ether;
         vm.prank(governance);
-        core.withdrawForfeit(address(0), governance, withdrawAmount);
+        core.withdrawDonation(address(0), governance, withdrawAmount);
 
         _assertBalanceEquality(address(0));
 
         // Verify forfeit balance decreased
-        assertEq(core.forfeitBalance(address(0)), 2.5 ether);
+        assertEq(core.donationBalance(address(0)), 2.5 ether);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -544,7 +544,7 @@ contract InvariantsTest is BaseTest {
             + core.withdrawableOf(tokenAddr, contractor)
             + core.withdrawableOf(tokenAddr, governance);
 
-        uint256 forfeit = core.forfeitBalance(tokenAddr);
+        uint256 forfeit = core.donationBalance(tokenAddr);
 
         // Sum all pending escrows (non-terminal orders)
         uint256 totalPendingEscrow = _sumPendingEscrows(tokenAddr);

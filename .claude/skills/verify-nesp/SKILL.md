@@ -1,6 +1,6 @@
 ---
 name: verify-nesp
-description: Drive the NESP escrow contract (NESPCore) the way its users do and keep proof. Deploys this checkout to a disposable local anvil chain or to Base Sepolia, sends real signed transactions from role accounts (client, contractor, on-behalf creator, outsider, governance) through the nespv helper, and saves receipts, decoded events and on-chain reads as evidence. Use it to prove order creation and funding, delivery and settlement, cancellation, disputes with EIP-712 or ERC-1271 signatures, forfeits and governance on deployed bytecode, beyond what forge unit tests show. Also runs the on-chain full-coverage journey and replays its transactions under forge coverage.
+description: Drive the NESP escrow contract (NESPCore) the way its users do and keep proof. Deploys this checkout to a disposable local anvil chain or to Base Sepolia, sends real signed transactions from role accounts (client, contractor, outsider, governance and a second governance account) through the nespv helper, and saves receipts, decoded events and on-chain reads as evidence. Use it to prove order creation and funding, delivery and settlement, cancellation, disputes with EIP-712 or ERC-1271 signatures, forfeits and governance on deployed bytecode, beyond what forge unit tests show. Also runs the on-chain full-coverage journey and replays its transactions under forge coverage.
 ---
 
 # Verify NESP
@@ -28,18 +28,18 @@ Launch does the following, in order.
 2. Starts `anvil` on a free loopback port with chain id 31337 and ten funded accounts, and records its pid.
 3. Runs `forge build` in the repo (this writes the gitignored `out/` and `cache/`).
 4. Deploys what `script/DeployBaseSepolia.s.sol` deploys, using `forge create`. That is `NESPCore(governance = gov)`, `MockERC20("NESP Test Token", "NESP")` and `AlwaysYesValidator`. Then it calls `setFeeValidator`.
-5. Mints 1,000,000 tokens (10^24 wei) to `client`, `contractor`, `creator` and `outsider`.
+5. Mints 1,000,000 tokens (10^24 wei) to `client`, `contractor` and `outsider`.
 
 Ready means launch printed `ready: NESPCore 0x… on http://127.0.0.1:<port>` and exited 0. The node is then usable, with `nextOrderId = 1`. A failed launch stops its own anvil and keeps `evidence/anvil.log`.
 
-`env.sh` exports `NESPV`, `NESPV_RUN`, `RPC`, `ETH_RPC_URL` (so bare `cast` hits the local node), `ETH` and `ZERO` (the zero address), `CORE`, `TOKEN`, `VALIDATOR`, one address per role, and the long ABI signatures `CREATE_ORDER`, `CREATE_AND_DEPOSIT`, `CREATE_ORDER_FOR`, `CREATE_AND_DEPOSIT_FOR` and `SETTLE_WITH_SIGS`.
+`env.sh` exports `NESPV`, `NESPV_RUN`, `RPC`, `ETH_RPC_URL` (so bare `cast` hits the local node), `ETH` and `ZERO` (the zero address), `CORE`, `TOKEN`, `VALIDATOR`, one address per role, and the long ABI signatures `CREATE_ORDER`, `CREATE_AND_DEPOSIT`, `SET_FORFEIT_POLICY`, `WITHDRAW_DONATION` and `SETTLE_WITH_SIGS`. The create signatures take no forfeit policy; every order starts as Donate (issue #11). While the order is Initialized its client switches it with `SET_FORFEIT_POLICY` (`uint8`: 1 Donate, 2 Lock; 0 reverts), and `acceptOrder` freezes the value it finds. The order's client is always the sending wallet; there is no on-behalf entry (issue #9).
 
 | Role | Anvil account | Who it plays |
 |---|---|---|
 | `gov` | 0 | Deployer and governance |
 | `client` | 1 | Buyer |
 | `contractor` | 2 | Seller |
-| `creator` | 3 | Platform or relayer that opens orders on behalf of `client` |
+| `newgov` | 3 | Second governance account, the target of the two-step governance transfer on the journey's second core |
 | `outsider` | 4 | Any third party, also owner of ERC-1271 test wallets |
 | `feeto` | 5 | Fee recipient |
 
@@ -63,7 +63,7 @@ Attach does the following, in order.
 1. Checks the RPC answers as chain 84532, copies the mnemonic into `state/mnemonic.txt` (mode 600) and derives the six role addresses.
 2. Refuses to go on while gov holds less than `NESPV_GOV_MIN_WEI` (default 0.025 ETH). The deploy script itself refuses a deployer holding 0.01 ETH or less.
 3. Runs `forge script script/DeployBaseSepolia.s.sol --broadcast --slow` with `PRIVATE_KEY` set only in that process's environment. It keeps the script log, `broadcast/.../84532/run-latest.json` and the `deployments/base-sepolia-<ts>.json` record as evidence, and checks that the broadcast creation code is the code in `out/`.
-4. Tops every other role up to `NESPV_ROLE_FUND_WEI` (default 0.002 ETH) from gov, then mints 10^24 test tokens to `client`, `contractor`, `creator` and `outsider`.
+4. Tops every other role up to `NESPV_ROLE_FUND_WEI` (default 0.002 ETH) from gov, then mints 10^24 test tokens to `client`, `contractor` and `outsider`.
 
 Differences from a local run.
 
@@ -151,7 +151,7 @@ Proof standards.
 
 - Drive the real user path. Send transactions from the role that would send them in production, against the deployed bytecode. Do not prove behavior with forge tests, test-only setters or storage writes.
 - Capture the action and the resulting state. Pair every state-changing `send` with a second read (`check-order`, `check`, `balances`) that shows the new state from outside the transaction.
-- Verify side effects. Funds moved (`withdrawableOf`, token `balanceOf`, ETH balance, `forfeitBalance`) matter as much as events.
+- Verify side effects. Funds moved (`withdrawableOf`, token `balanceOf`, ETH balance, `donationBalance`, `lockedForfeitBalance`) matter as much as events.
 - A revert proof needs the decoded error and a read showing nothing changed.
 - Mocks are limited to production boundaries. `MockERC20` stands in for an ERC-20 token, `AlwaysYesValidator` for the fee validator (the repo's deploy script uses the same one), and `MockERC1271Wallet` for a contract wallet. Say so when a proof depends on one.
 

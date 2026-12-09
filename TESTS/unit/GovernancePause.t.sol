@@ -3,6 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
+import {ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 /**
  * @title GovernancePauseTest

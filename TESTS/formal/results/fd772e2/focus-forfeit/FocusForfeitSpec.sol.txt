@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun (issue #11 final run): proveTimeoutForfeit from EscrowLedgerSpec.sol, copied verbatim with every
+// assert except the two P5 pool asserts removed. Removing asserts only lets more paths reach the kept ones, so a
+// proof here implies P5 of the original function. Scratch file, not committed under TESTS/formal/.
+contract SpecLedgerTimeoutForfeitP5 is EscrowLedgerHarness {
+    function proveTimeoutForfeit(address probe) external {
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        timeoutForfeit(ID);
+        assert(donationBalance[probe] == donBefore + (probe == _order.tokenAddr ? modelDonated : 0));
+        assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
+    }
+
+}

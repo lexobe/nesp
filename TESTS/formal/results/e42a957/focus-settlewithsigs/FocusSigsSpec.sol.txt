@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {ForfeitPolicy, OrderState} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun, not part of the spec: SpecLedgerSettleWithSigs at e42a957 with only its P1 and P7 asserts kept.
+// The body before the asserts is copied verbatim. Dropping the other asserts can only make these two harder to
+// prove: in Solidity a failing assert ends the call, so with fewer asserts more paths reach P1 and P7.
+contract SpecLedgerSettleWithSigsP1P7 is EscrowLedgerHarness {
+    function proveSettleWithSigs(
+        uint256 amountToSeller,
+        address proposer,
+        address acceptor,
+        uint256 nonce,
+        uint256 deadline,
+        bool signaturesValid,
+        uint256 feeChoice,
+        bytes calldata sigs,
+        address probe
+    ) external {
+        Before memory b = _before(probe);
+        (b.escrow, b.expired) = _begin();
+        modelSignaturesValid = signaturesValid;
+        modelFeeChoice = feeChoice;
+        // The model reads no signature bytes: transformation (8) replaces both checks with the arbitrary verdict
+        // signaturesValid, so one calldata argument can stand for both signatures without dropping behaviour. One
+        // argument instead of two keeps this function within the stack limit of the unoptimized build that forge
+        // coverage compiles. Do not pass a slice such as msg.data[0:0] instead: with it the SMTChecker treated a
+        // settlement from an expired dispute as unreachable and proved P3 even with the expiry check removed.
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, sigs, sigs);
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == b.escrow + modelDeposited);
+        assert(_issuedHasPolicy());
+    }
+}
+

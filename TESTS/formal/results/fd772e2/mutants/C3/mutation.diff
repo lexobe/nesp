@@ -1,0 +1,11 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -156,7 +156,7 @@
+         uint256 amount
+     ) external payable nonReentrant returns (uint256 orderId) {
+         orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+-        _depositEscrow(orderId, amount, msg.sender, address(0));
++        _depositEscrow(orderId, amount, contractor, address(0));
+         emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
+     }
+ 

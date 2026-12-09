@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {MockERC20} from "../../CONTRACTS/mocks/MockERC20.sol";
 import {MockERC1271Wallet} from "../../CONTRACTS/mocks/MockERC1271Wallet.sol";
 
@@ -43,9 +43,11 @@ contract Handler is Test {
 
     mapping(address => uint256) internal signingKey;
 
-    address public forfeitSink;
+    address public donationSink;
 
-    address public creator;
+    /// A wallet that never becomes client or contractor: it only tops up escrow, sends extra assets, triggers
+    /// timeouts and tries the governance withdrawal (issue #9 maps the old on-behalf creator onto it).
+    address public outsider;
 
     /*//////////////////////////////////////////////////////////////
                             GHOST VARIABLES
@@ -56,11 +58,28 @@ contract Handler is Test {
     uint256 public ghost_ethWithdrawn;
     uint256 public ghost_tokenDeposited;
     uint256 public ghost_tokenWithdrawn;
-    uint256 public ghost_ethForfeitWithdrawn;
-    uint256 public ghost_tokenForfeitWithdrawn;
+    uint256 public ghost_ethDonationWithdrawn;
+    uint256 public ghost_tokenDonationWithdrawn;
+
+    // Issue #8: forfeits by destination and assets sent straight to the core. Issue #11: the policy each order must
+    // hold (Donate at creation, then the last value a successful setForfeitPolicy wrote), and the value it held when
+    // it left Initialized.
+    mapping(address => uint256) public ghost_donated; // token => escrow forfeited by Donate orders
+    mapping(address => uint256) public ghost_locked; // token => escrow forfeited by Lock orders
+    mapping(address => uint256) public ghost_extra; // token => sent to the core outside any entry point
+    mapping(uint256 => ForfeitPolicy) public ghost_policy; // orderId => policy the order must hold
+    mapping(uint256 => bool) public ghost_leftInitialized; // orderId => accept or cancel moved it out of Initialized
+    mapping(uint256 => ForfeitPolicy) public ghost_frozenPolicy; // orderId => policy when it left Initialized
+    bool public ghost_setterBreach; // a setForfeitPolicy call succeeded when it must revert, or the reverse
+    uint256 public callCount_setPolicyDonate;
+    uint256 public callCount_setPolicyLock;
+    uint256 public callCount_setPolicyRejected;
+    uint256 public callCount_forfeitDonate;
+    uint256 public callCount_forfeitLock;
+    uint256 public callCount_sendExtra;
 
     bool public ghost_lateSettleSucceeded;
-    bool public ghost_nonGovForfeitWithdrawSucceeded;
+    bool public ghost_nonGovDonationWithdrawSucceeded;
 
     // Track order IDs for random selection
     uint256[] public orderIds;
@@ -69,8 +88,8 @@ contract Handler is Test {
     // Track action counts for statistics
     uint256 public callCount_createAndDepositETH;
     uint256 public callCount_createAndDepositERC20;
-    uint256 public callCount_createAndDepositForETH;
-    uint256 public callCount_createAndDepositForERC20;
+    uint256 public callCount_outsiderTopUpETH;
+    uint256 public callCount_outsiderTopUpERC20;
     uint256 public callCount_acceptOrder;
     uint256 public callCount_markReady;
     uint256 public callCount_approveReceipt;
@@ -83,8 +102,8 @@ contract Handler is Test {
     uint256 public callCount_settleWithSigs;
     uint256 public callCount_settleWithSigs1271;
     uint256 public callCount_lateSettleAttempt;
-    uint256 public callCount_withdrawForfeit;
-    uint256 public callCount_nonGovForfeitAttempt;
+    uint256 public callCount_withdrawDonation;
+    uint256 public callCount_nonGovDonationAttempt;
 
     /*//////////////////////////////////////////////////////////////
                                 CONSTRUCTOR
@@ -103,11 +122,11 @@ contract Handler is Test {
         (address walletOwner, uint256 ownerPk) = makeAddrAndKey("walletOwner");
         _addActor(address(new MockERC1271Wallet(walletOwner)), ownerPk);
 
-        forfeitSink = makeAddr("forfeitSink");
+        donationSink = makeAddr("donationSink");
 
-        creator = makeAddr("creator");
-        vm.deal(creator, 1_000_000 ether);
-        token.mint(creator, 1_000_000_000e18);
+        outsider = makeAddr("outsider");
+        vm.deal(outsider, 1_000_000 ether);
+        token.mint(outsider, 1_000_000_000e18);
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -172,16 +191,11 @@ contract Handler is Test {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice Create and deposit ETH order
+     * @notice Create and deposit ETH order. packedWindows carries dueSec, revSec and disSec in its low 144 bits.
      */
-    function createAndDepositETH(
-        uint256 actorSeed,
-        uint256 contractorSeed,
-        uint256 amount,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec
-    ) external {
+    function createAndDepositETH(uint256 actorSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
+        external
+    {
         address client = _randomActor(actorSeed);
         address contractor = _randomActor(contractorSeed);
 
@@ -189,135 +203,169 @@ contract Handler is Test {
         if (client == contractor) return;
 
         amount = _boundAmount(amount);
-        dueSec = _boundTime(dueSec);
-        revSec = _boundTime(revSec);
-        disSec = _boundTime(disSec);
-
-        vm.prank(client);
-        try core.createAndDeposit{value: amount}(
-            address(0), // ETH
-            contractor,
-            dueSec,
-            revSec,
-            disSec,
-            address(0), // no fee
-            0,
-            amount
-        ) returns (uint256 orderId) {
-            orderIds.push(orderId);
-            orderExists[orderId] = true;
+        (bool ok,) = _create(client, contractor, address(0), amount, packedWindows);
+        if (ok) {
             ghost_ethDeposited += amount;
             callCount_createAndDepositETH++;
-        } catch {
-            // Expected failures: ErrSelfDealing, etc.
         }
     }
 
     /**
      * @notice Create and deposit ERC-20 order
      */
-    function createAndDepositERC20(
-        uint256 actorSeed,
-        uint256 contractorSeed,
-        uint256 amount,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec
-    ) external {
+    function createAndDepositERC20(uint256 actorSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
+        external
+    {
         address client = _randomActor(actorSeed);
         address contractor = _randomActor(contractorSeed);
 
         if (client == contractor) return;
 
         amount = bound(amount, 1e18, 1000e18); // 1-1000 tokens
-        dueSec = _boundTime(dueSec);
-        revSec = _boundTime(revSec);
-        disSec = _boundTime(disSec);
 
         // Approve token
         vm.prank(client);
         token.approve(address(core), amount);
 
-        vm.prank(client);
-        try core.createAndDeposit(
-            address(token),
-            contractor,
-            dueSec,
-            revSec,
-            disSec,
-            address(0),
-            0,
-            amount
-        ) returns (uint256 orderId) {
-            orderIds.push(orderId);
-            orderExists[orderId] = true;
+        (bool ok,) = _create(client, contractor, address(token), amount, packedWindows);
+        if (ok) {
             ghost_tokenDeposited += amount;
             callCount_createAndDepositERC20++;
+        }
+    }
+
+    /// @notice The outsider gifts escrow to a random order (depositEscrow is permissionless, WP §6.3).
+    function outsiderTopUp(uint256 orderSeed, uint256 amount) external {
+        uint256 orderId = _randomOrder(orderSeed);
+        if (orderId == 0) return;
+        address tokenAddr = core.getOrder(orderId).tokenAddr;
+        bool eth = tokenAddr == address(0);
+        amount = eth ? _boundAmount(amount) : bound(amount, 1e18, 1000e18);
+        if (!eth) {
+            vm.prank(outsider);
+            token.approve(address(core), amount);
+        }
+        vm.prank(outsider);
+        try core.depositEscrow{value: eth ? amount : 0}(orderId, amount) {
+            if (eth) {
+                ghost_ethDeposited += amount;
+                callCount_outsiderTopUpETH++;
+            } else {
+                ghost_tokenDeposited += amount;
+                callCount_outsiderTopUpERC20++;
+            }
         } catch {
-            // Expected failures
+            // Expected: ErrFrozen in Disputing or a terminal state
         }
     }
 
-    function createAndDepositForETH(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
-        external
-    {
-        address client = _randomActor(clientSeed);
-        address contractor = _randomActor(contractorSeed);
-        if (client == contractor) return;
+    /// @dev The client is the calling wallet (issue #9: createAndDeposit is the only funded creation entry).
+    function _create(
+        address client,
+        address contractor,
+        address tokenAddr,
+        uint256 amount,
+        uint256 packedWindows
+    ) internal returns (bool ok, uint256 orderId) {
+        bytes memory callData = _directCalldata(contractor, tokenAddr, amount, packedWindows);
+        vm.prank(client);
+        bytes memory ret;
+        (ok, ret) = address(core).call{value: tokenAddr == address(0) ? amount : 0}(callData);
+        if (!ok) return (false, 0);
+        orderId = abi.decode(ret, (uint256));
+        orderIds.push(orderId);
+        orderExists[orderId] = true;
+        // WP §2.6: every order starts as Donate.
+        ghost_policy[orderId] = ForfeitPolicy.Donate;
+    }
 
-        amount = _boundAmount(amount);
-        (bool ok, uint256 orderId) = _createFor(client, contractor, address(0), amount, packedWindows);
-        if (ok) {
-            orderIds.push(orderId);
-            orderExists[orderId] = true;
-            ghost_ethDeposited += amount;
-            callCount_createAndDepositForETH++;
+    /// @dev Records the policy an order holds when accept or cancel moves it out of Initialized.
+    function _leaveInitialized(uint256 orderId) internal {
+        ghost_leftInitialized[orderId] = true;
+        ghost_frozenPolicy[orderId] = core.getOrder(orderId).forfeitPolicy;
+    }
+
+    /**
+     * @notice Issue #11 (WP §3.2 SIA4): a wallet sets a policy input (Default, Donate or Lock) on an order in any
+     * state. The call must succeed exactly when the order is Initialized, the caller is its client and the input is
+     * not Default; any other outcome sets ghost_setterBreach.
+     */
+    function setForfeitPolicy(uint256 orderSeed, uint256 actorSeed, uint8 policySeed, bool asClient) external {
+        uint256 orderId = _randomOrder(orderSeed);
+        if (orderId == 0) return;
+        Order memory order = core.getOrder(orderId);
+        address actor = asClient ? order.client : _randomActor(actorSeed);
+        ForfeitPolicy policy = ForfeitPolicy(policySeed % 3);
+        bool allowed =
+            order.state == OrderState.Initialized && actor == order.client && policy != ForfeitPolicy.Default;
+
+        vm.prank(actor);
+        try core.setForfeitPolicy(orderId, policy) {
+            if (!allowed) ghost_setterBreach = true;
+            ghost_policy[orderId] = policy;
+            if (policy == ForfeitPolicy.Lock) callCount_setPolicyLock++;
+            else callCount_setPolicyDonate++;
+        } catch {
+            if (allowed) ghost_setterBreach = true;
+            callCount_setPolicyRejected++;
         }
     }
 
-    function createAndDepositForERC20(uint256 clientSeed, uint256 contractorSeed, uint256 amount, uint256 packedWindows)
-        external
-    {
-        address client = _randomActor(clientSeed);
-        address contractor = _randomActor(contractorSeed);
-        if (client == contractor) return;
-
-        amount = bound(amount, 1e18, 1000e18);
-        vm.prank(creator);
-        token.approve(address(core), amount);
-
-        (bool ok, uint256 orderId) = _createFor(client, contractor, address(token), amount, packedWindows);
-        if (ok) {
-            orderIds.push(orderId);
-            orderExists[orderId] = true;
-            ghost_tokenDeposited += amount;
-            callCount_createAndDepositForERC20++;
-        }
-    }
-
-    function _createFor(address client, address contractor, address tokenAddr, uint256 amount, uint256 packedWindows)
+    function _directCalldata(address contractor, address tokenAddr, uint256 amount, uint256 w)
         internal
-        returns (bool ok, uint256 orderId)
+        view
+        returns (bytes memory)
     {
-        uint256 value = tokenAddr == address(0) ? amount : 0;
-        bytes memory callData = abi.encodeCall(
-            core.createAndDepositFor,
+        return abi.encodeCall(
+            core.createAndDeposit,
             (
-                client,
                 tokenAddr,
                 contractor,
-                _boundTime(uint48(packedWindows)),
-                _boundTime(uint48(packedWindows >> 48)),
-                _boundTime(uint48(packedWindows >> 96)),
+                _boundTime(uint48(w)),
+                _boundTime(uint48(w >> 48)),
+                _boundTime(uint48(w >> 96)),
                 address(0),
                 0,
                 amount
             )
         );
-        vm.prank(creator);
-        bytes memory ret;
-        (ok, ret) = address(core).call{value: value}(callData);
-        if (ok) orderId = abi.decode(ret, (uint256));
+    }
+
+    /// @dev Calls timeoutForfeit and books the escrow to the destination the order's policy names.
+    function _forfeit(uint256 orderId) internal {
+        Order memory order = core.getOrder(orderId);
+        try core.timeoutForfeit(orderId) {
+            callCount_timeoutForfeit++;
+            if (order.forfeitPolicy == ForfeitPolicy.Lock) {
+                ghost_locked[order.tokenAddr] += order.escrow;
+                callCount_forfeitLock++;
+            } else {
+                ghost_donated[order.tokenAddr] += order.escrow;
+                callCount_forfeitDonate++;
+            }
+        } catch {
+            // Expected: ErrInvalidState
+        }
+    }
+
+    /**
+     * @notice Send ETH or tokens straight to the core, outside every entry point (WP §4.3 INV.8: extra assets,
+     * counted apart from escrow, withdrawable balances, the donation pool and the locked balance).
+     */
+    function sendExtra(uint256 amountSeed, uint256 tokenChoice) external {
+        if (tokenChoice % 2 == 0) {
+            uint256 amount = bound(amountSeed, 1, 1 ether);
+            vm.prank(outsider);
+            (bool ok,) = address(core).call{value: amount}("");
+            require(ok, "receive() rejected ETH");
+            ghost_extra[address(0)] += amount;
+        } else {
+            uint256 amount = bound(amountSeed, 1, 100e18);
+            vm.prank(outsider);
+            token.transfer(address(core), amount);
+            ghost_extra[address(token)] += amount;
+        }
+        callCount_sendExtra++;
     }
 
     /**
@@ -335,6 +383,7 @@ contract Handler is Test {
         vm.prank(actor);
         try core.acceptOrder(orderId) {
             callCount_acceptOrder++;
+            _leaveInitialized(orderId);
         } catch {
             // Expected: ErrUnauthorized if not contractor
         }
@@ -418,6 +467,7 @@ contract Handler is Test {
         vm.prank(actor);
         try core.cancelOrder(orderId) {
             callCount_cancelOrder++;
+            if (order.state == OrderState.Initialized) _leaveInitialized(orderId);
         } catch {
             // Expected: ErrUnauthorized, ErrInvalidState
         }
@@ -460,11 +510,7 @@ contract Handler is Test {
             vm.warp(order.disputeStart + order.disSec + 1);
         }
 
-        try core.timeoutForfeit(orderId) {
-            callCount_timeoutForfeit++;
-        } catch {
-            // Expected: ErrInvalidState, ErrExpired
-        }
+        _forfeit(orderId);
     }
 
     /**
@@ -500,7 +546,9 @@ contract Handler is Test {
         uint256 orderId = _findOrder(orderSeed, OrderState.Initialized);
         if (orderId != 0) {
             vm.prank(core.getOrder(orderId).contractor);
-            try core.acceptOrder(orderId) {} catch {}
+            try core.acceptOrder(orderId) {
+                _leaveInitialized(orderId);
+            } catch {}
         }
         orderId = _findOrder(orderSeed, OrderState.Executing);
         if (orderId == 0) orderId = _findOrder(orderSeed, OrderState.Reviewing);
@@ -550,35 +598,33 @@ contract Handler is Test {
             return;
         }
 
-        try core.timeoutForfeit(orderId) {
-            callCount_timeoutForfeit++;
-        } catch {}
+        _forfeit(orderId);
     }
 
-    function withdrawForfeitAsGovernance(uint256 amountSeed, uint256 tokenChoice) external {
+    function withdrawDonationAsGovernance(uint256 amountSeed, uint256 tokenChoice) external {
         address tokenAddr = (tokenChoice % 2 == 0) ? address(0) : address(token);
-        uint256 available = core.forfeitBalance(tokenAddr);
+        uint256 available = core.donationBalance(tokenAddr);
         if (available == 0) return;
         uint256 amount = bound(amountSeed, 1, available);
 
         vm.prank(governance);
-        try core.withdrawForfeit(tokenAddr, forfeitSink, amount) {
-            callCount_withdrawForfeit++;
-            if (tokenAddr == address(0)) ghost_ethForfeitWithdrawn += amount;
-            else ghost_tokenForfeitWithdrawn += amount;
+        try core.withdrawDonation(tokenAddr, donationSink, amount) {
+            callCount_withdrawDonation++;
+            if (tokenAddr == address(0)) ghost_ethDonationWithdrawn += amount;
+            else ghost_tokenDonationWithdrawn += amount;
         } catch {}
     }
 
-    function withdrawForfeitAsNonGovernance(uint256 actorSeed, uint256 amountSeed, uint256 tokenChoice) external {
+    function withdrawDonationAsNonGovernance(uint256 actorSeed, uint256 amountSeed, uint256 tokenChoice) external {
         address tokenAddr = (tokenChoice % 2 == 0) ? address(0) : address(token);
-        address caller = (actorSeed % (NUM_ACTORS + 1) == NUM_ACTORS) ? creator : _randomActor(actorSeed);
-        uint256 available = core.forfeitBalance(tokenAddr);
+        address caller = (actorSeed % (NUM_ACTORS + 1) == NUM_ACTORS) ? outsider : _randomActor(actorSeed);
+        uint256 available = core.donationBalance(tokenAddr);
         uint256 amount = available == 0 ? 1 : bound(amountSeed, 1, available);
 
-        callCount_nonGovForfeitAttempt++;
+        callCount_nonGovDonationAttempt++;
         vm.prank(caller);
-        try core.withdrawForfeit(tokenAddr, caller, amount) {
-            ghost_nonGovForfeitWithdrawSucceeded = true;
+        try core.withdrawDonation(tokenAddr, caller, amount) {
+            ghost_nonGovDonationWithdrawSucceeded = true;
         } catch {}
     }
 

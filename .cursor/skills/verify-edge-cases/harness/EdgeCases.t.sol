@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 import {AlwaysYesValidator} from "mocks/AlwaysYesValidator.sol";
 
 contract FeeOnTransferToken {
@@ -51,7 +51,7 @@ contract EdgeCaseSkillTest is NESPHarness {
         core.withdraw(address(0));
         vm.prank(governance);
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
-        core.withdrawForfeit(address(0), governance, 0);
+        core.withdrawDonation(address(0), governance, 0);
     }
 
     function test_missing_order_deposit_reverts_not_found() public {

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {AnyStateHarness} from "./DirectCreateSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Focused rerun (issue #11 final run): proveSettleCreditsOnlyPartiesViaApprove from DirectCreateSpec.sol, copied
+// verbatim with the D8 assert removed so only D8' (escrow cleared) is checked. Removing asserts only lets more paths
+// reach the kept one, so a proof here implies D8' of the original function. Scratch file, not committed.
+contract SpecApprovePayoutsEscrow is AnyStateHarness {
+    function proveSettleCreditsOnlyPartiesViaApprove(uint256 orderId) external {
+        _resetGhosts();
+        approveReceipt(orderId);
+        assert(_orders[orderId].escrow == 0);
+    }
+}

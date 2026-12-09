@@ -1,6 +1,7 @@
 ------------------------------ MODULE Reentrancy ------------------------------
 \* Shared nonReentrant lock. withdraw's ETH call must not be able to run
 \* depositEscrow to completion. Constants are extracted from NESPCore.sol.
+\* withdrawDonation's payout call must not be able to run withdrawDonation again.
 \* verify-deposit-reentrancy covers the cancel-then-escrow-write ordering.
 
 EXTENDS Integers
@@ -8,25 +9,25 @@ EXTENDS Integers
 CONSTANTS
   WithdrawHoldsLock,
   DepositRequiresLock,
-  ForfeitHoldsLock
+  DonationWithdrawHoldsLock
 
 ASSUME WithdrawHoldsLock \in BOOLEAN
 ASSUME DepositRequiresLock \in BOOLEAN
-ASSUME ForfeitHoldsLock \in BOOLEAN
+ASSUME DonationWithdrawHoldsLock \in BOOLEAN
 
-VARIABLES phase, nestedDeposit, nestedForfeit
+VARIABLES phase, nestedDeposit, nestedDonationWithdraw
 
-vars == <<phase, nestedDeposit, nestedForfeit>>
+vars == <<phase, nestedDeposit, nestedDonationWithdraw>>
 
 Init ==
   /\ phase = "idle"
   /\ nestedDeposit = FALSE
-  /\ nestedForfeit = FALSE
+  /\ nestedDonationWithdraw = FALSE
 
 StartWithdraw ==
   /\ phase = "idle"
   /\ phase' = "inWithdraw"
-  /\ UNCHANGED <<nestedDeposit, nestedForfeit>>
+  /\ UNCHANGED <<nestedDeposit, nestedDonationWithdraw>>
 
 NestedDepositFromWithdraw ==
   /\ phase = "inWithdraw"
@@ -34,29 +35,29 @@ NestedDepositFromWithdraw ==
   /\ \/ ~WithdrawHoldsLock
      \/ ~DepositRequiresLock
   /\ nestedDeposit' = TRUE
-  /\ UNCHANGED <<phase, nestedForfeit>>
+  /\ UNCHANGED <<phase, nestedDonationWithdraw>>
 
 FinishWithdraw ==
   /\ phase = "inWithdraw"
   /\ phase' = "idle"
-  /\ UNCHANGED <<nestedDeposit, nestedForfeit>>
+  /\ UNCHANGED <<nestedDeposit, nestedDonationWithdraw>>
 
-StartForfeit ==
+StartDonationWithdraw ==
   /\ phase = "idle"
-  /\ phase' = "inForfeit"
-  /\ UNCHANGED <<nestedDeposit, nestedForfeit>>
+  /\ phase' = "inDonationWithdraw"
+  /\ UNCHANGED <<nestedDeposit, nestedDonationWithdraw>>
 
-NestedForfeitFromForfeit ==
-  /\ phase = "inForfeit"
-  /\ ~nestedForfeit
-  /\ ~ForfeitHoldsLock
-  /\ nestedForfeit' = TRUE
+NestedDonationWithdraw ==
+  /\ phase = "inDonationWithdraw"
+  /\ ~nestedDonationWithdraw
+  /\ ~DonationWithdrawHoldsLock
+  /\ nestedDonationWithdraw' = TRUE
   /\ UNCHANGED <<phase, nestedDeposit>>
 
-FinishForfeit ==
-  /\ phase = "inForfeit"
+FinishDonationWithdraw ==
+  /\ phase = "inDonationWithdraw"
   /\ phase' = "done"
-  /\ UNCHANGED <<nestedDeposit, nestedForfeit>>
+  /\ UNCHANGED <<nestedDeposit, nestedDonationWithdraw>>
 
 Done ==
   /\ phase \in {"idle", "done"}
@@ -66,14 +67,14 @@ Next ==
   \/ StartWithdraw
   \/ NestedDepositFromWithdraw
   \/ FinishWithdraw
-  \/ StartForfeit
-  \/ NestedForfeitFromForfeit
-  \/ FinishForfeit
+  \/ StartDonationWithdraw
+  \/ NestedDonationWithdraw
+  \/ FinishDonationWithdraw
   \/ Done
 
 Spec == Init /\ [][Next]_vars
 
 NoNestedDeposit == ~nestedDeposit
-NoNestedForfeit == ~nestedForfeit
+NoNestedDonationWithdraw == ~nestedDonationWithdraw
 
 =============================================================================

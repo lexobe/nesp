@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 
 /// @notice Who may call each entry on this branch.
 ///         There is no pause and no two-step governance. Deposit, timeoutSettle,
@@ -68,6 +68,31 @@ contract AccessControlSkillTest is NESPHarness {
         assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
     }
 
+    /// WP §3.2 SIA4 (issue #11): only the client changes the forfeit policy, and only while Initialized.
+    function test_forfeit_policy_setter_is_client_only_while_initialized() public {
+        uint256 id = _ethOrder();
+        _depositEth(id, ONE);
+        bytes memory toLock = abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id, uint8(ForfeitPolicy.Lock));
+        _revert(contractor, toLock, NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, toLock, NESPCore.ErrUnauthorized.selector);
+        _revert(governance, toLock, NESPCore.ErrUnauthorized.selector);
+        _revert(
+            client,
+            abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id + 1000, uint8(ForfeitPolicy.Lock)),
+            NESPCore.ErrUnauthorized.selector
+        );
+        vm.prank(client);
+        core.setForfeitPolicy(id, ForfeitPolicy.Lock);
+        assertEq(uint256(core.getOrder(id).forfeitPolicy), uint256(ForfeitPolicy.Lock));
+        _accept(id);
+        _revert(
+            client,
+            abi.encodeWithSignature("setForfeitPolicy(uint256,uint8)", id, uint8(ForfeitPolicy.Donate)),
+            NESPCore.ErrInvalidState.selector
+        );
+        assertEq(uint256(core.getOrder(id).forfeitPolicy), uint256(ForfeitPolicy.Lock));
+    }
+
     function test_timeouts_are_permissionless_and_signature_settle_is_relayed() public {
         uint256 settleId = _ethOrder();
         _depositEth(settleId, ONE);
@@ -114,7 +139,7 @@ contract AccessControlSkillTest is NESPHarness {
         _revert(client, abi.encodeWithSignature("setFeeValidator(address)", address(0)), NESPCore.ErrUnauthorized.selector);
         _revert(
             client,
-            abi.encodeWithSignature("withdrawForfeit(address,address,uint256)", address(0), client, 1),
+            abi.encodeWithSignature("withdrawDonation(address,address,uint256)", address(0), client, 1),
             NESPCore.ErrUnauthorized.selector
         );
         _revert(client, abi.encodeWithSignature("schedulePause(bool)", true), NESPCore.ErrUnauthorized.selector);

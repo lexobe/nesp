@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {EscrowLedgerHarness} from "TESTS/formal/EscrowLedgerSpec.sol";
+import {ForfeitPolicy} from "CONTRACTS/core/Types.sol";
+
+contract SpecLedgerCreateOrderPools is EscrowLedgerHarness {
+    function proveCreateOrderPools(
+        address tokenAddr,
+        address contractor,
+        uint48 d,
+        uint48 r,
+        uint48 s,
+        address fr,
+        uint16 fb,
+        ForfeitPolicy policy,
+        address probe
+    ) external {
+        require(nextOrderId == ID);
+        _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        createOrder(tokenAddr, contractor, d, r, s, fr, fb, policy);
+        assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
+        assert(donationBalance[probe] == donBefore);
+        assert(lockedForfeitBalance[probe] == lockBefore);
+    }
+}

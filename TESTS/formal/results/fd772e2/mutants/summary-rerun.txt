@@ -1,0 +1,11 @@
+start 2026-12-09T17:37:21 core 4152908932537309 timeout_ms 300000
+L1 chc exit=1 secs=2529 SpecLedgerTimeoutForfeit proved=6   unproved=2   counterexamples=1   errors=0   2518s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/L1-rerun/SpecLedgerTimeoutForfeit.log)
+L1 restored=True
+M3 chc exit=1 secs=2304 SpecLedgerTimeoutSettle proved=5   unproved=3   counterexamples=1   errors=0   2302s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/M3-rerun/SpecLedgerTimeoutSettle.log)
+M3 restored=True
+M1 chc exit=1 secs=2358 SpecLedgerSettleWithSigs proved=3   unproved=6   counterexamples=0   errors=1   2354s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/M1-rerun/SpecLedgerSettleWithSigs.log)
+M1 restored=True
+start 2026-12-09T19:37:47 core 4152908932537309 timeout_ms 300000
+M1-focus-p3 chc exit=1 secs=115 SpecLedgerSettleWithSigsP3 proved=0   unproved=0   counterexamples=1   errors=0   114s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/M1-focus-p3/SpecLedgerSettleWithSigsP3.log)
+S2 chc exit=1 secs=2900 SpecLedgerSetForfeitPolicy proved=13  unproved=0   counterexamples=1   errors=0   666s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/S2-rerun/SpecLedgerSetForfeitPolicy.log) | SpecPartyPermissions proved=10  unproved=4   counterexamples=0   errors=0   2234s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/S2-rerun/SpecPartyPermissions.log)
+S2 restored=True

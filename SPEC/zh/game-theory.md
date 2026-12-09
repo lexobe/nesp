@@ -45,8 +45,8 @@ SSOT 锚点
 - 单位：金额以 token 最小单位计价；ETH 与 ERC‑20 保持一致语义（细节见 SSOT §7）。
 
 4) 动作与接口（引用 SSOT，不重复定义）
-- 参考最小集：`createOrder/createAndDeposit/createOrderFor/createAndDepositFor/depositEscrow/acceptOrder/markReady/approveReceipt/timeoutSettle/raiseDispute/settleWithSigs/timeoutForfeit/extendDue/extendReview/withdraw`（见 SSOT §7）。
-- 事件（锚点）：`OrderCreated/OrderCreatedFor/EscrowDeposited/Accepted/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited,Withdrawn}`（见 SSOT §7）。
+- 参考最小集：`createOrder/createAndDeposit/depositEscrow/acceptOrder/markReady/approveReceipt/timeoutSettle/raiseDispute/settleWithSigs/timeoutForfeit/extendDue/extendReview/withdraw`（见 SSOT §7）。
+- 事件（锚点）：`OrderCreated/EscrowDeposited/ForfeitPolicySet/Accepted/Settled/AmountSettled/Forfeited/Cancelled/Balance{Credited,Withdrawn}`（见 SSOT §7）。
 
 5) 支付与收益（信息性复述）
 - 结清：买方 `V−A`、卖方 `A−C`；

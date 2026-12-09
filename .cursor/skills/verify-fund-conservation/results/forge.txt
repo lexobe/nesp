@@ -1,28 +1,18 @@
-Compiling 1 files with Solc 0.8.24
-Solc 0.8.24 finished in 3.23s
-Compiler run successful!
+No files changed, compilation skipped
 
-Ran 9 tests for harness/FundConservation.t.sol:FundConservationSkillTest
-[PASS] testFuzz_fee_identity(uint96,uint16,uint96) (runs: 64, μ: 658052, ~: 670305)
-[PASS] test_erc20_identity_and_forfeit_isolation() (gas: 1145181)
-[PASS] test_escrow_grows_until_a_terminal_path_zeroes_it() (gas: 578130)
-[PASS] test_eth_identity_across_deposit_settle_and_pull() (gas: 787903)
-[PASS] test_fee_conservation_on_full_and_partial_settle() (gas: 1121580)
-[PASS] test_pull_does_not_transfer_on_settle() (gas: 339321)
-[FAIL: assertion failed: 2000000000000000000 != 1000000000000000000] test_receive_does_not_create_unaccounted_eth() (gas: 329315)
-[PASS] test_single_credit_and_A_le_E() (gas: 865240)
-[PASS] test_withdrawForfeit_matches_token_delta() (gas: 934069)
-Suite result: FAILED. 8 passed; 1 failed; 0 skipped; finished in 49.21ms (57.00ms CPU time)
+Ran 10 tests for harness/FundConservation.t.sol:FundConservationSkillTest
+[PASS] testFuzz_fee_identity(uint96,uint16,uint96) (runs: 64, μ: 667788, ~: 680526)
+[PASS] test_erc20_identity_and_forfeit_isolation() (gas: 1208089)
+[PASS] test_escrow_grows_until_a_terminal_path_zeroes_it() (gas: 601605)
+[PASS] test_eth_identity_across_deposit_settle_and_pull() (gas: 842503)
+[PASS] test_fee_conservation_on_full_and_partial_settle() (gas: 1134062)
+[PASS] test_lock_and_donate_forfeits_are_isolated() (gas: 1376311)
+[PASS] test_pull_does_not_transfer_on_settle() (gas: 360900)
+[PASS] test_receive_extra_assets_counted_apart() (gas: 1027353)
+[PASS] test_single_credit_and_A_le_E() (gas: 909512)
+[PASS] test_withdrawDonation_matches_token_delta() (gas: 958252)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 192.76ms (207.94ms CPU time)
 
-Ran 1 test suite in 51.50ms (49.21ms CPU time): 8 tests passed, 1 failed, 0 skipped (9 total tests)
-
-Failing tests:
-Encountered 1 failing test in harness/FundConservation.t.sol:FundConservationSkillTest
-[FAIL: assertion failed: 2000000000000000000 != 1000000000000000000] test_receive_does_not_create_unaccounted_eth() (gas: 329315)
-
-Encountered a total of 1 failing tests, 8 tests succeeded
-
-Tip: Run `forge test --rerun` to retry only the 1 failed test
-Tip: Run `forge test --debug --match-test <TEST_NAME>` to inspect one failing test in the debugger
+Ran 1 test suite in 194.92ms (192.76ms CPU time): 10 tests passed, 0 failed, 0 skipped (10 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

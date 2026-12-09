@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
-import {Order, OrderState, BalanceKind, SettleActor} from "./Types.sol";
+import {Order, OrderState, BalanceKind, SettleActor, ForfeitPolicy} from "./Types.sol";
 import {INESPEvents} from "../interfaces/INESPEvents.sol";
 import {IFeeValidator} from "../interfaces/IFeeValidator.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
@@ -21,7 +21,7 @@ contract NESPCore is INESPEvents {
     error ErrOverEscrow();
     error ErrAssetUnsupported();
     error ErrZeroAmount();
-    error ErrInsufficientForfeit();
+    error ErrInsufficientDonation();
     error ErrZeroAddress();
     error ErrSelfDealing();
     error ErrOrderNotFound();
@@ -58,7 +58,8 @@ contract NESPCore is INESPEvents {
     uint256 public nextOrderId;
     mapping(uint256 => Order) internal _orders;
     mapping(address => mapping(address => uint256)) internal _balances; // token => user => amount
-    mapping(address => uint256) public forfeitBalance; // token => amount
+    mapping(address => uint256) public donationBalance; // token => amount (WP §4.3 INV.8: donation pool)
+    mapping(address => uint256) public lockedForfeitBalance; // token => amount; only grows, nothing withdraws it
     mapping(uint256 => mapping(address => uint256)) public nonces; // orderId => signer => nonce
 
     // EIP-712
@@ -98,26 +99,11 @@ contract NESPCore is INESPEvents {
         address feeRecipient,
         uint16 feeBps
     ) external returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
-    }
-
-    /// @notice 代下单（WP §6.1/§6.3）：订单买方为参数 `client`，调用方不获得任何订单权限。
-    function createOrderFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec,
-        address feeRecipient,
-        uint16 feeBps
-    ) external returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
-        emit OrderCreatedFor(orderId, msg.sender);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
     }
 
     function _createOrder(
-        address client,
         address tokenAddr,
         address contractor,
         uint48 dueSec,
@@ -127,9 +113,8 @@ contract NESPCore is INESPEvents {
         uint16 feeBps
     ) internal returns (uint256 orderId) {
         if (paused) revert ErrPaused();
-        if (client == address(0)) revert ErrZeroAddress();
         if (contractor == address(0)) revert ErrZeroAddress();
-        if (contractor == client) revert ErrSelfDealing();
+        if (contractor == msg.sender) revert ErrSelfDealing();
 
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
@@ -145,10 +130,11 @@ contract NESPCore is INESPEvents {
 
         orderId = nextOrderId++;
         Order storage order = _orders[orderId];
-        order.client = client;
+        order.client = msg.sender;
         order.contractor = contractor;
         order.tokenAddr = tokenAddr;
         order.state = OrderState.Initialized;
+        order.forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6: every order starts as Donate
         order.escrow = 0;
         order.dueSec = dueSec;
         order.revSec = revSec;
@@ -156,7 +142,7 @@ contract NESPCore is INESPEvents {
         order.feeRecipient = feeRecipient;
         order.feeBps = feeBps;
 
-        emit OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit OrderCreated(orderId, msg.sender, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps);
     }
 
     function createAndDeposit(
@@ -169,25 +155,20 @@ contract NESPCore is INESPEvents {
         uint16 feeBps,
         uint256 amount
     ) external payable nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(msg.sender, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
+        emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
     }
 
-    /// @notice 代下单并充值（WP §6.1/§6.3）：托管款由调用方支付，不从 `client` 扣款。
-    function createAndDepositFor(
-        address client,
-        address tokenAddr,
-        address contractor,
-        uint48 dueSec,
-        uint48 revSec,
-        uint48 disSec,
-        address feeRecipient,
-        uint16 feeBps,
-        uint256 amount
-    ) external payable nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(client, tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
-        emit OrderCreatedFor(orderId, msg.sender);
-        _depositEscrow(orderId, amount, msg.sender, address(0));
+    /// WP §3.2 SIA4: the client switches the forfeit policy while the order waits for acceptance. Leaving
+    /// Initialized freezes it, so acceptOrder fixes whatever value is current when it executes.
+    function setForfeitPolicy(uint256 orderId, ForfeitPolicy policy) external nonReentrant {
+        Order storage order = _orders[orderId];
+        if (order.state != OrderState.Initialized) revert ErrInvalidState();
+        if (msg.sender != order.client) revert ErrUnauthorized();
+        if (policy == ForfeitPolicy.Default) revert ErrInvalidState();
+        order.forfeitPolicy = policy;
+        emit ForfeitPolicySet(orderId, policy);
     }
 
     // Deposit
@@ -368,7 +349,12 @@ contract NESPCore is INESPEvents {
         uint256 amount = order.escrow;
         if (amount > 0) {
             order.escrow = 0; // terminal clear
-            forfeitBalance[order.tokenAddr] += amount;
+            // WP §4.3 INV.8: the order's policy, frozen when it left Initialized, picks the one account the escrow goes to.
+            if (order.forfeitPolicy == ForfeitPolicy.Lock) {
+                lockedForfeitBalance[order.tokenAddr] += amount;
+            } else {
+                donationBalance[order.tokenAddr] += amount;
+            }
         }
         emit Forfeited(orderId, order.tokenAddr, amount);
     }
@@ -460,11 +446,12 @@ contract NESPCore is INESPEvents {
         emit FeeValidatorUpdated(prev, validator);
     }
 
-    function withdrawForfeit(address tokenAddr, address to, uint256 amount) external nonReentrant {
+    /// @notice WP §6.1: governance withdraws from the donation pool only; locked forfeits have no way out.
+    function withdrawDonation(address tokenAddr, address to, uint256 amount) external nonReentrant {
         if (msg.sender != governance) revert ErrUnauthorized();
         if (amount == 0) revert ErrZeroAmount();
-        if (amount > forfeitBalance[tokenAddr]) revert ErrInsufficientForfeit();
-        forfeitBalance[tokenAddr] -= amount;
+        if (amount > donationBalance[tokenAddr]) revert ErrInsufficientDonation();
+        donationBalance[tokenAddr] -= amount;
         if (tokenAddr == ETH_ADDRESS) {
             (bool ok, ) = to.call{value: amount}("");
             require(ok, "ETH transfer failed");
@@ -474,7 +461,7 @@ contract NESPCore is INESPEvents {
             uint256 balAfter = IERC20(tokenAddr).balanceOf(address(this));
             require(balBefore - balAfter == amount, "Fee-on-transfer not supported");
         }
-        emit ProtocolFeeWithdrawn(tokenAddr, to, amount, msg.sender);
+        emit DonationWithdrawn(tokenAddr, to, amount, msg.sender);
     }
 
     // Internal helpers

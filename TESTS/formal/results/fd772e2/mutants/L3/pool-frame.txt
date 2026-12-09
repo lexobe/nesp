@@ -1,0 +1,15 @@
+writers in the model: _createOrder (donationBalance), _modelRecordDonated (modelDonated), _modelRecordLocked (modelLocked), timeoutForfeit (donationBalance, lockedForfeitBalance), withdrawDonation (donationBalance)
+ok    depositEscrow     reaches  5 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerDepositEscrow)
+ok    acceptOrder       reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerAcceptOrder)
+ok    markReady         reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerMarkReady)
+ok    raiseDispute      reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerRaiseDispute)
+ok    extendDue         reaches  1 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerExtendDue)
+ok    extendReview      reaches  1 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerExtendReview)
+ok    approveReceipt    reaches  6 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerApproveReceipt)
+ok    timeoutSettle     reaches  6 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerTimeoutSettle)
+ok    settleWithSigs    reaches  7 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerSettleWithSigs)
+ok    cancelOrder       reaches  4 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerCancelOrder)
+ok    setForfeitPolicy  reaches  2 functions, none writes a pool or a ghost total  (P4, P5 of SpecLedgerSetForfeitPolicy)
+ok    no covered prove* function writes a pool or a ghost total
+FAIL  createOrder reaches writers [('_createOrder', ['donationBalance'])]
+FAIL  createAndDeposit reaches writers [('_createOrder', ['donationBalance'])]

@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 import {MockERC20} from "mocks/MockERC20.sol";
 import {AlwaysYesValidator} from "mocks/AlwaysYesValidator.sol";
 
@@ -155,7 +155,8 @@ abstract contract NESPHarness is Test {
         for (uint256 i; i < users.length; i++) {
             sum += core.withdrawableOf(tokenAddr, users[i]);
         }
-        sum += core.forfeitBalance(tokenAddr);
+        sum += core.donationBalance(tokenAddr);
+        sum += core.lockedForfeitBalance(tokenAddr); // issue #8: forfeits of Lock orders stay in the contract
     }
 
     function _holdings(address tokenAddr) internal view returns (uint256) {

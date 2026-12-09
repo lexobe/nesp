@@ -1,6 +1,6 @@
 ---
 name: verify-access-control
-description: "Check who may call each NESPCore entry: client, contractor, governance, or anyone. Use when a change touches msg.sender checks, depositEscrow, timeoutSettle, timeoutForfeit, setGovernance, setFeeValidator, or withdrawForfeit."
+description: "Check who may call each NESPCore entry: client, contractor, governance, or anyone. Use when a change touches msg.sender checks, depositEscrow, setForfeitPolicy, timeoutSettle, timeoutForfeit, setGovernance, setFeeValidator, or withdrawDonation."
 ---
 
 # Verify NESP access control
@@ -53,7 +53,8 @@ Callers in the harness: client, contractor, governance, and one stranger. The ch
 - `cancelOrder` in Initialized accepts the client or the contractor. In Reviewing, before expiry, it accepts only the contractor.
 - `timeoutSettle` and `timeoutForfeit` accept a stranger once the window is open.
 - `settleWithSigs` accepts a stranger who submits both signatures.
+- `setForfeitPolicy` accepts only the client while the order is Initialized. The contractor, governance and a stranger get `ErrUnauthorized`, as does the client on an unknown order id. After `acceptOrder` the client gets `ErrInvalidState` and the value stays (WP §3.2 SIA4, issue #11).
 - `extendDue` accepts only the client. `extendReview` accepts only the contractor. `disSec` does not change.
-- `setGovernance`, `setFeeValidator`, `withdrawForfeit`, `schedulePause`, and `cancelPause` accept only governance. `setGovernance(address(0))` reverts. `setGovernance` stores `pendingGovernance` and does not replace `governance` until `acceptGovernance` is called by that pending address.
+- `setGovernance`, `setFeeValidator`, `withdrawDonation`, `schedulePause`, and `cancelPause` accept only governance. `setGovernance(address(0))` reverts. `setGovernance` stores `pendingGovernance` and does not replace `governance` until `acceptGovernance` is called by that pending address.
 - `executePause` is permissionless once `pauseEta` is set and `block.timestamp >= pauseEta`. Before that it reverts `ErrTimelockNotReady`. After it executes, `paused` blocks create and deposit.
 - `withdraw` pays only the credited account.

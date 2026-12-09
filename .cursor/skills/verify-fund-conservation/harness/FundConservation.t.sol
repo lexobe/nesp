@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 
 /// @notice Charges 1 wei only when the core sends tokens out. Deposits deliver the full amount.
 contract ExitFeeToken {
@@ -87,15 +87,15 @@ contract FundConservationSkillTest is NESPHarness {
         vm.prank(stranger);
         core.timeoutForfeit(deadId);
         assertEq(core.getOrder(deadId).escrow, 0);
-        assertEq(core.forfeitBalance(address(token)), 3 ether);
+        assertEq(core.donationBalance(address(token)), 3 ether);
         assertEq(core.withdrawableOf(address(token), client), 0);
         assertEq(core.withdrawableOf(address(token), contractor), 0);
         assertEq(token.balanceOf(address(core)), _accounted(address(token), _ids2(liveId, deadId)));
 
         uint256 userBefore = token.balanceOf(client);
         vm.prank(governance);
-        core.withdrawForfeit(address(token), governance, 1 ether);
-        assertEq(core.forfeitBalance(address(token)), 2 ether);
+        core.withdrawDonation(address(token), governance, 1 ether);
+        assertEq(core.donationBalance(address(token)), 2 ether);
         assertEq(token.balanceOf(governance), 1 ether);
         assertEq(token.balanceOf(client), userBefore);
         assertEq(core.withdrawableOf(address(token), client), 0);
@@ -216,17 +216,75 @@ contract FundConservationSkillTest is NESPHarness {
         assertEq(address(core).balance, _accounted(address(0), _ids(id)));
     }
 
-    /// @dev SPEC/zh §4.3 INV.8. Direct ETH via receive() is audit M-2, accepted and unfixed.
-    function test_receive_does_not_create_unaccounted_eth() public {
+    /// @dev SPEC/zh §4.3 INV.8 since issue #8: assets sent outside every entry point (receive() ETH, a plain token
+    /// transfer) are extra assets, counted apart. They join neither the donation pool nor the locked balance, and
+    /// withdrawDonation cannot pay them out. Before #8 the identity had no extra term and this probe was
+    /// test_receive_does_not_create_unaccounted_eth, a standing counterexample (audit M-2); its last failing trace is
+    /// results/m2-counterexample-307292f.txt.
+    function test_receive_extra_assets_counted_apart() public {
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
-        (bool ok,) = address(core).call{value: ONE}("");
+        uint256 tid = _erc20Order();
+        _depositErc20(tid, ONE);
+        uint256 extraEth = 3;
+        uint256 extraToken = 5;
+        (bool ok,) = address(core).call{value: extraEth}("");
         assertTrue(ok);
-        assertEq(address(core).balance, _accounted(address(0), _ids(id)));
+        token.mint(stranger, extraToken);
+        vm.prank(stranger);
+        token.transfer(address(core), extraToken);
+
+        assertEq(address(core).balance, _accounted(address(0), _ids(id)) + extraEth, "ETH: accounted + extra");
+        assertEq(token.balanceOf(address(core)), _accounted(address(token), _ids(tid)) + extraToken, "token: accounted + extra");
+        assertEq(core.donationBalance(address(0)), 0, "extra ETH is not a donation");
+        assertEq(core.lockedForfeitBalance(address(0)), 0, "extra ETH is not locked forfeit");
+        assertEq(core.donationBalance(address(token)), 0);
+        assertEq(core.lockedForfeitBalance(address(token)), 0);
+
+        vm.startPrank(governance);
+        vm.expectRevert(NESPCore.ErrInsufficientDonation.selector);
+        core.withdrawDonation(address(0), governance, 1);
+        vm.expectRevert(NESPCore.ErrInsufficientDonation.selector);
+        core.withdrawDonation(address(token), governance, 1);
+        vm.stopPrank();
+        assertEq(address(core).balance, _accounted(address(0), _ids(id)) + extraEth, "extra ETH still there");
     }
 
-    /// @dev SPEC/zh §12.1 and INV.8: forfeitBalance decrease must equal tokens actually sent.
-    function test_withdrawForfeit_matches_token_delta() public {
+    /// @dev Issue #8: a Lock order's forfeit goes to lockedForfeitBalance, which no entry point lowers; a Donate order's
+    /// forfeit goes to donationBalance, which only withdrawDonation lowers. The identity holds throughout.
+    function test_lock_and_donate_forfeits_are_isolated() public {
+        vm.prank(client);
+        uint256 lockId = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0);
+        vm.prank(client);
+        core.setForfeitPolicy(lockId, ForfeitPolicy.Lock);
+        _depositErc20(lockId, 2 ether);
+        uint256 donateId = _erc20Order();
+        _depositErc20(donateId, 1 ether);
+        _toDisputing(lockId);
+        _toDisputing(donateId);
+        vm.warp(core.getOrder(lockId).disputeStart + DIS);
+        vm.startPrank(stranger);
+        core.timeoutForfeit(lockId);
+        core.timeoutForfeit(donateId);
+        vm.stopPrank();
+        assertEq(core.lockedForfeitBalance(address(token)), 2 ether);
+        assertEq(core.donationBalance(address(token)), 1 ether);
+        assertEq(token.balanceOf(address(core)), _accounted(address(token), _ids2(lockId, donateId)));
+
+        vm.startPrank(governance);
+        vm.expectRevert(NESPCore.ErrInsufficientDonation.selector);
+        core.withdrawDonation(address(token), governance, 1 ether + 1);
+        core.withdrawDonation(address(token), governance, 1 ether);
+        vm.expectRevert(NESPCore.ErrInsufficientDonation.selector);
+        core.withdrawDonation(address(token), governance, 1);
+        vm.stopPrank();
+        assertEq(core.lockedForfeitBalance(address(token)), 2 ether, "locked untouched");
+        assertEq(token.balanceOf(address(core)), 2 ether);
+        assertEq(token.balanceOf(address(core)), _accounted(address(token), _ids2(lockId, donateId)));
+    }
+
+    /// @dev SPEC/zh §12.1 and INV.8: donationBalance decrease must equal tokens actually sent.
+    function test_withdrawDonation_matches_token_delta() public {
         ExitFeeToken exitFee = new ExitFeeToken(address(core));
         exitFee.mint(client, 100 ether);
         vm.prank(client);
@@ -241,13 +299,13 @@ contract FundConservationSkillTest is NESPHarness {
         vm.warp(core.getOrder(id).disputeStart + DIS);
         vm.prank(stranger);
         core.timeoutForfeit(id);
-        assertEq(core.forfeitBalance(address(exitFee)), 10 ether);
+        assertEq(core.donationBalance(address(exitFee)), 10 ether);
         uint256 before = exitFee.balanceOf(address(core));
         // dd0f798: a transfer that moves less than `amount` reverts, so the debit can never exceed what left.
         vm.prank(governance);
         vm.expectRevert(bytes("Fee-on-transfer not supported"));
-        core.withdrawForfeit(address(exitFee), governance, 10 ether);
+        core.withdrawDonation(address(exitFee), governance, 10 ether);
         assertEq(exitFee.balanceOf(address(core)), before);
-        assertEq(core.forfeitBalance(address(exitFee)), 10 ether);
+        assertEq(core.donationBalance(address(exitFee)), 10 ether);
     }
 }

@@ -34,8 +34,7 @@ TESTS/
 **✅ 订单管理**
 - `createOrder()` - 创建订单（E0: → Initialized）
 - `createAndDeposit()` - 创建并充值（Gas 优化）
-- `createOrderFor()` - 代下单：`client` 取参数，调用方不获得订单权限（WP §6.1/§6.3）
-- `createAndDepositFor()` - 代下单并充值：托管款由调用方支付，不从 `client` 扣款
+- 两个建单入口的 `client` 都是调用钱包 `msg.sender`；不提供代下单入口（WP §6.3、CHG‑2026‑12‑08b）。建单时罚没去向为 `Donate`；`setForfeitPolicy()` 让 `client` 在 Initialized 期间双向修改，接单后冻结（WP §2.6、SIA4）
 - `depositEscrow()` - 补充托管额（Permissionless，SIA3；`nonReentrant`；订单不存在回滚 `ErrOrderNotFound`）
 
 **✅ 状态转换（E1-E13，完整覆盖）**
@@ -56,7 +55,7 @@ TESTS/
 - `_settle()` - 统一结清逻辑（三笔记账）
 - `_creditBalance()` - 余额记账
 - `withdraw()` - 用户自主提现
-- `withdrawForfeit()` - 治理提款（ForfeitPool；ERC-20 余额差须等于 `amount`）
+- `withdrawDonation()` - 捐赠池治理提款（只减 `donationBalance`；ERC-20 余额差须等于 `amount`；永久锁定额 `lockedForfeitBalance` 无任何提取入口）
 
 **✅ 安全机制**
 - `nonReentrant` - 重入防护
@@ -65,7 +64,7 @@ TESTS/
 
 **✅ 治理功能**
 - `setGovernance()` - 变更治理地址
-- `withdrawForfeit()` - ForfeitPool 提款
+- `withdrawDonation()` - 捐赠池提款
 
 **✅ FeeHook 集成**
 - `onSettleFee()` 调用（STATICCALL，Gas 限制 50k）

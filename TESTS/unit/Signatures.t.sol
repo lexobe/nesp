@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState, SettleActor} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, SettleActor, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {console2} from "forge-std/Test.sol";
 
 /**

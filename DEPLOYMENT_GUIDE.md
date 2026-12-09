@@ -130,21 +130,9 @@ cast send <NESP_CORE_ADDRESS> \
   --private-key $PRIVATE_KEY
 ```
 
-代下单（如上层合约为用户开单）：`client` 由参数指定，托管款由发送交易的地址支付，发送方不获得订单权限：
+订单的 `client` 就是发送这笔交易的钱包。合约没有代下单入口（issue #9）；上层协议只读取已存在的订单，核对口径见白皮书 §6.4。
 
-```bash
-cast send <NESP_CORE_ADDRESS> \
-  "createAndDepositFor(address,address,address,uint48,uint48,uint48,address,uint16,uint256)" \
-  <CLIENT_ADDRESS> \
-  0x0000000000000000000000000000000000000000 \
-  <CONTRACTOR_ADDRESS> \
-  86400 86400 604800 \
-  0x0000000000000000000000000000000000000000 0 \
-  1000000000000000000 \
-  --value 1000000000000000000 \
-  --rpc-url $BASE_SEPOLIA_RPC_URL \
-  --private-key $PRIVATE_KEY
-```
+订单的罚没去向初始为捐赠。接单前，买方钱包可以用 `cast send <NESP_CORE_ADDRESS> "setForfeitPolicy(uint256,uint8)" <ORDER_ID> 2` 改为永久锁定（`1` 改回捐赠），可以多次修改；接单后冻结，不能再改（白皮书 §2.6、CHG‑2026‑12‑09）。建单选择器与 #8 之前的版本相同，按部署地址选择 ABI。
 
 ### 3. 使用 Web3 前端交互（推荐）
 

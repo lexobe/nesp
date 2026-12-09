@@ -26,7 +26,7 @@ Preconditions:
 
   ```bash
   for i in 1 2 3 4; do
-    $NESPV send create-$i client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited
+    $NESPV send create-$i client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
   done
   ```
 

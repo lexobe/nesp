@@ -243,7 +243,7 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         core.timeoutForfeit(id);
         assertEq(uint256(_snap(id).state), uint256(OrderState.Forfeited));
         assertEq(_snap(id).escrow, 0);
-        assertEq(core.forfeitBalance(address(0)), ONE);
+        assertEq(core.donationBalance(address(0)), ONE);
         assertEq(core.withdrawableOf(address(0), client), 0);
         assertEq(core.withdrawableOf(address(0), contractor), 0);
     }

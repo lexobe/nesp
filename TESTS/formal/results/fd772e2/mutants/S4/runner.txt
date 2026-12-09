@@ -1,0 +1,16 @@
+note: no z3 on PATH; using TESTS/formal/z3shim (libz3 via ctypes)
+solc: Version: 0.8.31+commit.fd3a2265.Linux.g++
+z3:   Z3 version 4.13.3 (libz3 shim)
+extract_model: TESTS/formal/generated/NESPCoreModel.sol is up to date
+extract_model: TESTS/formal/generated/NESPCoreEscrowModel.sol is up to date
+SpecLedgerCreateOrder proved=2   unproved=5   counterexamples=1   errors=0   958s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/S4/SpecLedgerCreateOrder.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:148:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:149:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:151:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:152:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:153:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:154:9:
+SpecDirectCreate     proved=7   unproved=2   counterexamples=1   errors=0   616s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/S4/SpecDirectCreate.log)
+    unproved or violated at --> TESTS/formal/DirectCreateSpec.sol:95:9:
+    unproved or violated at --> TESTS/formal/DirectCreateSpec.sol:98:9:
+    unproved or violated at --> TESTS/formal/DirectCreateSpec.sol:103:9:

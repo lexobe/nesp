@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
-import {Order, OrderState, SettleActor} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, SettleActor, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 /**
  * @title EdgeCasesTest
@@ -80,7 +80,7 @@ contract EdgeCasesTest is BaseTest {
 
         // 验证状态和罚没
         _assertState(orderId, OrderState.Forfeited);
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT, "Funds should be forfeited");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "Funds should be forfeited");
     }
 
     /**

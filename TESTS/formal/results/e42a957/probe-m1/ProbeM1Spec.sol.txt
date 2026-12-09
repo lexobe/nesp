@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {OrderState} from "../../CONTRACTS/core/Types.sol";
+
+// Scratch probe, not part of the repo: is a successful settleWithSigs from an expired dispute reachable?
+contract ProbeSigsSlice is EscrowLedgerHarness {
+    function probe(uint256 amountToSeller, address proposer, address acceptor, uint256 nonce, uint256 deadline,
+        bool signaturesValid, uint256 feeChoice, address probeAddr) external {
+        Before memory b = _before(probeAddr);
+        (b.escrow, b.expired) = _begin();
+        modelSignaturesValid = signaturesValid;
+        modelFeeChoice = feeChoice;
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, msg.data[0:0], msg.data[0:0]);
+        assert(!b.expired);
+    }
+}
+
+contract ProbeSigsParams is EscrowLedgerHarness {
+    function probe(uint256 amountToSeller, address proposer, address acceptor, uint256 nonce, uint256 deadline,
+        bool signaturesValid, uint256 feeChoice, bytes calldata proposerSig, bytes calldata acceptorSig, address probeAddr) external {
+        Before memory b = _before(probeAddr);
+        (b.escrow, b.expired) = _begin();
+        modelSignaturesValid = signaturesValid;
+        modelFeeChoice = feeChoice;
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, proposerSig, acceptorSig);
+        assert(!b.expired);
+    }
+}
+
+contract ProbeSigsLocals is EscrowLedgerHarness {
+    function probe(uint256 amountToSeller, address proposer, address acceptor, uint256 nonce, uint256 deadline,
+        bool signaturesValid, uint256 feeChoice) external {
+        (, bool expired) = _begin();
+        modelSignaturesValid = signaturesValid;
+        modelFeeChoice = feeChoice;
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, msg.data[0:0], msg.data[0:0]);
+        assert(!expired);
+    }
+}
+
+contract ProbeSigsOne is EscrowLedgerHarness {
+    function probe(uint256 amountToSeller, address proposer, address acceptor, uint256 nonce, uint256 deadline,
+        bool signaturesValid, uint256 feeChoice, bytes calldata sigs, address probeAddr) external {
+        Before memory b = _before(probeAddr);
+        (b.escrow, b.expired) = _begin();
+        modelSignaturesValid = signaturesValid;
+        modelFeeChoice = feeChoice;
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, sigs, sigs);
+        assert(!b.expired);
+    }
+}

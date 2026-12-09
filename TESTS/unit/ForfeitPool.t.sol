@@ -20,7 +20,7 @@ contract ForfeitPoolTest is BaseTest {
      * @notice 测试 ForfeitPool 初始为空
      */
     function test_ForfeitPool_InitiallyEmpty() public view {
-        assertEq(core.forfeitBalance(address(0)), 0, "ForfeitPool should be empty initially");
+        assertEq(core.donationBalance(address(0)), 0, "ForfeitPool should be empty initially");
     }
 
     /**
@@ -36,7 +36,7 @@ contract ForfeitPoolTest is BaseTest {
         vm.warp(order.disputeStart + order.disSec + 1);
 
         // 记录没收前的池余额
-        uint256 poolBefore = core.forfeitBalance(address(0));
+        uint256 poolBefore = core.donationBalance(address(0));
 
         // 标记没收
         vm.prank(thirdParty);
@@ -46,7 +46,7 @@ contract ForfeitPoolTest is BaseTest {
         _assertState(orderId, OrderState.Forfeited);
 
         // 验证 ForfeitPool 增加
-        uint256 poolAfter = core.forfeitBalance(address(0));
+        uint256 poolAfter = core.donationBalance(address(0));
         assertEq(poolAfter, poolBefore + ESCROW_AMOUNT, "ForfeitPool should increase by escrow amount");
     }
 
@@ -108,7 +108,7 @@ contract ForfeitPoolTest is BaseTest {
         core.timeoutForfeit(orderId3);
 
         // 验证 ForfeitPool 累积
-        uint256 poolBalance = core.forfeitBalance(address(0));
+        uint256 poolBalance = core.donationBalance(address(0));
         assertEq(poolBalance, 10 ether + 20 ether + 15 ether, "ForfeitPool should accumulate all forfeited amounts");
     }
 
@@ -131,19 +131,19 @@ contract ForfeitPoolTest is BaseTest {
         core.timeoutForfeit(orderId);
 
         // 验证 ForfeitPool 有余额
-        uint256 poolBalance = core.forfeitBalance(address(0));
+        uint256 poolBalance = core.donationBalance(address(0));
         assertEq(poolBalance, ESCROW_AMOUNT, "ForfeitPool should have balance");
 
         // governance 提现
         uint256 balanceBefore = governance.balance;
-        uint256 forfeitAmount = core.forfeitBalance(address(0));
+        uint256 forfeitAmount = core.donationBalance(address(0));
 
         vm.prank(governance);
-        core.withdrawForfeit(address(0), governance, forfeitAmount);
+        core.withdrawDonation(address(0), governance, forfeitAmount);
 
         // 验证提现成功
         assertEq(governance.balance, balanceBefore + ESCROW_AMOUNT, "Governance should receive forfeited funds");
-        assertEq(core.forfeitBalance(address(0)), 0, "ForfeitPool should be empty after withdraw");
+        assertEq(core.donationBalance(address(0)), 0, "ForfeitPool should be empty after withdraw");
     }
 
     /**
@@ -161,12 +161,12 @@ contract ForfeitPoolTest is BaseTest {
      */
     function test_ForfeitPool_RevertWhen_ZeroAmount() public {
         // ForfeitPool 为空
-        assertEq(core.forfeitBalance(address(0)), 0, "ForfeitPool should be empty");
+        assertEq(core.donationBalance(address(0)), 0, "ForfeitPool should be empty");
 
         // 尝试提现 0 金额应该 revert
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
         vm.prank(governance);
-        core.withdrawForfeit(address(0), governance, 0);  // Explicit 0 amount
+        core.withdrawDonation(address(0), governance, 0);  // Explicit 0 amount
     }
 
     /**
@@ -186,16 +186,16 @@ contract ForfeitPoolTest is BaseTest {
 
         // 第一次提现
         uint256 balanceBefore = governance.balance;
-        uint256 forfeitAmount = core.forfeitBalance(address(0));
+        uint256 forfeitAmount = core.donationBalance(address(0));
         vm.prank(governance);
-        core.withdrawForfeit(address(0), governance, forfeitAmount);
+        core.withdrawDonation(address(0), governance, forfeitAmount);
         assertEq(governance.balance, balanceBefore + ESCROW_AMOUNT, "First withdraw should succeed");
-        assertEq(core.forfeitBalance(address(0)), 0, "Pool should be empty");
+        assertEq(core.donationBalance(address(0)), 0, "Pool should be empty");
 
         // 第二次提现应该 revert（balance = 0, 所以会触发 ErrZeroAmount)
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
         vm.prank(governance);
-        core.withdrawForfeit(address(0), governance, 0);  // Can only pass 0 now
+        core.withdrawDonation(address(0), governance, 0);  // Can only pass 0 now
     }
 
     // ============================================
@@ -221,7 +221,7 @@ contract ForfeitPoolTest is BaseTest {
         // 这里只是占位，实际测试需要在集成测试中完成
 
         // 验证 ETH ForfeitPool 不受影响
-        assertEq(core.forfeitBalance(address(0)), 10 ether, "ETH ForfeitPool should be separate");
+        assertEq(core.donationBalance(address(0)), 10 ether, "ETH ForfeitPool should be separate");
     }
 
     // ============================================
@@ -253,7 +253,7 @@ contract ForfeitPoolTest is BaseTest {
         assertEq(core.withdrawableOf(address(0), contractor), 0, "Contractor should not receive payout");
 
         // 验证资金进入 ForfeitPool（无人获益）
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT, "All funds should go to ForfeitPool");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "All funds should go to ForfeitPool");
 
         // 验证双方余额未增加（无法通过争议超时获利）
         assertEq(client.balance, clientBalanceBefore, "Client balance should not change");
@@ -269,7 +269,7 @@ contract ForfeitPoolTest is BaseTest {
         orderId = _executeHappyPath();
 
         // 验证 ForfeitPool 未增加
-        assertEq(core.forfeitBalance(address(0)), 0, "ForfeitPool should not be used in happy path");
+        assertEq(core.donationBalance(address(0)), 0, "ForfeitPool should not be used in happy path");
 
         // 验证 contractor 收到全额
         assertEq(core.withdrawableOf(address(0), contractor), ESCROW_AMOUNT, "Contractor should receive full payment");
@@ -306,7 +306,7 @@ contract ForfeitPoolTest is BaseTest {
 
         // 验证状态和罚没
         _assertState(orderId, OrderState.Forfeited);
-        assertEq(core.forfeitBalance(address(0)), ESCROW_AMOUNT, "Funds should be forfeited");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "Funds should be forfeited");
     }
 
     /**
@@ -360,10 +360,10 @@ contract ForfeitPoolTest is BaseTest {
     }
 
     /**
-     * @notice 测试 ProtocolFeeWithdrawn 事件（governance 提现时）
+     * @notice 测试 DonationWithdrawn 事件（governance 提现时）
      * @dev TODO: 需要在 BaseTest 中声明事件才能测试
      */
-    function test_ForfeitPool_Event_ProtocolFeeWithdrawn_TODO() public {
+    function test_ForfeitPool_Event_DonationWithdrawn_TODO() public {
         // 暂时跳过事件测试
         // TODO: 在 BaseTest 中添加事件声明后取消注释
     }
@@ -382,7 +382,7 @@ contract ForfeitPoolTest is BaseTest {
     }
 
     /**
-     * @notice 测试 withdrawForfeit 防止重入攻击
+     * @notice 测试 withdrawDonation 防止重入攻击
      */
     function test_ForfeitPool_WithdrawReentrancyProtection_TODO() public {
         // 需要部署恶意合约尝试重入

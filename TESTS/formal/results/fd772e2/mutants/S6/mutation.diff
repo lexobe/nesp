@@ -1,0 +1,11 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -162,7 +162,7 @@
+ 
+     /// WP §3.2 SIA4: the client switches the forfeit policy while the order waits for acceptance. Leaving
+     /// Initialized freezes it, so acceptOrder fixes whatever value is current when it executes.
+-    function setForfeitPolicy(uint256 orderId, ForfeitPolicy policy) external nonReentrant {
++    function setForfeitPolicy(uint256 orderId, ForfeitPolicy policy) external {
+         Order storage order = _orders[orderId];
+         if (order.state != OrderState.Initialized) revert ErrInvalidState();
+         if (msg.sender != order.client) revert ErrUnauthorized();

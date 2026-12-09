@@ -2,8 +2,8 @@
 """Check reentrancy on NESPCore external calls.
 
 Foundry drives malicious tokens and ETH receivers. TLC checks that a withdraw
-callback cannot complete depositEscrow, and that a forfeit callback cannot
-reenter withdrawForfeit, using locks extracted from the source.
+callback cannot complete depositEscrow, and that a donation-pool payout callback
+cannot reenter withdrawDonation, using locks extracted from the source.
 """
 
 from __future__ import annotations
@@ -32,7 +32,8 @@ MUST_GUARD = (
     "settleWithSigs",
     "timeoutForfeit",
     "withdraw",
-    "withdrawForfeit",
+    "withdrawDonation",
+    "setForfeitPolicy",
 )
 
 
@@ -47,20 +48,24 @@ def main() -> None:
             if not held:
                 missing.append(name)
         withdraw_header, withdraw_body = find_decl(src, "function", "withdraw")
-        forfeit_header, forfeit_body = find_decl(src, "function", "withdrawForfeit")
+        donation_header, donation_body = find_decl(src, "function", "withdrawDonation")
         deposit_header, _ = find_decl(src, "function", "depositEscrow")
         zero_at = withdraw_body.find("_balances[tokenAddr][msg.sender] = 0")
         call_at = withdraw_body.find(".call")
         transfer_at = withdraw_body.find("safeTransfer")
         cei = zero_at >= 0 and call_at > zero_at and transfer_at > zero_at
-        forfeit_zero = forfeit_body.find("forfeitBalance[tokenAddr] -= amount")
-        forfeit_cei = forfeit_zero >= 0 and forfeit_body.find(".call") > forfeit_zero and forfeit_body.find("safeTransfer") > forfeit_zero
+        donation_debit = donation_body.find("donationBalance[tokenAddr] -= amount")
+        donation_cei = (
+            donation_debit >= 0
+            and donation_body.find(".call") > donation_debit
+            and donation_body.find("safeTransfer") > donation_debit
+        )
         print(f"withdraw_cei={'TRUE' if cei else 'FALSE'}")
-        print(f"forfeit_cei={'TRUE' if forfeit_cei else 'FALSE'}")
+        print(f"donation_cei={'TRUE' if donation_cei else 'FALSE'}")
         flags = {
             "WithdrawHoldsLock": guarded(withdraw_header),
             "DepositRequiresLock": guarded(deposit_header),
-            "ForfeitHoldsLock": guarded(forfeit_header),
+            "DonationWithdrawHoldsLock": guarded(donation_header),
         }
         results = SKILL / "results"
         results.mkdir(parents=True, exist_ok=True)
@@ -68,12 +73,12 @@ def main() -> None:
         (results / "forge.txt").write_text(forge_text)
         sys.stdout.write(forge_text)
         cfg = results / "Reentrancy.cfg"
-        write_cfg(cfg, flags, "Spec", ["NoNestedDeposit", "NoNestedForfeit"])
+        write_cfg(cfg, flags, "Spec", ["NoNestedDeposit", "NoNestedDonationWithdraw"])
         tlc_code, tlc_text = run_tlc(SKILL, MODEL, "Reentrancy.tla", cfg, "tlc.txt")
         tlc = tlc_verdict(tlc_code, tlc_text)
         print(f"forge_exit={forge_code}")
         print(f"tlc={tlc}")
-        if forge_code == 0 and tlc == "pass" and not missing and cei and forfeit_cei:
+        if forge_code == 0 and tlc == "pass" and not missing and cei and donation_cei:
             print("verdict=pass")
             return
         if missing:
