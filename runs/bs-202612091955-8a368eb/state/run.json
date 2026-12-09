@@ -32,18 +32,24 @@
     }
   },
   "nonce_next": {
-    "gov": 13,
-    "client": 0,
-    "contractor": 0,
+    "gov": 21,
+    "client": 23,
+    "contractor": 11,
     "newgov": 0,
-    "outsider": 0,
+    "outsider": 6,
     "feeto": 0
   },
   "attach_block": 69621368,
   "contracts": {
     "core": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
     "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
-    "validator": "0x391511d190a7f718a3a33420aa7580b100f972d9"
+    "validator": "0x391511d190a7f718a3a33420aa7580b100f972d9",
+    "rejector": "0x739868e9ee22cd02cf7754ec2912b9be0add2931",
+    "skim": "0x699e56cce52a9d56211e6162e027302832912e73",
+    "probe": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+    "rejectv": "0x779dacd7436b3faf39424b7213fc258a84162d38",
+    "wallet": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "core2": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103"
   },
   "sent": {
     "deploy-0": {
@@ -123,6 +129,294 @@
       "nonce": 12,
       "hash": "0x2bdfddd3277173ded55aac5ecb946e34d839e729cf1f981c5c5bff842d4e989b",
       "block": 69621521
+    },
+    "rejector": {
+      "role": "outsider",
+      "nonce": 0,
+      "hash": "0x930d9abb2f23cb7274ccc2e021b524d46b721f425154cfff926e9445fc069905",
+      "block": 69621826
+    },
+    "skim": {
+      "role": "gov",
+      "nonce": 13,
+      "hash": "0x99e0044e4404d2f84207dedf46d8bfce2e023612d1679aa7d53daedbaa8c0e02",
+      "block": 69621838
+    },
+    "probe": {
+      "role": "gov",
+      "nonce": 14,
+      "hash": "0xa56a05877d51ff9e8ad51506722da7cff1dd182acbdf8565efe5686ec80e2eeb",
+      "block": 69621850
+    },
+    "rejectv": {
+      "role": "gov",
+      "nonce": 15,
+      "hash": "0x61de5e6104108df88d9e987e6f415c9363500861394434e0fc23185b99225ca3",
+      "block": 69621863
+    },
+    "wallet": {
+      "role": "outsider",
+      "nonce": 1,
+      "hash": "0xea78f576ff992bd9d582ab8a85f57ccf40bd0ff379e21123f328a0965de6b41e",
+      "block": 69621875
+    },
+    "core2": {
+      "role": "gov",
+      "nonce": 16,
+      "hash": "0xec49bd1d297e968582c6362e8525c81088e29d4022da4655ca374ef54d4905ef",
+      "block": 69621888
+    },
+    "ctor-zero-governance": {
+      "role": "gov",
+      "nonce": 17,
+      "hash": "0x49c5a60f7ca26467e0b69db70da02f21d4af116eb6bd0c3e835d891ac4745ac2",
+      "block": 69621901
+    },
+    "client-approves-token": {
+      "role": "client",
+      "nonce": 0,
+      "hash": "0xa769ad2dabfd65138c057197c0195dbd7ac80af1f0b233c11651d12ebb81b7e6",
+      "block": 69621913
+    },
+    "skim-mint": {
+      "role": "gov",
+      "nonce": 18,
+      "hash": "0x2d77c4dc4d250b63a0030505c7aaccaa691045be874f9d3a68a04abf6080a4f0",
+      "block": 69621925
+    },
+    "skim-approve": {
+      "role": "client",
+      "nonce": 1,
+      "hash": "0x2c12a1cad435fa5d078e9d7b12d27eb1638b5fb40aa48d3fde9fef496228b5d3",
+      "block": 69621937
+    },
+    "skim-plain": {
+      "role": "gov",
+      "nonce": 19,
+      "hash": "0x8969dea246d1df9bf47289e382402fa2772adf5481c948c9bdcd249bab1b880b",
+      "block": 69621950
+    },
+    "probe-mint": {
+      "role": "gov",
+      "nonce": 20,
+      "hash": "0x31230de7297a25ec2fcb8cf7cefc0c4cfca3ed4718a922a3492751d280275884",
+      "block": 69621962
+    },
+    "probe-approve": {
+      "role": "client",
+      "nonce": 2,
+      "hash": "0x60f6537e42162ede4cec859fc30e1f89b1b6b8853b82e77fae8d7b45c4bef6b8",
+      "block": 69621974
+    },
+    "t1-create": {
+      "role": "client",
+      "nonce": 3,
+      "hash": "0x15efc083ff8403e3c609cac9c5337e006341366ed0d975ad0d323163c83714ac",
+      "block": 69621986
+    },
+    "t1-accept": {
+      "role": "contractor",
+      "nonce": 0,
+      "hash": "0x2a4586d8e6ae02ad5f2513fe665a23d93b4cbb4ff6fc3b266a2f9585dd84f721",
+      "block": 69621998
+    },
+    "t1-client-cancel-before-due": {
+      "role": "client",
+      "nonce": 4,
+      "hash": "0x8b6984f2a0a5836bf8c9b008c6719f75c468cb331044eabb7e6fdceb10af6ad9",
+      "block": 69622011
+    },
+    "t1-outsider-cancel-executing": {
+      "role": "outsider",
+      "nonce": 2,
+      "hash": "0x94b7913391008c43be3e74a9231d5edcd26132506838965760af75c4c566b646",
+      "block": 69622023
+    },
+    "t2-create": {
+      "role": "client",
+      "nonce": 5,
+      "hash": "0x1fe25ce7bd3830f9eae4d02874f40ed4f96dc3d551f3404d7d6ffe0b88108208",
+      "block": 69622035
+    },
+    "t2-accept": {
+      "role": "contractor",
+      "nonce": 1,
+      "hash": "0x4599af7e78acf9d9a0257c5003f33dbe64abf4bcc67c7753627e8f5ce3ac2a5d",
+      "block": 69622047
+    },
+    "t3-create": {
+      "role": "client",
+      "nonce": 6,
+      "hash": "0x329cd0d53571404d43cfd4c3b7254c8449d1697333a3c6c4d7d91cfcb35164ea",
+      "block": 69622060
+    },
+    "t3-accept": {
+      "role": "contractor",
+      "nonce": 2,
+      "hash": "0xf6e2282c287890af22abbe4b18481f186e0dc925faa66b30f48dd3b7004ee8eb",
+      "block": 69622072
+    },
+    "t3-ready": {
+      "role": "contractor",
+      "nonce": 3,
+      "hash": "0xf39c04e6d00c2fac127efc8b078eca69731e898a44bc0a7a211a5fb2ffcc0482",
+      "block": 69622085
+    },
+    "t3-client-cancel-reviewing": {
+      "role": "client",
+      "nonce": 7,
+      "hash": "0x29797924396690bee4f1eeb826d53d4e08d317a5afcab75293d4df12279a5687",
+      "block": 69622097
+    },
+    "t3-timeout-settle-early": {
+      "role": "outsider",
+      "nonce": 3,
+      "hash": "0xb4be6b23447f5b4c70e263604d7792810dbaf37fad5ae3de78fd6e31ec9bb804",
+      "block": 69622109
+    },
+    "t4-create": {
+      "role": "client",
+      "nonce": 8,
+      "hash": "0xf4a94f32fc2e97df92daf07988ae49f8e3b3c0e4025d9ee302e1ac18f92544c1",
+      "block": 69622121
+    },
+    "t4-accept": {
+      "role": "contractor",
+      "nonce": 4,
+      "hash": "0xa6fbcb6d60fa9bfce8a672aea530d6b95473ee38545acb1d147ba05b4eb7ebe8",
+      "block": 69622134
+    },
+    "t4-dispute": {
+      "role": "client",
+      "nonce": 9,
+      "hash": "0x691b3116bed70ce10c8c2f3f2f42d6f874a66b0e6e237758346981c894113ccb",
+      "block": 69622146
+    },
+    "t4-forfeit-early": {
+      "role": "outsider",
+      "nonce": 4,
+      "hash": "0x8b9602b6b4c26d81ceea4fc989a95f212ddcf8bb718ce26d40ad6d763b8bca53",
+      "block": 69622158
+    },
+    "t5-create": {
+      "role": "client",
+      "nonce": 10,
+      "hash": "0x677a5704cd4ef3965abdf7695b86d4315d813576758df7782bfdf5c8bdbbec5e",
+      "block": 69622173
+    },
+    "t5-accept-unfunded": {
+      "role": "contractor",
+      "nonce": 5,
+      "hash": "0x5b6b09561451f9af8da5d22a67e0c70502c71d999ff1bae3c266a59fa88f9740",
+      "block": 69622185
+    },
+    "t5-dispute": {
+      "role": "contractor",
+      "nonce": 6,
+      "hash": "0xf36913cd0c6c9ed660043c318973cbe97ba8d72fb88d258270769df33a4eef94",
+      "block": 69622197
+    },
+    "k1-create": {
+      "role": "client",
+      "nonce": 11,
+      "hash": "0xf3d37883fc38a713251d6d41a231c6aea4929517e9898ffc3673550e12b1c37b",
+      "block": 69622209
+    },
+    "k1-set-lock-funded": {
+      "role": "client",
+      "nonce": 12,
+      "hash": "0xba05f21ebe03f2a448ab4d4dede00afbff4cdd01903834366de879c85bd5a2d9",
+      "block": 69622223
+    },
+    "k1-accept": {
+      "role": "contractor",
+      "nonce": 7,
+      "hash": "0x0b2cc2c15e0dda2b85ef22746beedc3bc84f2d6f52984a8f0d25abac226dc358",
+      "block": 69622237
+    },
+    "k1-set-after-accept": {
+      "role": "client",
+      "nonce": 13,
+      "hash": "0x0f97e23aac7e90eeda6cbfdaba3da67cc800b6df6bd4b1ea5b3ff73220040941",
+      "block": 69622249
+    },
+    "k1-dispute": {
+      "role": "client",
+      "nonce": 14,
+      "hash": "0x65a63466aadddd6aea731e29de4c8285e308a020bb3e5c979aff70d7d9c4ce73",
+      "block": 69622261
+    },
+    "k1-set-disputing": {
+      "role": "client",
+      "nonce": 15,
+      "hash": "0xe0a9b77fcb5eb097da1282dcdf11977c6cbe592a8021536eab684c597a3b47cb",
+      "block": 69622273
+    },
+    "k2-create": {
+      "role": "client",
+      "nonce": 16,
+      "hash": "0x4af15d4a75ad7cf19483bbf75749cf7aaf6e8622d20dfd512c978389533b9239",
+      "block": 69622285
+    },
+    "k2-set-lock": {
+      "role": "client",
+      "nonce": 17,
+      "hash": "0x60d8ec43d6a8a9dc8cfad94b0130932d4123bf94a129ef7c4e1672974477b63c",
+      "block": 69622297
+    },
+    "k2-accept": {
+      "role": "contractor",
+      "nonce": 8,
+      "hash": "0xbe2edd3501fa2485101e49a487d6cf17d71dedf89715e5ef6b02366689c8abf8",
+      "block": 69622310
+    },
+    "k2-dispute": {
+      "role": "contractor",
+      "nonce": 9,
+      "hash": "0x9530a1966ffec4bf0a8235348da97b024ff6b308f9554e7ad3b49f4dd3000b49",
+      "block": 69622322
+    },
+    "k3-create": {
+      "role": "client",
+      "nonce": 18,
+      "hash": "0xc11f5da23193738100341913c6337bab09f864a89cc2315f53b860cf3e6c11cf",
+      "block": 69622334
+    },
+    "k3-set-lock": {
+      "role": "client",
+      "nonce": 19,
+      "hash": "0xfee89f52ce973b075152aab26be6cabe0e7de5c8e13cb003b28ad50d38148b4f",
+      "block": 69622347
+    },
+    "k3-set-donate": {
+      "role": "client",
+      "nonce": 20,
+      "hash": "0xa5261d4d09d96c8e05ae511f3cd82bbb8244d42471f587ad7d12c77bad63ebe2",
+      "block": 69622359
+    },
+    "k3-set-lock-again": {
+      "role": "client",
+      "nonce": 21,
+      "hash": "0x28a23dae2e86d2b44eec3bd79b63f98cc69ef13fa42a7ed07a0b03fc3061d08e",
+      "block": 69622371
+    },
+    "k3-set-same-value": {
+      "role": "client",
+      "nonce": 22,
+      "hash": "0xaf0d0d01dd3d288c2b414e2d2baddda8a1ad3fbe43985f1e4c681676c53fdd14",
+      "block": 69622383
+    },
+    "k3-contractor-sets": {
+      "role": "contractor",
+      "nonce": 10,
+      "hash": "0x6d47fd481b5a5f507c0c88c2219d2d42dfb506358a831560d4351f7b4e9aba1a",
+      "block": 69622395
+    },
+    "k3-outsider-sets": {
+      "role": "outsider",
+      "nonce": 5,
+      "hash": "0x9efee850dca9046d72a15e37f4775ac0a6a254468291adfab84c399849207c81",
+      "block": 69622407
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",

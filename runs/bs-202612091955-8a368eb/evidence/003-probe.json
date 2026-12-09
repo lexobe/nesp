@@ -1,0 +1,25 @@
+{
+  "label": "probe",
+  "role": "gov",
+  "target": "TESTS/helpers/Fixtures.sol:ReentryProbeToken",
+  "args": [],
+  "result": {
+    "deployedTo": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+    "transactionHash": "0xa56a05877d51ff9e8ad51506722da7cff1dd182acbdf8565efe5686ec80e2eeb"
+  },
+  "replay": {
+    "kind": "create",
+    "label": "probe",
+    "artifact": "TESTS/helpers/Fixtures.sol:ReentryProbeToken",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+    "value": "0",
+    "data": "0x",
+    "block": 69621850,
+    "timestamp": 1796846238,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xa56a05877d51ff9e8ad51506722da7cff1dd182acbdf8565efe5686ec80e2eeb",
+    "logs": []
+  }
+}

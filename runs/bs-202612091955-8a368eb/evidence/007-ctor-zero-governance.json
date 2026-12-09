@@ -1,0 +1,69 @@
+{
+  "label": "ctor-zero-governance",
+  "action": {
+    "role": "gov",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "deploy": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "args": [
+      "0x0000000000000000000000000000000000000000"
+    ]
+  },
+  "expected_revert": "ErrZeroAddress",
+  "error": "ErrZeroAddress",
+  "revert_data": "0xecc6fdf0",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x0",
+    "cumulativeGasUsed": "0x16b56d",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x49c5a60f7ca26467e0b69db70da02f21d4af116eb6bd0c3e835d891ac4745ac2",
+    "transactionIndex": "0x3",
+    "blockHash": "0x81ab4b831e69582bf711cfac44e10a3e960fbe9294211ebeddce33e122392f72",
+    "blockNumber": "0x426588d",
+    "gasUsed": "0x954d4",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0x323e92",
+    "from": "0xf78137cdb920bf021ffce964bf4d48e729991dca",
+    "to": null,
+    "contractAddress": "0x047162c82f4ee48d52a12ad17035f19caf54f460",
+    "l1GasPrice": "0x45ee",
+    "l1GasUsed": "0x1cd70",
+    "l1Fee": "0x76dbb6",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x461",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "outcome": "revert",
+  "replay": {
+    "kind": "create",
+    "label": "ctor-zero-governance",
+    "artifact": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x0000000000000000000000000000000000000000",
+    "value": "0",
+    "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "block": 69621901,
+    "timestamp": 1796846249,
+    "ok": false,
+    "ret": "0xecc6fdf0",
+    "tx": "0x49c5a60f7ca26467e0b69db70da02f21d4af116eb6bd0c3e835d891ac4745ac2",
+    "logs": []
+  },
+  "checks": [
+    {
+      "check": "expected revert ErrZeroAddress",
+      "pass": true
+    },
+    {
+      "check": "mined and reverted in block 69621901",
+      "pass": true
+    },
+    {
+      "check": "not out of gas (611540 of 8000000)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
