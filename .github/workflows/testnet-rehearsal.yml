@@ -1,0 +1,52 @@
+# The Base Sepolia pipeline of testnet.yml, rehearsed on a local anvil that answers as chain 84532 with public test keys:
+# gate, deploy, run, both pause timelocks (warped), replay coverage, sweep and the issue report, through the same driver.
+# Runs on pull requests that touch the pipeline; needs no secret.
+name: Testnet rehearsal
+
+on:
+  pull_request:
+    paths:
+      - TESTS/onchain/**
+      - .claude/skills/verify-nesp/**
+      - script/**
+      - .github/workflows/testnet*.yml
+      - .github/actions/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testnet-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.10.1
+
+      - name: Rehearse gate, deploy, run, timelocks, replay, sweep
+        run: |
+          git config --global user.name rehearsal
+          git config --global user.email rehearsal@localhost
+          TESTS/onchain/ci/rehearse.sh "$RUNNER_TEMP/rehearsal" | tee rehearsal.log
+          cat "$RUNNER_TEMP/rehearsal/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: testnet-rehearsal
+          path: |
+            rehearsal.log
+            ${{ runner.temp }}/rehearsal/state
+            !${{ runner.temp }}/rehearsal/state/.git
+          retention-days: 30
