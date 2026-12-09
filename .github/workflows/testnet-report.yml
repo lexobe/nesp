@@ -56,7 +56,9 @@ jobs:
                 --job-result "$JOB_RESULT" --gate-result "$GATE_RESULT" --out report.md | sed -n 's/^key=//p')
           if [ -z "$key" ]; then echo "nothing new to report"; exit 0; fi
           cat report.md >> "$GITHUB_STEP_SUMMARY"
-          if gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --paginate --jq '.[].body' | grep -qF "<!-- nesp-testnet:$key -->"; then
+          # read all comments first: grep -q stopping early would SIGPIPE gh and, under pipefail, read as "not posted"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" --paginate --jq '.[].body' > comments.txt
+          if grep -qF "<!-- nesp-testnet:$key -->" comments.txt; then
             echo "issue #$ISSUE already has $key"
           else
             gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file report.md
