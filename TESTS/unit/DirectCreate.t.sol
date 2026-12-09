@@ -32,7 +32,7 @@ contract ReentrantCreateToken is ERC20 {
     function transferFrom(address from, address to, uint256 value) public override returns (bool) {
         if (armed) {
             armed = false;
-            core.createAndDeposit(address(this), reContractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 1);
+            core.createAndDeposit(address(this), reContractor, 0, 0, 0, address(0), 0, 1);
         }
         return super.transferFrom(from, to, value);
     }
@@ -66,7 +66,7 @@ contract DirectCreateTest is BaseTest {
     /// The client creates the order; the outsider funds it with a depositEscrow gift.
     function _giftedOrderETH(uint256 amount) internal returns (uint256 orderId) {
         vm.prank(client);
-        orderId = core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
+        orderId = core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
         vm.prank(outsider);
         core.depositEscrow{value: amount}(orderId, amount);
     }
@@ -74,7 +74,7 @@ contract DirectCreateTest is BaseTest {
     function _giftedOrderERC20(uint256 amount) internal returns (uint256 orderId) {
         vm.prank(client);
         orderId =
-            core.createOrder(address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
+            core.createOrder(address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
         vm.startPrank(outsider);
         token.approve(address(core), amount);
         core.depositEscrow(orderId, amount);
@@ -127,7 +127,7 @@ contract DirectCreateTest is BaseTest {
     function test_CreateOrder_StoresCallerAsClient() public {
         vm.prank(client);
         uint256 orderId =
-            core.createOrder(address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, provider, uint16(FEE_BPS), ForfeitPolicy.Lock);
+            core.createOrder(address(token), contractor, DUE_SEC, REV_SEC, DIS_SEC, provider, uint16(FEE_BPS));
 
         Order memory o = core.getOrder(orderId);
         assertEq(o.client, client, "client is the caller");
@@ -143,12 +143,12 @@ contract DirectCreateTest is BaseTest {
         assertEq(o.startTime, 0);
         assertEq(o.readyAt, 0);
         assertEq(o.disputeStart, 0);
-        assertEq(uint8(o.forfeitPolicy), uint8(ForfeitPolicy.Lock));
+        assertEq(uint8(o.forfeitPolicy), uint8(ForfeitPolicy.Donate), "issue #11: every order starts as Donate");
     }
 
     function test_CreateOrder_ZeroWindowsUseDefaults() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
 
         Order memory o = core.getOrder(orderId);
         assertEq(o.dueSec, core.DEFAULT_DUE_SEC());
@@ -169,7 +169,7 @@ contract DirectCreateTest is BaseTest {
             ESCROW_AMOUNT,
             abi.encodeCall(
                 core.createAndDeposit,
-                (address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT)
+                (address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT)
             )
         );
         uint256 orderId = abi.decode(ret, (uint256));
@@ -200,7 +200,7 @@ contract DirectCreateTest is BaseTest {
 
         vm.recordLogs();
         vm.prank(client);
-        core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
         assertEq(_coreLogs(vm.getRecordedLogs()).length, 2, "OrderCreated, ForfeitPolicySet");
     }
 
@@ -277,28 +277,28 @@ contract DirectCreateTest is BaseTest {
     function test_CreateOrder_RevertsOnSelfDealing() public {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
-        core.createOrder(address(0), client, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), client, 0, 0, 0, address(0), 0);
     }
 
     function test_CreateAndDeposit_RevertsOnSelfDealing() public {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
         core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), client, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), client, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
         );
     }
 
     function test_CreateOrder_RevertsOnZeroContractor() public {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrZeroAddress.selector);
-        core.createOrder(address(0), address(0), 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), address(0), 0, 0, 0, address(0), 0);
     }
 
     function test_CreateOrder_RevertsWhenPaused() public {
         _pause();
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrPaused.selector);
-        core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
     }
 
     function test_CreateAndDeposit_RevertsWhenPaused() public {
@@ -306,7 +306,7 @@ contract DirectCreateTest is BaseTest {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrPaused.selector);
         core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
         );
     }
 
@@ -316,7 +316,7 @@ contract DirectCreateTest is BaseTest {
 
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, 0, 0, 0, provider, uint16(FEE_BPS), ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, 0, 0, 0, provider, uint16(FEE_BPS));
     }
 
     function test_CreateAndDeposit_ETH_FundedByCaller() public {
@@ -336,14 +336,14 @@ contract DirectCreateTest is BaseTest {
         vm.prank(client);
         vm.expectRevert(bytes("ETH mismatch"));
         core.createAndDeposit{value: ESCROW_AMOUNT - 1}(
-            address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
         );
     }
 
     function test_CreateAndDeposit_ZeroAmountReverts() public {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
-        core.createAndDeposit(address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 0);
+        core.createAndDeposit(address(0), contractor, 0, 0, 0, address(0), 0, 0);
     }
 
     function test_CreateAndDeposit_ERC20_RejectsMsgValue() public {
@@ -351,7 +351,7 @@ contract DirectCreateTest is BaseTest {
         token.approve(address(core), ESCROW_AMOUNT);
         vm.expectRevert(bytes("No ETH for ERC20"));
         core.createAndDeposit{value: 1}(
-            address(token), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(token), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT
         );
         vm.stopPrank();
     }
@@ -379,7 +379,7 @@ contract DirectCreateTest is BaseTest {
         vm.expectRevert(
             abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(core), 0, ESCROW_AMOUNT)
         );
-        core.createAndDeposit(address(token), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
+        core.createAndDeposit(address(token), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT);
 
         assertEq(token.balanceOf(outsider), outsiderBefore, "outsider balance untouched");
         assertEq(token.allowance(outsider, address(core)), type(uint256).max, "outsider allowance untouched");
@@ -393,7 +393,7 @@ contract DirectCreateTest is BaseTest {
         vm.startPrank(client);
         re.approve(address(core), ESCROW_AMOUNT);
         vm.expectRevert(NESPCore.ErrReentrant.selector);
-        core.createAndDeposit(address(re), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
+        core.createAndDeposit(address(re), contractor, 0, 0, 0, address(0), 0, ESCROW_AMOUNT);
         vm.stopPrank();
 
         assertEq(core.nextOrderId(), 1, "no order persisted");
@@ -595,7 +595,7 @@ contract DirectCreateTest is BaseTest {
         vm.deal(signingOutsider, INITIAL_BALANCE);
 
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
         vm.prank(signingOutsider);
         core.depositEscrow{value: ESCROW_AMOUNT}(orderId, ESCROW_AMOUNT);
         _toDisputing(orderId);
@@ -615,7 +615,7 @@ contract DirectCreateTest is BaseTest {
         vm.deal(sClient, INITIAL_BALANCE);
 
         vm.prank(sClient);
-        uint256 orderId = core.createOrder(address(0), sContractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(0), sContractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
         vm.prank(outsider);
         core.depositEscrow{value: ESCROW_AMOUNT}(orderId, ESCROW_AMOUNT);
         vm.prank(sContractor);
@@ -683,12 +683,15 @@ contract DirectCreateTest is BaseTest {
         assertEq(uint8(core.getOrder(c).state), 6, "Cancelled");
     }
 
-    /// The identity and fee fields never change after creation, also when governance swaps the fee validator.
+    /// The identity and fee fields never change after creation, also when governance swaps the fee validator. The
+    /// forfeit policy is the one changeable setting (issue #11); once accepted it stays too.
     function test_ReadCheck_FixedFieldsSurviveValidatorChange() public {
         vm.prank(client);
         uint256 id = core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, provider, uint16(FEE_BPS), ForfeitPolicy.Lock, ESCROW_AMOUNT
+            address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, provider, uint16(FEE_BPS), ESCROW_AMOUNT
         );
+        vm.prank(client);
+        core.setForfeitPolicy(id, ForfeitPolicy.Lock);
         Order memory before = core.getOrder(id);
 
         vm.startPrank(governance);
@@ -734,7 +737,7 @@ contract DirectCreateTest is BaseTest {
     function testFuzz_CreateOrder_ClientIsCaller(address caller) public {
         vm.assume(caller != contractor && caller != address(0));
         vm.prank(caller);
-        uint256 orderId = core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
         assertEq(core.getOrder(orderId).client, caller);
     }
 
@@ -742,7 +745,7 @@ contract DirectCreateTest is BaseTest {
         vm.assume(caller != address(0));
         bool valid = contractor_ != address(0) && contractor_ != caller;
         vm.prank(caller);
-        try core.createOrder(address(0), contractor_, 0, 0, 0, address(0), 0, ForfeitPolicy.Default) returns (uint256 id) {
+        try core.createOrder(address(0), contractor_, 0, 0, 0, address(0), 0) returns (uint256 id) {
             assertTrue(valid, "invalid parameters were accepted");
             assertEq(core.getOrder(id).client, caller);
         } catch {

@@ -51,7 +51,7 @@ contract DisputeExpiryTest is SigTestBase {
         }
         vm.prank(buyer);
         orderId = core.createAndDeposit{value: value}(
-            tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
         );
         vm.startPrank(seller);
         core.acceptOrder(orderId);
@@ -98,7 +98,7 @@ contract DisputeExpiryTest is SigTestBase {
     function test_SettleWithSigs_RevertAtExpiry_DisputeFromExecuting() public {
         vm.prank(buyer);
         uint256 id = core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
         );
         vm.prank(seller);
         core.acceptOrder(id);
@@ -180,7 +180,7 @@ contract DisputeExpiryTest is SigTestBase {
     function _depositUnrelatedEscrow(address tokenAddr) internal {
         vm.startPrank(buyer);
         IERC20(tokenAddr).approve(address(core), ESCROW_AMOUNT);
-        core.createAndDeposit(tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT);
+        core.createAndDeposit(tokenAddr, seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT);
         vm.stopPrank();
     }
 

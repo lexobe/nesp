@@ -13,7 +13,7 @@ contract WindowOverflowTest is SigTestBase {
 
     function _funded(uint48 due, uint48 rev, uint48 dis) internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createAndDeposit{value: AMOUNT}(address(0), contractor, due, rev, dis, address(0), 0, ForfeitPolicy.Default, AMOUNT);
+        id = core.createAndDeposit{value: AMOUNT}(address(0), contractor, due, rev, dis, address(0), 0, AMOUNT);
         vm.prank(contractor);
         core.acceptOrder(id);
     }

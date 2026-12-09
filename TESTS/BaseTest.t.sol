@@ -101,7 +101,7 @@ contract BaseTest is Test {
             0, // 使用默认 disSec
             address(0), // feeRecipient
             0 // feeBps
-        , ForfeitPolicy.Default);
+        );
     }
 
     /**
@@ -117,8 +117,7 @@ contract BaseTest is Test {
             DIS_SEC,
             provider,
             uint16(FEE_BPS)
-        ,
-            ForfeitPolicy.Default);
+        );
     }
 
     /**
@@ -134,8 +133,7 @@ contract BaseTest is Test {
             0,
             address(0),
             0
-        ,
-            ForfeitPolicy.Default);
+        );
     }
 
     /**
@@ -151,8 +149,7 @@ contract BaseTest is Test {
             DIS_SEC,
             provider,
             uint16(FEE_BPS)
-        ,
-            ForfeitPolicy.Default);
+        );
     }
 
     /**
@@ -168,7 +165,6 @@ contract BaseTest is Test {
             DIS_SEC,
             address(0),
             0,
-            ForfeitPolicy.Default,
             amount
         );
     }
@@ -191,7 +187,6 @@ contract BaseTest is Test {
             DIS_SEC,
             address(0),
             0,
-            ForfeitPolicy.Default,
             amount
         );
     }

@@ -97,11 +97,10 @@ contract NESPCore is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy
+        uint16 feeBps
     ) external returns (uint256 orderId) {
-        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
     }
 
     function _createOrder(
@@ -111,8 +110,7 @@ contract NESPCore is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy
+        uint16 feeBps
     ) internal returns (uint256 orderId) {
         if (paused) revert ErrPaused();
         if (contractor == address(0)) revert ErrZeroAddress();
@@ -121,7 +119,6 @@ contract NESPCore is INESPEvents {
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
         if (disSec == 0) disSec = DEFAULT_DIS_SEC;
-        if (forfeitPolicy == ForfeitPolicy.Default) forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6
 
         // Creation-time fee validation
         if (feeRecipient != address(0) && feeBps > 0) {
@@ -137,7 +134,7 @@ contract NESPCore is INESPEvents {
         order.contractor = contractor;
         order.tokenAddr = tokenAddr;
         order.state = OrderState.Initialized;
-        order.forfeitPolicy = forfeitPolicy;
+        order.forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6: every order starts as Donate
         order.escrow = 0;
         order.dueSec = dueSec;
         order.revSec = revSec;
@@ -156,12 +153,22 @@ contract NESPCore is INESPEvents {
         uint48 disSec,
         address feeRecipient,
         uint16 feeBps,
-        ForfeitPolicy forfeitPolicy,
         uint256 amount
     ) external payable nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
-        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
+        emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
+    }
+
+    /// WP §3.2 SIA4: the client switches the forfeit policy while the order waits for acceptance. Leaving
+    /// Initialized freezes it, so acceptOrder fixes whatever value is current when it executes.
+    function setForfeitPolicy(uint256 orderId, ForfeitPolicy policy) external nonReentrant {
+        Order storage order = _orders[orderId];
+        if (order.state != OrderState.Initialized) revert ErrInvalidState();
+        if (msg.sender != order.client) revert ErrUnauthorized();
+        if (policy == ForfeitPolicy.Default) revert ErrInvalidState();
+        order.forfeitPolicy = policy;
+        emit ForfeitPolicySet(orderId, policy);
     }
 
     // Deposit
@@ -342,7 +349,7 @@ contract NESPCore is INESPEvents {
         uint256 amount = order.escrow;
         if (amount > 0) {
             order.escrow = 0; // terminal clear
-            // WP §4.3 INV.8: the order's policy, fixed at creation, picks the one account the escrow goes to.
+            // WP §4.3 INV.8: the order's policy, frozen when it left Initialized, picks the one account the escrow goes to.
             if (order.forfeitPolicy == ForfeitPolicy.Lock) {
                 lockedForfeitBalance[order.tokenAddr] += amount;
             } else {

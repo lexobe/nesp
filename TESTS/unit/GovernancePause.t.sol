@@ -23,7 +23,7 @@ contract GovernancePauseTest is BaseTest {
         // 新建订单应被阻止
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrPaused.selector);
-        core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
 
         // 新增托管应被阻止
         vm.prank(client);

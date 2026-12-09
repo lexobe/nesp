@@ -139,7 +139,7 @@ contract GuardCoverageTest is BaseTest {
     function test_Create_RevertWhen_FeeBpsAbove10000() public {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, 0, 0, 0, provider, 10_001, ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, 0, 0, 0, provider, 10_001);
         assertEq(core.nextOrderId(), 1);
     }
 
@@ -151,7 +151,7 @@ contract GuardCoverageTest is BaseTest {
 
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.createOrder(address(0), contractor, 0, 0, 0, provider, uint16(FEE_BPS), ForfeitPolicy.Default);
+        core.createOrder(address(0), contractor, 0, 0, 0, provider, uint16(FEE_BPS));
         assertEq(core.nextOrderId(), 1);
     }
 
@@ -166,7 +166,7 @@ contract GuardCoverageTest is BaseTest {
         skim.mint(client, ESCROW_AMOUNT);
 
         vm.startPrank(client);
-        uint256 orderId = core.createOrder(address(skim), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(skim), contractor, 0, 0, 0, address(0), 0);
         skim.approve(address(core), ESCROW_AMOUNT);
         vm.expectRevert(bytes("Transfer amount mismatch"));
         core.depositEscrow(orderId, ESCROW_AMOUNT);
@@ -184,7 +184,7 @@ contract GuardCoverageTest is BaseTest {
         skim.mint(address(core), 1 ether);
 
         vm.startPrank(client);
-        uint256 orderId = core.createOrder(address(skim), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(skim), contractor, 0, 0, 0, address(0), 0);
         skim.approve(address(core), ESCROW_AMOUNT);
         core.depositEscrow(orderId, ESCROW_AMOUNT);
         vm.stopPrank();
@@ -210,7 +210,7 @@ contract GuardCoverageTest is BaseTest {
         address sink = address(new EthRejectingCaller());
         vm.prank(client);
         uint256 orderId = core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), sink, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), sink, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
         );
         vm.startPrank(sink);
         core.acceptOrder(orderId);
@@ -304,10 +304,10 @@ contract GuardCoverageTest is BaseTest {
         ReentryProbeToken probe = new ReentryProbeToken();
         probe.mint(client, ESCROW_AMOUNT);
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(probe), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(probe), contractor, 0, 0, 0, address(0), 0);
 
         bytes[] memory calls = new bytes[](12);
-        calls[0] = abi.encodeCall(NESPCore.createAndDeposit, (address(0), contractor, 0, 0, 0, address(0), 0, ForfeitPolicy.Default, 1));
+        calls[0] = abi.encodeCall(NESPCore.createAndDeposit, (address(0), contractor, 0, 0, 0, address(0), 0, 1));
         calls[1] = abi.encodeCall(NESPCore.depositEscrow, (orderId, 1));
         calls[2] = abi.encodeCall(NESPCore.acceptOrder, (orderId));
         calls[3] = abi.encodeCall(NESPCore.cancelOrder, (orderId));

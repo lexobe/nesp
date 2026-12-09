@@ -110,8 +110,7 @@ contract EdgeCasesTest is BaseTest {
             1,          // disSec: 1 秒
             address(0),
             0
-        ,
-            ForfeitPolicy.Default);
+        );
 
         _depositETH(orderId, ESCROW_AMOUNT, client);
         _toExecuting(orderId);
@@ -143,8 +142,7 @@ contract EdgeCasesTest is BaseTest {
             oneYear, // disSec: 1 年
             address(0),
             0
-        ,
-            ForfeitPolicy.Default);
+        );
 
         _depositETH(orderId, ESCROW_AMOUNT, client);
         _toExecuting(orderId);
@@ -177,8 +175,7 @@ contract EdgeCasesTest is BaseTest {
             maxUint48, // disSec: 最大值
             address(0),
             0
-        ,
-            ForfeitPolicy.Default);
+        );
 
         _depositETH(orderId, ESCROW_AMOUNT, client);
 
@@ -311,7 +308,7 @@ contract EdgeCasesTest is BaseTest {
      */
     function test_EdgeCase_IncrementalDeposit() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0);
 
         // 第一次 deposit
         _depositETH(orderId, 10 ether, client);
@@ -393,7 +390,7 @@ contract EdgeCasesTest is BaseTest {
      */
     function test_EdgeCase_GasBenchmark_MultipleDeposits() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(0), contractor, 7 days, 3 days, 7 days, address(0), 0);
 
         // 10 次 deposit
         for (uint256 i = 0; i < 10; i++) {

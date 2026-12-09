@@ -86,7 +86,6 @@ contract SignaturesTest is BaseTest {
             DIS_SEC,
             address(0),
             0,
-            ForfeitPolicy.Default,
             ESCROW_AMOUNT
         );
 
@@ -501,7 +500,7 @@ contract SignaturesTest is BaseTest {
         vm.prank(signingClient);
         uint256 orderId = core.createAndDeposit{value: ESCROW_AMOUNT}(
             address(0), signingContractor, DUE_SEC, REV_SEC, DIS_SEC,
-            address(0), 0, ForfeitPolicy.Default, ESCROW_AMOUNT
+            address(0), 0, ESCROW_AMOUNT
         );
 
         // 订单在 Initialized 状态

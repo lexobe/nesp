@@ -17,8 +17,8 @@ enum BalanceKind {
     Fee
 }
 
-/// WP §2.6: where a timeoutForfeit sends the escrow. Default is an input value only; the create
-/// entries store Donate in its place, so an order holds Donate or Lock.
+/// WP §2.6: where a timeoutForfeit sends the escrow. Creation stores Donate and setForfeitPolicy
+/// rejects Default, so an issued order holds Donate or Lock; only an unknown order reads Default (0).
 enum ForfeitPolicy {
     Default,
     Donate,

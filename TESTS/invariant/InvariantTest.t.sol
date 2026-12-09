@@ -126,15 +126,35 @@ contract InvariantTest is StdInvariant, Test {
     }
 
     /**
-     * @notice WP §2.6: every order holds Donate or Lock, the value its create call resolved, for its whole life.
+     * @notice WP §2.6 (issue #11): every order holds Donate or Lock. It starts as Donate and only a successful
+     * setForfeitPolicy changes it, so it always equals the handler's record.
      */
-    function invariant_PolicyFixedAtCreation() public view {
+    function invariant_PolicyOnlyChangedBySetter() public view {
         uint256 nextId = core.nextOrderId();
         for (uint256 i = 1; i < nextId; i++) {
             ForfeitPolicy p = core.getOrder(i).forfeitPolicy;
             assertTrue(p != ForfeitPolicy.Default, "order holds Default");
-            assertEq(uint8(p), uint8(handler.ghost_policy(i)), "order policy changed");
+            assertEq(uint8(p), uint8(handler.ghost_policy(i)), "policy changed outside setForfeitPolicy");
         }
+    }
+
+    /**
+     * @notice WP §2.6, §3.2 SIA4 (issue #11): once an order leaves Initialized its policy is the value it held when
+     * accept or cancel moved it, in every later state.
+     */
+    function invariant_PolicyFrozenOutsideInitialized() public view {
+        uint256 nextId = core.nextOrderId();
+        for (uint256 i = 1; i < nextId; i++) {
+            Order memory o = core.getOrder(i);
+            if (o.state == OrderState.Initialized) continue;
+            assertTrue(handler.ghost_leftInitialized(i), "left Initialized without accept or cancel");
+            assertEq(uint8(o.forfeitPolicy), uint8(handler.ghost_frozenPolicy(i)), "policy changed after leaving Initialized");
+        }
+    }
+
+    /// @notice WP §3.2 SIA4: setForfeitPolicy succeeds exactly for the client, in Initialized, with Donate or Lock.
+    function invariant_SetterOnlyClientWhileInitialized() public view {
+        assertFalse(handler.ghost_setterBreach(), "setForfeitPolicy outcome broke SIA4");
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -361,7 +381,8 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("late settleWithSigs attempts:", handler.callCount_lateSettleAttempt());
         console2.log("withdrawDonation (governance):", handler.callCount_withdrawDonation());
         console2.log("withdrawDonation attempts (others):", handler.callCount_nonGovDonationAttempt());
-        console2.log("orders created Donate / Lock:", handler.callCount_createDonate(), handler.callCount_createLock());
+        console2.log("setForfeitPolicy Donate / Lock / rejected:", handler.callCount_setPolicyDonate(), handler.callCount_setPolicyLock());
+        console2.log("  rejected:", handler.callCount_setPolicyRejected());
         console2.log("forfeits Donate / Lock:", handler.callCount_forfeitDonate(), handler.callCount_forfeitLock());
         console2.log("sendExtra calls:", handler.callCount_sendExtra());
         console2.log("\nGhost variables:");

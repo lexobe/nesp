@@ -38,7 +38,7 @@ contract ErrorCodesTest is BaseTest {
             7 days,      // disSec
             address(0),  // feeRecipient
             0            // feeBps
-        ,  ForfeitPolicy.Default);
+        );
     }
 
     /**
@@ -65,7 +65,7 @@ contract ErrorCodesTest is BaseTest {
             7 days,      // disSec
             address(0),  // feeRecipient
             0            // feeBps
-        ,  ForfeitPolicy.Default);
+        );
 
         // 尝试 deposit 0 应该 revert（如果实现检查了）
         // 注：当前实现允许 deposit(0)，这是一个潜在改进点

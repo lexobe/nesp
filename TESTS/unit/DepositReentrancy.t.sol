@@ -81,7 +81,7 @@ contract DepositReentrancyTest is BaseTest {
 
     function test_DepositEscrow_ReentrancyCannotCancelInitializedOrder() public {
         vm.prank(client);
-        uint256 orderId = core.createOrder(address(reentrantToken), address(reentrantToken), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ForfeitPolicy.Default);
+        uint256 orderId = core.createOrder(address(reentrantToken), address(reentrantToken), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
 
         vm.startPrank(client);
         reentrantToken.approve(address(core), ESCROW_AMOUNT);
@@ -113,7 +113,6 @@ contract DepositReentrancyTest is BaseTest {
             DIS_SEC,
             address(0),
             0,
-            ForfeitPolicy.Default,
             ESCROW_AMOUNT
         );
         vm.stopPrank();
