@@ -4,7 +4,7 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
-> 2026‑12‑06 增量：issue #4 代下单见第 11 节（已随 issue #9 退役）；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，uint48 时间窗溢出及其修复见第 15 节，issue #8 罚没去向策略见第 16 节，issue #9 两步建单见第 17 节。当前 20 个套件、275 个测试全部通过（第 17 节）。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节（已随 issue #9 退役）；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，uint48 时间窗溢出及其修复见第 15 节，issue #8 罚没去向策略见第 16 节，issue #9 两步建单见第 17 节。2026‑12‑09 增量：issue #11 罚没去向默认 Donate、接单前由 client 修改见第 18 节。当前 20 个套件、284 个测试全部通过（第 18 节）。下方概览与覆盖率仍是 2025‑10‑24 的快照。
 
 ---
 
@@ -348,7 +348,7 @@
 | 本地 `nespv launch`，第 15 节修复后 | anvil 31337 | 192 / 81 | 行 274/274、语句 347/347、分支 110/110、函数 42/42 |
 | Base Sepolia 正式运行 | 84532 | 未运行（等待测试 ETH 到账） | 未测 |
 
-演练记录 `rehearsal-reh-1.json` 录自修复前的字节码，在修复后的构建上逐笔重放结果完全相同，覆盖率仍为上表数字。issue #8、#9 改了入口签名后它不再适用，已由 `rehearsal-reh-10.json` 取代（第 17 节），原文件见 `git show 9a77b32:TESTS/onchain/runs/rehearsal-reh-1.json`。演练替代了测试链上的这些环节，它们在正式运行前都没有验证过：公共 RPC 的延迟与限流、Base 的 L1 数据费、`PAUSE_DELAY` 的 1 天等待（演练里用 `evm_increaseTime` 拨过去）、水龙头转账（演练里用 `anvil_setBalance`）。
+演练记录 `rehearsal-reh-1.json` 录自修复前的字节码，在修复后的构建上逐笔重放结果完全相同，覆盖率仍为上表数字。issue #8、#9 改了入口签名后它不再适用，已由 `rehearsal-reh-10.json` 取代（第 17 节），原文件见 `git show 9a77b32:TESTS/onchain/runs/rehearsal-reh-1.json`。issue #11 再次改了建单 ABI，`rehearsal-reh-10.json` 又由 `rehearsal-reh-11.json` 取代（第 18 节），原文件见 `git show 2c2d722:TESTS/onchain/runs/rehearsal-reh-10.json`。演练替代了测试链上的这些环节，它们在正式运行前都没有验证过：公共 RPC 的延迟与限流、Base 的 L1 数据费、`PAUSE_DELAY` 的 1 天等待（演练里用 `evm_increaseTime` 拨过去）、水龙头转账（演练里用 `anvil_setBalance`）。
 
 **范围与含义**：覆盖率在 forge 的无优化构建上测量，链上是优化构建，两者靠运行时代码核对和逐笔结果相等联系起来。部署脚本不在链上覆盖率范围内，它在 `attach` 时真实执行，覆盖率由 `DeployScriptTest` 给出。
 
@@ -389,7 +389,7 @@
 - 形式化：托管账本规约增加 P4 至 P8（罚没只进策略指定的账户、两个池的帧条件、策略不变、已签发订单不存 Default、`withdrawDonation` 只减少捐赠池），见 `TESTS/formal/README.md`。
 - 验证工具：`nespv`、链上覆盖流程和 5 个功能流程按策略传参，覆盖每种资产的 Lock 罚没并确认锁定余额无法提取；`.cursor` 的资金守恒检查把额外 ETH 单列，并存档 `307292f` 上的 M‑2 反例。
 
-结果见第 17 节的最终运行。
+结果见第 17 节的最终运行。issue #11 把“建单时选择、此后不变”改为“默认 Donate、接单前由 client 修改、离开 Initialized 后冻结”，见第 18 节。
 
 ### 17. 两步建单，退役代下单入口（issue #9，2026‑12‑08 增量）
 **来源**：issue #9；SPEC/zh 白皮书 §6.1 至 §6.4，变更卡 CHG‑2026‑12‑08b。
@@ -419,10 +419,53 @@
 | 合计 | 311/311（100%） | 387/387（100%） | 114/114（100%） | 42/42（100%） |
 
 - 加深的不变量运行（`FOUNDRY_INVARIANT_RUNS=1024 FOUNDRY_INVARIANT_DEPTH=30`）：16 个 invariant 全部通过，30,720 次调用，0 revert。
-- 链上覆盖：`nespv attach base-sepolia` 在本地 anvil（chain id 84532，2 秒出块）上演练，记录为 `TESTS/onchain/runs/rehearsal-reh-10.json`（241 步，207 笔交易，其中 83 笔回滚），取代第 14 节录自 `307292f` 的 `rehearsal-reh-1.json`。逐笔重放后 `CONTRACTS/` 覆盖率为行 272/272、语句 347/347、分支 112/112、函数 40/40。
+- 链上覆盖：`nespv attach base-sepolia` 在本地 anvil（chain id 84532，2 秒出块）上演练，记录为 `TESTS/onchain/runs/rehearsal-reh-10.json`（241 步，207 笔交易，其中 83 笔回滚），取代第 14 节录自 `307292f` 的 `rehearsal-reh-1.json`。逐笔重放后 `CONTRACTS/` 覆盖率为行 272/272、语句 347/347、分支 112/112、函数 40/40。issue #11 改了建单 ABI 后它不再能重放，由 `rehearsal-reh-11.json` 取代（第 18 节）。
 - `verify-nesp` 的 5 个功能流程全部通过；`.cursor` 的 7 项检查（含 TLC）结论均为 pass；evmbench 各项得分 1.0；`check_payouts_split.py` 通过。
 - 形式化（solc 0.8.31，CHC；详见 `TESTS/formal/README.md` 与 `TESTS/formal/results/e42a957/`）：建单与权限 39 个断言全部证明；托管账本 138 个断言中 CHC 证明 121 个，另外 17 个是不写池的入口的池帧条件（P4、P5），由 `check_pool_frame.py` 的结构检查覆盖；13 个变异体全部得到反例；0 个反例。途中发现 `0f1e641` 的签名结算规约有空真（P3 在去掉到期检查后仍被“证明”），已在 `e42a957` 修正并重跑。
 - Base Sepolia 正式运行：未运行（没有测试 ETH；暂停时间锁的 24 小时也未开始）。
+
+### 18. 罚没去向默认 Donate，接单前由 client 修改（issue #11，2026‑12‑09 增量）
+**来源**：issue #11；SPEC/zh 白皮书 §2.6、§3.2 SIA4、§3.3 G.E1、§6.1、§6.2、§6.4，变更卡 CHG‑2026‑12‑09。
+
+**合约改动**（`df0e33b`）：
+- `createOrder`、`createAndDeposit` 去掉 `forfeitPolicy` 参数，订单一律以 Donate 开始，每个建单入口最后仍发出 `ForfeitPolicySet(orderId, Donate)`。两个建单选择器因此与 issue #8 之前的选择器相同；issue #8 带策略参数的两个选择器调用即回滚。
+- 新增 `setForfeitPolicy(orderId, policy)`：只有 client、只在 Initialized 期间，Donate 与 Lock 双向可改、次数不限、充值前后都可以；不动资金，不受暂停阻止，带 `nonReentrant`，成功时发出 `ForfeitPolicySet`。非 Initialized 回滚 `ErrInvalidState`，非 client（含未知订单）回滚 `ErrUnauthorized`，Default 回滚 `ErrInvalidState`，越界值在 ABI 解码时回滚。
+- 订单离开 Initialized（接单或取消）后策略冻结。`acceptOrder(orderId)` 不变，不加 expectedPolicy、哈希、签名或冷静期；client 的修改先于接单执行时，接单冻结修改后的值，这是允许的顺序。
+- `timeoutForfeit` 按冻结的策略分流，同第 16 节。#8、#9、ERC‑1271、重入锁与 uint48 修复不变。
+
+**测试**：
+- `ForfeitPolicyTest` 由 13 个变为 22 个。退役 5 个（`test_AllEntries_StoreAndEmitResolvedPolicy`、`test_InvalidPolicy_Reverts`、`test_GetOrder_AppendsPolicyLast`、`test_PolicyFixedThroughLifecycle`、`testFuzz_ForfeitRouting`），对应改写为 `test_AllEntries_StoreDonateAndEmitIt`、`test_PolicyArgumentCreateSelectors_Revert`、`test_GetOrder_PolicyIsWord13`、`testFuzz_ForfeitFollowsLastChange`；新增 setter 的调用者、状态、输入、资金与暂停规则（`test_Setter_*` 6 个），接单前后两种先后顺序（`test_Ordering_ChangeBeforeAccept_FreezesChangedValue`、`test_Ordering_ChangeAfterAccept_Reverts`），`test_AcceptOrder_TakesNoExpectedPolicy` 与 `test_LastPolicyEventBeforeAccepted_IsEffective`。
+- InvariantTest：Handler 增加 `setForfeitPolicy` 动作（含非 client、非 Initialized 与 Default 输入）；`invariant_PolicyFixedAtCreation` 改为 `invariant_PolicyOnlyChangedBySetter`，新增 `invariant_PolicyFrozenOutsideInitialized`、`invariant_SetterOnlyClientWhileInitialized`，共 18 个 invariant。
+- 其余套件的建单调用去掉策略参数；需要 Lock 的用例改为建单后由 client 调用 `setForfeitPolicy`。
+- `.cursor`：访问控制检查新增 `test_forfeit_policy_setter_is_client_only_while_initialized`，重入检查新增 `test_deposit_callback_cannot_change_forfeit_policy`，`check.py` 把 `setForfeitPolicy` 列入必须加锁的入口。
+- 验证工具：`nespv`、链上覆盖流程与 5 个功能流程改用新 ABI，覆盖 setter 的成功、每个拒绝分支（含未知订单）和暂停期间修改。
+- 形式化：P6 改写为“建单存 Donate，setter 只在 Initialized、由 client、输入非 Default 时成功且不动资金，其余入口不改策略”；新增 `SpecLedgerSetForfeitPolicy` 与 D9；`check_pool_frame.py` 把 setter 列入不写池的入口（共 13 个）。
+
+**最终运行**（2026‑12‑09，forge 1.10.1，solc 0.8.24；合约自 `df0e33b` 起未变）：
+- `forge test`：20 个套件，284 个测试全部通过，0 跳过，退出码 0（含 `rehearsal-reh-11.json` 的链上回放）。`df0e33b` 上是 283 通过、1 跳过，跳过的是当时还没有回放文件的 `test_ReplayMatchesChain`。
+- `forge coverage --no-match-coverage '(TESTS/|lib/)'`，退出码 0：
+
+| 文件 | 行 | 语句 | 分支 | 函数 |
+|---|---|---|---|---|
+| CONTRACTS/core/NESPCore.sol | 253/253 | 332/332 | 106/106 | 32/32 |
+| CONTRACTS/mocks/AlwaysYesValidator.sol | 1/1 | 1/1 | 0/0 | 1/1 |
+| CONTRACTS/mocks/MockERC1271Wallet.sol | 22/22 | 20/20 | 8/8 | 6/6 |
+| CONTRACTS/mocks/MockERC20.sol | 2/2 | 1/1 | 0/0 | 2/2 |
+| script/DeployBaseSepolia.s.sol | 39/39 | 40/40 | 2/2 | 2/2 |
+| 合计 | 317/317（100%） | 394/394（100%） | 116/116（100%） | 43/43（100%） |
+
+- 加深的不变量运行（`FOUNDRY_INVARIANT_RUNS=1024 FOUNDRY_INVARIANT_DEPTH=30`）：18 个 invariant 全部通过，30,720 次调用，0 revert；Handler 的 `setForfeitPolicy` 动作被调用 1,545 次。
+- 链上覆盖：`nespv attach base-sepolia` 在本地 anvil（chain id 84532，2 秒出块）上演练，记录为 `TESTS/onchain/runs/rehearsal-reh-11.json`（266 步，227 笔交易，其中 91 笔回滚；9 个合约地址上的运行时代码与本仓库构建一致），取代 `rehearsal-reh-10.json`。只重放这份记录时 `CONTRACTS/` 覆盖率为行 278/278、语句 354/354、分支 114/114、函数 41/41。
+- `verify-nesp` 的 5 个功能流程全部 PASS（证据在 `~/.cache/nesp-verify/proof11final-*/evidence`）；`.cursor` 的 7 项检查（含 TLC）结论均为 pass；evmbench 各项得分 1.0。
+- `NESPCore` 运行时字节码 14,468 字节，距 24,576 字节上限 10,108 字节。
+- 形式化（solc 0.8.31，CHC；详见 `TESTS/formal/README.md` 与 `TESTS/formal/results/fd772e2/`）：
+  - 建单与权限 46 个断言证明 45 个。`timeoutSettle` 的 D8（结清只记账给当事方）在单查询 600 s、3600 s、7200 s 和只保留它的聚焦重跑下都是 unknown；issue #11 之前同一性质已证明。
+  - 托管账本 152 个断言中 CHC 证明 135 个。16 个 unknown 是 7 个不写池的入口的池帧条件 P5，由 `check_pool_frame.py` 的结构检查覆盖（它对 8 个注入缺陷各报一次失败）；另 1 个是 `timeoutForfeit` 的锁定余额 P5 在 `probe` 为其他币种时，仍是 unknown，由 `invariant_LockedIsLockForfeits` 抽样覆盖。
+  - 新增的 setter 证明全部得证：`SpecLedgerSetForfeitPolicy` 14/14，D9 7/7。
+  - 0 个反例。
+  - 变异检验 18 个：除 S6 外都被 `forge test` 抓到；S6（去掉 setter 的 `nonReentrant`）只被 `.cursor` 重入检查抓到，主套件和白皮书 §5.3 都没有要求这把锁。CHC 方面，其余 17 个都在预期性质上得到反例，其中 L1、M3、S2 靠单查询 300 s 的重跑，M1 靠只保留 P3 的聚焦运行；S6 不在 CHC 范围内。主机负载 4 至 10，部分变异体首轮在 60 s 下没有反例，改用 300 s 或聚焦运行才得到。
+- Base Sepolia 正式运行：未运行（没有测试 ETH；暂停时间锁的 24 小时也未开始）。
+- Ravenport 集成：未运行，等用户决定 `setForfeitPolicy` 与新的建单签名能否写进 Ravenport 的公开文本。
 ---
 
 ## 🎯 关键不变量验证
