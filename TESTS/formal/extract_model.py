@@ -20,6 +20,9 @@ CONTRACTS/core/NESPCore.sol. Exactly six mechanical transformations are applied:
   6. _credit gets one trailing call, _modelRecordCredit, which only writes ghost variables
      (recipient, amount, and whether the recipient is a party of the order).
 
+setForfeitPolicy (issue #11, the client's pre-acceptance forfeit-policy setter) is extracted verbatim; it calls
+nothing external and needs no transformation beyond (1), (2) and (4).
+
 Left out on purpose: settleWithSigs (ECDSA/keccak), withdraw, withdrawDonation, governance and pause
 setters (paused stays a free storage bit), and the OpenZeppelin code they use.
 
@@ -63,6 +66,7 @@ FUNCTIONS = [
     "timeoutForfeit",
     "extendDue",
     "extendReview",
+    "setForfeitPolicy",
     "_settle",
     "_credit",
 ]

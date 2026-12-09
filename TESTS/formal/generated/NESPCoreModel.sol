@@ -93,11 +93,10 @@ contract NESPCoreModel is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy
+        uint16 feeBps
     ) internal returns (uint256 orderId) {
-        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
-        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
+        emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
     }
 
     function _createOrder(
@@ -107,8 +106,7 @@ contract NESPCoreModel is INESPEvents {
         uint48 revSec,
         uint48 disSec,
         address feeRecipient,
-        uint16 feeBps,
-        ForfeitPolicy forfeitPolicy
+        uint16 feeBps
     ) internal returns (uint256 orderId) {
         if (paused) revert("ErrPaused");
         if (contractor == address(0)) revert("ErrZeroAddress");
@@ -117,7 +115,6 @@ contract NESPCoreModel is INESPEvents {
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
         if (disSec == 0) disSec = DEFAULT_DIS_SEC;
-        if (forfeitPolicy == ForfeitPolicy.Default) forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6
 
         // Creation-time fee validation
         if (feeRecipient != address(0) && feeBps > 0) {
@@ -132,7 +129,7 @@ contract NESPCoreModel is INESPEvents {
         _orders[orderId].contractor = contractor;
         _orders[orderId].tokenAddr = tokenAddr;
         _orders[orderId].state = OrderState.Initialized;
-        _orders[orderId].forfeitPolicy = forfeitPolicy;
+        _orders[orderId].forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6: every order starts as Donate
         _orders[orderId].escrow = 0;
         _orders[orderId].dueSec = dueSec;
         _orders[orderId].revSec = revSec;
@@ -151,12 +148,11 @@ contract NESPCoreModel is INESPEvents {
         uint48 disSec,
         address feeRecipient,
         uint16 feeBps,
-        ForfeitPolicy forfeitPolicy,
         uint256 amount
     ) internal nonReentrant returns (uint256 orderId) {
-        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps, forfeitPolicy);
+        orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
-        emit ForfeitPolicySet(orderId, _orders[orderId].forfeitPolicy);
+        emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
     }
 
     function depositEscrow(uint256 orderId, uint256 amount) internal nonReentrant {
@@ -273,7 +269,7 @@ contract NESPCoreModel is INESPEvents {
         uint256 amount = _orders[orderId].escrow;
         if (amount > 0) {
             _orders[orderId].escrow = 0; // terminal clear
-            // WP §4.3 INV.8: the order's policy, fixed at creation, picks the one account the escrow goes to.
+            // WP §4.3 INV.8: the order's policy, frozen when it left Initialized, picks the one account the escrow goes to.
             if (_orders[orderId].forfeitPolicy == ForfeitPolicy.Lock) {
                 lockedForfeitBalance[_orders[orderId].tokenAddr] += amount;
             } else {
@@ -299,6 +295,14 @@ contract NESPCoreModel is INESPEvents {
         uint48 old = _orders[orderId].revSec;
         _orders[orderId].revSec = newRevSec;
         emit ReviewExtended(orderId, old, newRevSec, msg.sender);
+    }
+
+    function setForfeitPolicy(uint256 orderId, ForfeitPolicy policy) internal nonReentrant {
+        if (_orders[orderId].state != OrderState.Initialized) revert("ErrInvalidState");
+        if (msg.sender != _orders[orderId].client) revert("ErrUnauthorized");
+        if (policy == ForfeitPolicy.Default) revert("ErrInvalidState");
+        _orders[orderId].forfeitPolicy = policy;
+        emit ForfeitPolicySet(orderId, policy);
     }
 
     function _settle(uint256 orderId, uint256 amountToSeller, SettleActor actor) internal {

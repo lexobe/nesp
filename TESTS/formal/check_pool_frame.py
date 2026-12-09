@@ -50,6 +50,7 @@ ENTRIES = {
     "timeoutSettle": "SpecLedgerTimeoutSettle",
     "settleWithSigs": "SpecLedgerSettleWithSigs",
     "cancelOrder": "SpecLedgerCancelOrder",
+    "setForfeitPolicy": "SpecLedgerSetForfeitPolicy",
 }
 POOLS = ("donationBalance", "lockedForfeitBalance")
 GHOSTS = ("modelDonated", "modelLocked")

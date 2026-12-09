@@ -18,8 +18,10 @@ import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 //     the order's token, and touches no other pool; every other entry except withdrawDonation leaves both pools of
 //     every token unchanged. So only timeoutForfeit raises a pool, only withdrawDonation lowers the donation pool,
 //     and nothing lowers a locked balance;
-// P6  the order's policy never changes after creation; a create entry stores its input, with Default stored
-//     as Donate (WP §2.6);
+// P6  a create entry stores Donate (WP §2.6). setForfeitPolicy succeeds only when the order was Initialized, the
+//     caller is its client and the input is not Default; it then stores the input and moves no funds: escrow,
+//     state, client, every ghost total and both pools of every token are unchanged (WP §3.2 SIA4, issue #11).
+//     Every other entry leaves the policy unchanged, so once the order has left Initialized nothing changes it;
 // P7  an issued order holds Donate or Lock, never Default (assumed before, checked after);
 // P8  withdrawDonation: only governance succeeds; the pool of its token drops by exactly the amount paid out,
 //     every other pool, every locked balance and the order are unchanged.
@@ -136,27 +138,26 @@ contract SpecLedgerCreateOrder is EscrowLedgerHarness {
         uint48 s,
         address fr,
         uint16 fb,
-        ForfeitPolicy policy,
         address probe
     ) external {
         require(nextOrderId == ID);
         (uint256 escrowBefore,) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
-        createOrder(tokenAddr, contractor, d, r, s, fr, fb, policy);
+        createOrder(tokenAddr, contractor, d, r, s, fr, fb);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
         assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
         assert(donationBalance[probe] == donBefore);
         assert(lockedForfeitBalance[probe] == lockBefore);
-        assert(_order.forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
+        assert(_order.forfeitPolicy == ForfeitPolicy.Donate);
         assert(_issuedHasPolicy());
     }
 }
 
 contract SpecLedgerCreateAndDeposit is EscrowLedgerHarness {
-    function proveCreateAndDeposit(address tokenAddr, address contractor, uint256 amount, ForfeitPolicy policy, address probe)
+    function proveCreateAndDeposit(address tokenAddr, address contractor, uint256 amount, address probe)
         external
         payable
     {
@@ -164,14 +165,14 @@ contract SpecLedgerCreateAndDeposit is EscrowLedgerHarness {
         (uint256 escrowBefore,) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
-        createAndDeposit(tokenAddr, contractor, 0, 0, 0, address(0), 0, policy, amount);
+        createAndDeposit(tokenAddr, contractor, 0, 0, 0, address(0), 0, amount);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
         assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
         assert(donationBalance[probe] == donBefore);
         assert(lockedForfeitBalance[probe] == lockBefore);
-        assert(_order.forfeitPolicy == (policy == ForfeitPolicy.Default ? ForfeitPolicy.Donate : policy));
+        assert(_order.forfeitPolicy == ForfeitPolicy.Donate);
         assert(_issuedHasPolicy());
     }
 }
@@ -433,6 +434,31 @@ contract SpecLedgerTimeoutForfeit is EscrowLedgerHarness {
         assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
         assert(_order.forfeitPolicy == policyBefore);
         assert(_issuedHasPolicy());
+    }
+}
+
+contract SpecLedgerSetForfeitPolicy is EscrowLedgerHarness {
+    function proveSetForfeitPolicy(ForfeitPolicy policy, address probe) external {
+        (uint256 escrowBefore, bool expired) = _begin();
+        Before memory b = _before(probe);
+        OrderState stateBefore = _order.state;
+        address clientBefore = _order.client;
+        setForfeitPolicy(ID, policy);
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+        assert(!_closed() || _order.escrow == 0);
+        assert(_unissuedIsEmpty());
+        assert(!expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+        assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
+        assert(donationBalance[probe] == b.donated);
+        assert(lockedForfeitBalance[probe] == b.locked);
+        assert(_issuedHasPolicy());
+        // P6
+        assert(stateBefore == OrderState.Initialized);
+        assert(msg.sender == clientBefore);
+        assert(policy != ForfeitPolicy.Default);
+        assert(_order.forfeitPolicy == policy);
+        assert(_order.escrow == escrowBefore && _order.state == stateBefore && _order.client == clientBefore);
+        assert(modelDeposited == 0 && modelCredited == 0 && modelDonated == 0 && modelLocked == 0 && modelPaidOut == 0);
     }
 }
 

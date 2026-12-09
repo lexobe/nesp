@@ -54,6 +54,7 @@ COVERAGE = {
     "cancelOrder": ["SpecLedgerCancelOrder"],
     "timeoutForfeit": ["SpecLedgerTimeoutForfeit"],
     "withdrawDonation": ["SpecLedgerWithdrawDonation"],
+    "setForfeitPolicy": ["SpecLedgerSetForfeitPolicy"],
 }
 # Functions the proofs leave out on purpose (see SKILL.md "Not covered"), or replace with an oracle.
 NOT_COVERED = {
