@@ -33,7 +33,10 @@ jobs:
         id: state
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "name=$(gh api "repos/$GITHUB_REPOSITORY/branches/testnet-state" --jq .name 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+        # an empty list when the branch is absent; any API error fails the step instead of reading as "absent"
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/testnet-state" --jq '[.[] | select(.ref == "refs/heads/testnet-state")] | length')
+          if [ "$n" = 1 ]; then echo "name=testnet-state" >> "$GITHUB_OUTPUT"; else echo "name=" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.state.outputs.name != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
