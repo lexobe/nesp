@@ -1,24 +1,52 @@
 $ python3 TESTS/formal/results/fd772e2/d8-decomposition/faults.py SCRATCH
 F1 payout to msg.sender: exit 1
+    FAIL  S0: pinned code changed (sha256 d16e778a9ea8bdc6432535eb443b419dd559d047928ba51c01d7cd398223ab8a, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S3: approveReceipt: _settle calls _credit(orderId, msg.sender, _orders[orderId].tokenAddr, payout, BalanceKind.Payout)
     FAIL  S3: timeoutSettle: _settle calls _credit(orderId, msg.sender, _orders[orderId].tokenAddr, payout, BalanceKind.Payout)
 F2 _settle rewrites contractor: exit 1
+    FAIL  S0: pinned code changed (sha256 b0b51a24f2f1c51a277df039c9cabefeb9b7bda4f0b0da3810704e1552dfb61c, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S3: approveReceipt: _settle writes a party field
     FAIL  S3: timeoutSettle: _settle writes a party field
 F3 recorder skips feeRecipient: exit 1
+    FAIL  S0: pinned code changed (sha256 96c3a044a3c283de6805e1f402a3cb39771d741ead7cfb8fda941518a7a7d755, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S1: _modelRecordCredit does not increment modelCreditsOutsideParties exactly once under the party condition
 F4 _credit reassigns to: exit 1
+    FAIL  S0: pinned code changed (sha256 9f6601eb49bd7ecfd08d8147a027b9967b7baca8f02472ba44f5fa6e29e34251, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S2: _credit assigns to or orderId
 F5 second writer of the counter: exit 1
+    FAIL  S0: pinned code changed (sha256 845e96b88c6aab0e7adf7f2e560d9d81295a180a169ca3fd331d222c87293bd5, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S1: modelCreditsOutsideParties is written by ['_modelRecordCredit', '_settle'], expected only _modelRecordCredit
 F6 storage pointer in timeoutSettle: exit 1
+    FAIL  S0: pinned code changed (sha256 6d592ed424bc38bef66e1db2737229a60cae5b6a05978890ac022aaddd892177, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S3: timeoutSettle: timeoutSettle declares a storage pointer or uses assembly
 F7 credit to another order: exit 1
+    FAIL  S0: pinned code changed (sha256 55616f9297dc229e6052c4af5d7eb511f38341dbde547c1b0528156408b5781c, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S3: approveReceipt: _settle calls _credit(orderId, _orders[orderId + 1].feeRecipient, _orders[orderId].tokenAddr, fee, BalanceKind.Fee)
     FAIL  S3: timeoutSettle: _settle calls _credit(orderId, _orders[orderId + 1].feeRecipient, _orders[orderId].tokenAddr, fee, BalanceKind.Fee)
 F8 spec clears the counter after the call: exit 1
+    FAIL  S0: pinned code changed (sha256 c3e6f62a4a2778c6bafd72e6ca18e1b66f962962b3d2d596cb90216c96336daf, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S4: SpecTimeoutPayouts does not reset, call timeoutSettle once and assert modelCreditsOutsideParties == 0 first
 F9 whole-order assignment in _settle: exit 1
+    FAIL  S0: pinned code changed (sha256 616c3ea95a3afde9fa3653221112e5408938fa379043fc7bce9e7af9dedae044, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
     FAIL  S3: approveReceipt: _settle assigns or deletes a whole order
     FAIL  S3: timeoutSettle: _settle assigns or deletes a whole order
-caught 9 of 9[exit 0]
+B1 tuple assignment rewrites contractor: exit 1
+    FAIL  S0: pinned code changed (sha256 712ad5f2c03d1fc308a0673f31d2427eb151de184fd6c02ab4bb88845003bc42, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B2 parenthesised lvalue rewrites contractor: exit 1
+    FAIL  S0: pinned code changed (sha256 60243ff6881d6200e27451096d171fcfb79431f0e34e3edc68afc0d390f87158, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B3 nested-bracket index rewrites contractor: exit 1
+    FAIL  S0: pinned code changed (sha256 0db57198e558120e4fd27afb029fa1ff79157af5c4c1e176efeaffbdc87e1281, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B4 file-level function with a storage parameter: exit 1
+    FAIL  S0: the model declares a file-level function, a library or a using-for directive
+    FAIL  S0: pinned code changed (sha256 3b2be13dbe433d7672aa744a7f7613ca30a74cdedae420675cb4ae5f738cc99c, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B5 tuple assignment of to inside _credit: exit 1
+    FAIL  S0: pinned code changed (sha256 2c270fa0ef58c7e43988107e1be5e9b9d6a453e19a35fe56ffc866e153fe95a2, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B6 tuple assignment clears the counter after the credits: exit 1
+    FAIL  S0: pinned code changed (sha256 6a3ee7fc951759fb5f990206e076e845db64a159982550c80db16f7d023c0078, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B7 payout bypasses _credit and the recorder: exit 1
+    FAIL  S0: pinned code changed (sha256 7f23f75427274d1037c9ce5c648497799288d842ac97e2687d80d24db3f8d88d, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+B8 parenthesised delete of the order: exit 1
+    FAIL  S0: pinned code changed (sha256 f867b810fff6f4e7adad4efbe63547e8202b5b84ea5da2cd14afe565feba0f7b, pinned 0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46): reread the argument against the new code, rerun faults.py and lemma C, then update PIN
+C0 comments and whitespace only (must pass): exit 0
+17 of 17 faults caught and the control passes
+[exit 0]

@@ -1,4 +1,5 @@
 $ python3 TESTS/formal/check_settle_parties.py
+ok    S0 reachable code is exactly approveReceipt, timeoutSettle, nonReentrant, _settle, _credit, _modelRecordCredit and matches PIN 0b0943da2c10
 ok    S1 modelCreditsOutsideParties is written only in _modelRecordCredit, under the party condition
 ok    S2 only _credit calls _modelRecordCredit, passing its own orderId and to
 ok    S3 approveReceipt  reaches _credit, _modelRecordCredit, _settle, nonReentrant; every credit goes to a party field of the order, none is written

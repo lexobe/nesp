@@ -5,11 +5,18 @@ D8 (TESTS/formal/README.md) is the assert modelCreditsOutsideParties == 0 in Spe
 SpecTimeoutPayouts (line 241) of DirectCreateSpec.sol. CHC proves it for approveReceipt at 600 s, but leaves it unknown
 for timeoutSettle at every budget tried (up to 7200 s), and leaves unknown a lemma that calls _settle with no guard.
 The fee arithmetic in _settle (a product and a division) is the likely cause. D8 does not depend on any amount, so
-it is proved here in two parts that leave the arithmetic out:
+it is argued here in two parts that leave the arithmetic out:
 
   C  (CHC, TESTS/formal/SettlePartiesSpec.sol) From any state the env* setters reach, _credit(orderId, _orders[orderId].X, token,
      amount, kind) with X one of client, contractor, feeRecipient leaves modelCreditsOutsideParties at 0.
   S  (this script, on TESTS/formal/generated/NESPCoreModel.sol)
+     S0 The code the argument was checked against is pinned. The functions and modifier reachable from the two
+        entries must be exactly PINNED_MODEL, none of them virtual, the model file must have no file-level function,
+        library or "using" directive, and the sha256 of their normalised text (comments dropped, whitespace
+        collapsed), together with _resetGhosts and the two spec contracts, must equal PIN. Any edit, including ones
+        the pattern checks below cannot parse (tuple assignments, parenthesised lvalues, calls into file-level
+        functions), fails here until someone rereads the argument against the new code, reruns faults.py and lemma
+        C, and updates PIN. S1 to S4 then say which part of the argument an edit touches.
      S1 modelCreditsOutsideParties is written only by "modelCreditsOutsideParties += 1;" in _modelRecordCredit,
         under exactly "to != _orders[orderId].client && to != _orders[orderId].contractor &&
         to != _orders[orderId].feeRecipient", and that condition reads only to and those three fields.
@@ -22,20 +29,26 @@ it is proved here in two parts that leave the arithmetic out:
      S4 The spec functions reset the counter with _resetGhosts() (which sets it to 0), call the entry once, then
         assert it is 0, and write it nowhere else.
 
-Why S and C give D8. By S1 the counter changes only inside _modelRecordCredit, by S2 only through a _credit call, by
+Why S and C give D8 (within the model). By S1 the counter changes only inside _modelRecordCredit, by S2 only through a _credit call, by
 S3 every such call names a party field of the same order and nothing reachable changes a party field, so when
 _modelRecordCredit compares to with the fields, it compares it with the values it was read from. C checks that step
 under the SMTChecker's own storage semantics, from any party fields, token, amount and balances; the ghosts that
 differ between two credits of one settlement (modelCreditCount, modelLastCreditTo, modelLastCreditAmount) are not
 read by the condition (S1). So no call increments the counter, and the assert holds for every input and start
-state, whatever amounts _settle computes.
+state of the model, whatever amounts _settle computes.
+
+The last step, putting S and C together, is reasoning written here, not checked by a tool. D8 is defined by the
+counter, so it only observes credits made through _credit: a payment that wrote _balances directly would not count
+(the whole-function CHC assert would not see it either). The current reachable code pays only through _credit, and
+S0 fails on any change to it.
 
 Scope: the same model and abstractions as the CHC proofs (one external call model per MODEL comment, no reentrancy).
 This is a check of code structure plus a CHC lemma, not a CHC proof of the whole function.
 
-Usage: check_settle_parties.py [MODEL] [SPEC]
+Usage: check_settle_parties.py [MODEL] [SPEC]        (print-pin: check_settle_parties.py --print-pin)
 Exit 0 when every check passes, 1 otherwise.
 """
+import hashlib
 import pathlib
 import re
 import sys
@@ -48,6 +61,8 @@ from extract_model import block_end  # noqa: E402
 MODEL = ROOT / "TESTS/formal/generated/NESPCoreModel.sol"
 SPEC = ROOT / "TESTS/formal/DirectCreateSpec.sol"
 ENTRIES = {"approveReceipt": "SpecApprovePayouts", "timeoutSettle": "SpecTimeoutPayouts"}
+PINNED_MODEL = ("approveReceipt", "timeoutSettle", "nonReentrant", "_settle", "_credit", "_modelRecordCredit")
+PIN = "0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46"  # at fd772e2 (model) and the spec as of issue #13
 COUNTER = "modelCreditsOutsideParties"
 PARTIES = ("client", "contractor", "feeRecipient")
 CONDITION = " && ".join("to != _orders[orderId].%s" % p for p in PARTIES)
@@ -123,11 +138,67 @@ def assigned(body, var):
     return bool(re.search(r"\b%s\b%s" % (var, ASSIGN), body) or re.search(r"(\+\+|--)\s*%s\b" % var, body))
 
 
+def pinned_text(fns, spec):
+    """The normalised text that PIN covers, or None when a pinned unit is missing."""
+    parts = []
+    for name in PINNED_MODEL:
+        if name not in fns:
+            return None
+        parts.append("model %s: %s" % (name, norm("".join(fns[name]))))
+    reset = re.search(r"    function _resetGhosts\(\)", spec)
+    if not reset:
+        return None
+    parts.append("spec _resetGhosts: " + norm(spec[reset.start():block_end(spec, reset.start())]))
+    for contract in ENTRIES.values():
+        m = re.search(r"^contract %s\b" % contract, spec, re.M)
+        if not m:
+            return None
+        parts.append("spec %s: %s" % (contract, norm(spec[m.start():block_end(spec, m.start())])))
+    return "\n".join(parts)
+
+
+def reachable(fns, edges, entry):
+    seen, todo = set(), [entry]
+    while todo:
+        f = todo.pop()
+        if f not in seen:
+            seen.add(f)
+            todo.extend(edges[f])
+    return seen
+
+
 def main(argv):
     model = strip_comments((pathlib.Path(argv[0]) if argv else MODEL).read_text())
     spec = strip_comments((pathlib.Path(argv[1]) if len(argv) > 1 else SPEC).read_text())
     fns = units(model)
     names = set(fns)
+    edges = {}
+    for name, (header, body) in fns.items():
+        called = {c for c in re.findall(r"\b(\w+)\s*\(", body) if c in names and c != name}
+        called |= {c for c in re.findall(r"\b(\w+)\b", header.split(")", 1)[-1]) if c in names}
+        edges[name] = called
+
+    # S0
+    s0 = []
+    if re.search(r"^(function|library)\b", model, re.M) or re.search(r"\busing\b[^;]*\bfor\b", model):
+        s0.append("S0: the model declares a file-level function, a library or a using-for directive")
+    reach = set()
+    for entry in ENTRIES:
+        if entry in fns:
+            reach |= reachable(fns, edges, entry)
+    if reach != set(PINNED_MODEL):
+        s0.append("S0: the entries reach %s, pinned %s" % (sorted(reach), sorted(PINNED_MODEL)))
+    virtual = [n for n in PINNED_MODEL if n in fns and re.search(r"\bvirtual\b", fns[n][0])]
+    if virtual:
+        s0.append("S0: pinned units are virtual (could be overridden): %s" % virtual)
+    text = pinned_text(fns, spec)
+    digest = hashlib.sha256(text.encode()).hexdigest() if text is not None else "missing unit"
+    if digest != PIN:
+        s0.append("S0: pinned code changed (sha256 %s, pinned %s): reread the argument against the new code, rerun "
+                  "faults.py and lemma C, then update PIN" % (digest, PIN))
+    problems.extend(s0)
+    if not s0:
+        print("ok    S0 reachable code is exactly %s and matches PIN %s" % (", ".join(PINNED_MODEL), PIN[:12]))
 
     # S1
     writers = [n for n, (h, b) in fns.items() if assigned(b, COUNTER) or re.search(r"\bdelete\s+%s\b" % COUNTER, b)]
@@ -166,22 +237,12 @@ def main(argv):
         print("ok    S2 only _credit calls _modelRecordCredit, passing its own orderId and to")
 
     # S3
-    edges = {}
-    for name, (header, body) in fns.items():
-        called = {c for c in re.findall(r"\b(\w+)\s*\(", body) if c in names and c != name}
-        called |= {c for c in re.findall(r"\b(\w+)\b", header.split(")", 1)[-1]) if c in names}
-        edges[name] = called
     party_field = re.compile(r"^_orders\[orderId\]\.(%s)$" % "|".join(PARTIES))
     for entry in ENTRIES:
         if entry not in fns:
             problems.append("S3: entry %s not found" % entry)
             continue
-        seen, todo = set(), [entry]
-        while todo:
-            f = todo.pop()
-            if f not in seen:
-                seen.add(f)
-                todo.extend(edges[f])
+        seen = reachable(fns, edges, entry)
         bad = []
         for f in sorted(seen):
             header, body = fns[f]
@@ -232,4 +293,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--print-pin"]:
+        t = pinned_text(units(strip_comments(MODEL.read_text())), strip_comments(SPEC.read_text()))
+        print(hashlib.sha256(t.encode()).hexdigest() if t is not None else "missing unit")
+        sys.exit(0)
     sys.exit(main(sys.argv[1:]))
