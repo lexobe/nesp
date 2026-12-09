@@ -42,6 +42,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -212,13 +213,20 @@ def gate(a):
 
 def role_keys(mnemonic, count=6):
     """Hex private keys of the HD roles 0..count-1, only to make sure none of them reaches the state branch."""
+    # cast reads the mnemonic from a 0600 file, so the phrase never appears in the process list
+    fd, path = tempfile.mkstemp(dir=os.environ.get("RUNNER_TEMP") or None)
     keys = []
-    for i in range(count):
-        p = subprocess.run(["cast", "wallet", "private-key", "--mnemonic", mnemonic, "--mnemonic-index", str(i)], capture_output=True, text=True)
-        k = p.stdout.strip().lower()
-        if p.returncode != 0 or not k.startswith("0x"):
-            die("cannot derive role key %d to guard the state branch" % i)
-        keys.append(k[2:].encode())
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(mnemonic + "\n")
+        for i in range(count):
+            p = subprocess.run(["cast", "wallet", "private-key", "--mnemonic", path, "--mnemonic-index", str(i)], capture_output=True, text=True)
+            k = p.stdout.strip().lower()
+            if p.returncode != 0 or not k.startswith("0x"):
+                die("cannot derive role key %d to guard the state branch" % i)
+            keys.append(k[2:].encode())
+    finally:
+        os.unlink(path)
     return keys
 
 
