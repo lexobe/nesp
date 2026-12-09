@@ -23,3 +23,6 @@
   - zh 已更新：白皮书 §2.6 HOW 与罚没去向、§5.1、§5.3、§6.1（删除 `createOrderFor/createAndDepositFor`）、§6.2（删除 `OrderCreatedFor`）、§6.3（买方即直接调用钱包）、新增 §6.4（外部登记方只读核对）、§7.1 计数规则、§8.2 CHG‑2026‑12‑08b、§12.2、§16.2；`spec-full.md` 资产、零值约定、罚没去向与 §7 API/事件；`game-theory.md` 参考最小集与事件。
   - en 已同步白皮书上述条目（§6.4 与 CHG‑2026‑12‑08b 为新增英文段落）。`spec-full.md`、`game-theory.md` 没有 en 对应文件。
   - 上方 issue #4 条目记录的是已退役的代下单入口，保留为历史。
+- issue #11 罚没去向默认捐赠、接单前可改（2026‑12‑09，分支 feat/policy-setter）：
+  - zh 已更新：白皮书 Step 6、§2.6（默认、修改、冻结、交易顺序边界与零值约定）、§2.6 HOW、§3.2 SIA4、§3.3 G.E1、§6.1（建单入口去掉参数、新增 `setForfeitPolicy`、`acceptOrder` 与 `getOrder` 读取语义）、§6.2 `ForfeitPolicySet`、§6.3 主体守卫入口、§6.4 不变字段与可变设置、§7.1 MET.FP1 与计数规则、§8.2 CHG‑2026‑12‑09、§12.1、§12.2、§16.1；`spec-full.md` Step 6、零值约定、罚没去向、SIA4、G.E1 与 §7 API/事件（97b6146）。
+  - en 已同步白皮书上述条目（2c2d722），英文版没有 HOW 小节与主体守卫入口清单，SIA4 与主体约束写在 §3.2、§3.3。EIP 草案的术语条目同步。`spec-full.md`、`game-theory.md` 没有 en 对应文件；`game-theory.md` 只列事件名，无需修改。

@@ -116,7 +116,7 @@ cast call <NESP_CORE_ADDRESS> "governance()(address)" \
 ```bash
 # 从 Metamask 或使用 cast 发送交易
 cast send <NESP_CORE_ADDRESS> \
-  "createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint8,uint256)" \
+  "createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)" \
   0x0000000000000000000000000000000000000000 \ # tokenAddr (ETH)
   <CONTRACTOR_ADDRESS> \
   86400 \    # dueSec (1 day)
@@ -124,7 +124,6 @@ cast send <NESP_CORE_ADDRESS> \
   604800 \   # disSec (7 days)
   0x0000000000000000000000000000000000000000 \ # feeRecipient
   0 \        # feeBps
-  0 \        # forfeitPolicy (0 = default, stored as Donate; 1 = Donate; 2 = Lock)
   1000000000000000000 \  # amount (1 ETH)
   --value 1000000000000000000 \  # msg.value
   --rpc-url $BASE_SEPOLIA_RPC_URL \
@@ -132,6 +131,8 @@ cast send <NESP_CORE_ADDRESS> \
 ```
 
 订单的 `client` 就是发送这笔交易的钱包。合约没有代下单入口（issue #9）；上层协议只读取已存在的订单，核对口径见白皮书 §6.4。
+
+订单的罚没去向初始为捐赠。接单前，买方钱包可以用 `cast send <NESP_CORE_ADDRESS> "setForfeitPolicy(uint256,uint8)" <ORDER_ID> 2` 改为永久锁定（`1` 改回捐赠），可以多次修改；接单后冻结，不能再改（白皮书 §2.6、CHG‑2026‑12‑09）。建单选择器与 #8 之前的版本相同，按部署地址选择 ABI。
 
 ### 3. 使用 Web3 前端交互（推荐）
 
