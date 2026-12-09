@@ -30,9 +30,18 @@ NETWORKS = {
 }
 TESTNET_ENV = pathlib.Path(os.environ.get("NESPV_TESTNET_ENV", str(pathlib.Path.home() / ".config" / "nesp-testnet" / "base-sepolia.env")))
 MAX_WAIT = int(os.environ.get("NESPV_MAX_WAIT", "1800"))
-ROLE_FUND_WEI = int(os.environ.get("NESPV_ROLE_FUND_WEI", str(2 * 10 ** 15)))
-# the deploy script refuses a deployer holding 0.01 ETH or less, and attach then funds five roles
-GOV_MIN_WEI = int(os.environ.get("NESPV_GOV_MIN_WEI", str(25 * 10 ** 15)))
+# Network runs sign every transaction with an explicit nonce, this max fee and this tip, so a resend is the same transaction
+# and every transaction has a hard price ceiling. Local runs let cast price against anvil.
+MAX_FEE_WEI = int(os.environ.get("NESPV_MAX_FEE_WEI", str(5 * 10 ** 7)))        # 0.05 gwei
+PRIORITY_FEE_WEI = int(os.environ.get("NESPV_PRIORITY_FEE_WEI", str(10 ** 6)))   # 0.001 gwei
+RECEIPT_WAIT = int(os.environ.get("NESPV_RECEIPT_WAIT", "900"))
+# NESPV_RESUME=1 replays steps that already have evidence instead of running them again (see "Resume" in SKILL.md)
+RESUME = os.environ.get("NESPV_RESUME") == "1"
+# attach sizes role funding and the deployer's floor from measured gas (TESTS/onchain/budget.json), not from fixed amounts;
+# NESPV_ROLE_FUND_WEI and NESPV_GOV_MIN_WEI still override the computed values when set
+BUDGET = REPO / "TESTS" / "onchain" / "budget.json"
+GAS_MARGIN = 1.3
+L1_MARGIN = 1.5
 ARTIFACTS = {
     "NESPCore": "CONTRACTS/core/NESPCore.sol:NESPCore",
     "MockERC20": "CONTRACTS/mocks/MockERC20.sol:MockERC20",
@@ -65,7 +74,7 @@ def die(msg, code=2):
     sys.exit(code)
 
 
-READ_ONLY = {"chain-id", "block", "call", "code", "balance", "receipt", "nonce"}
+READ_ONLY = {"chain-id", "block", "call", "code", "balance", "receipt", "nonce", "estimate", "tx", "mktx", "base-fee", "gas-price"}
 TRANSIENT = re.compile(r"429|rate limit|too many requests|timed out|timeout|connection (reset|refused|closed)|error sending request|502|503", re.I)
 
 
@@ -98,12 +107,75 @@ def load(require_live=True):
         return {"dir": d}
     st = json.loads(f.read_text())
     st["dir"] = d
+    mf = d / "state" / "mnemonic.txt"
+    if require_live and st.get("network") in NETWORKS and not mf.exists():
+        # state restored from the CI state branch never carries the mnemonic; take it from NESPV_TESTNET_ENV and refuse a
+        # mnemonic whose gov address is not this run's gov
+        mnemonic = read_env_file(TESTNET_ENV).get("NESP_TESTNET_MNEMONIC", "")
+        if len(mnemonic.split()) not in (12, 15, 18, 21, 24):
+            die("%s has no NESP_TESTNET_MNEMONIC to sign for run %s" % (TESTNET_ENV, st.get("run_id")))
+        write_secret(mf, mnemonic + "\n")
+        gov = sh(["cast", "wallet", "address", "--mnemonic", str(mf), "--mnemonic-index", "0"]).stdout.strip()
+        if gov.lower() != st["roles"]["gov"]["addr"].lower():
+            mf.unlink()
+            die("the mnemonic in %s derives gov %s, but run %s belongs to %s" % (TESTNET_ENV, gov, st.get("run_id"), st["roles"]["gov"]["addr"]))
     return st
 
 
 def save(st):
+    # atomic, so a copy taken while a step runs (the CI persists the run every few minutes) never sees half a file
     data = {k: v for k, v in st.items() if k != "dir"}
-    (st["dir"] / "state" / "run.json").write_text(json.dumps(data, indent=2))
+    f = st["dir"] / "state" / "run.json"
+    tmp = f.with_name("run.json.tmp")
+    tmp.write_text(json.dumps(data, indent=2))
+    os.replace(tmp, f)
+
+
+def catchup_block(st):
+    """A resumed run first replays steps whose transactions a lost runner had already sent: ones 'nespv recover' found on chain,
+    ones signed into state/pending, and ones in run.json whose evidence was never written. Until the last of them is replayed
+    the chain is ahead of the journey, so reads, preflights and estimates run at the block before the earliest of them, where
+    the chain stood when the step first ran. None when there is nothing to catch up."""
+    if not RESUME:
+        return None
+    blocks = []
+    f = st["dir"] / "state" / "orphans.json"
+    if f.exists():
+        blocks += [int(o["block"]) for os_ in json.loads(f.read_text()).values() for o in os_]
+    for pf in pending_dir(st).glob("*.json"):
+        rc = get_receipt(st, json.loads(pf.read_text())["hash"])
+        if rc and rc.get("blockNumber"):
+            blocks.append(int(str(rc["blockNumber"]), 0))
+    recorded = set()
+    for e in (st["dir"] / "evidence").glob("*.json"):
+        m = RECORD_NAME.match(e.name)
+        if m:
+            recorded.add(m.group(2))
+    for lab, s in st.get("sent", {}).items():
+        if lab not in recorded and not lab.startswith(("deploy-", "sweep-")) and not setup_done(st, lab) and s.get("block"):
+            blocks.append(int(s["block"]))
+    return min(blocks) - 1 if blocks else None
+
+
+def at_block(st):
+    b = catchup_block(st)
+    return ["--block", str(b)] if b is not None else []
+
+
+def actual_tx(st, sent, replay, rec, computed_data):
+    """A replayed step keeps the transaction that is on chain: its calldata can differ from what the journey computes now (a
+    deadline taken from the chain time, a signature over it)."""
+    if not sent.get("resumed"):
+        return
+    tx = json.loads(sh(["cast", "rpc", "--rpc-url", st["rpc"], "eth_getTransactionByHash", sent["hash"]]).stdout)
+    replay["data"] = tx.get("input") or "0x"
+    replay["value"] = str(int(str(tx.get("value") or "0x0"), 0))
+    rec["resumed_tx"] = {"hash": sent["hash"], "adopted": bool(sent.get("adopted")), "calldata_as_computed_now": computed_data == replay["data"]}
+
+
+def has_orphan(st, role):
+    f = st["dir"] / "state" / "orphans.json"
+    return f.exists() and bool(json.loads(f.read_text()).get(role))
 
 
 def ev(st, name):
@@ -114,7 +186,36 @@ def seq(st):
     f = st["dir"] / "state" / "seq"
     n = int(f.read_text()) + 1 if f.exists() else 1
     f.write_text(str(n))
+    set_cursor(st, n)
     return "%03d" % n
+
+
+def set_cursor(st, n):
+    (st["dir"] / "state" / "cursor").write_text(str(n))
+
+
+def get_cursor(st):
+    f = st["dir"] / "state" / "cursor"
+    return int(f.read_text()) if f.exists() else None
+
+
+RECORD_NAME = re.compile(r"^(\d+)-(.+)\.json$")
+
+
+def resumed(st, lab):
+    """With NESPV_RESUME=1, a step whose evidence exists is not run again: its recorded outcome is replayed and the cursor moves
+    to it, so 'nespv last' keeps answering as it did at this point of the first run."""
+    if not RESUME:
+        return None
+    for f in sorted((st["dir"] / "evidence").glob("*-%s.json" % lab)):
+        m = RECORD_NAME.match(f.name)
+        if m and m.group(2) == lab:
+            rec = json.loads(f.read_text())
+            set_cursor(st, int(m.group(1)))
+            # stderr: the journey captures the stdout of deploy and call as values
+            print("[%s %s] resumed from evidence: %s" % (m.group(1), lab, "PASS" if rec.get("pass", True) else "FAIL"), file=sys.stderr)
+            return rec
+    return None
 
 
 def journal(st, line):
@@ -198,6 +299,7 @@ def ctor_encoded(target, ctor):
 def add_setup_replay(st, entry):
     f = ev(st, "000-setup-replay.json")
     items = json.loads(f.read_text()) if f.exists() else []
+    items = [i for i in items if i.get("label") != entry.get("label")]
     items.append(entry)
     f.write_text(json.dumps(items, indent=2))
 
@@ -321,14 +423,139 @@ def key_args(st, role):
     return ["--mnemonic", str(st["dir"] / "state" / "mnemonic.txt"), "--mnemonic-index", str(info["index"])]
 
 
-def send_raw(st, role, to, sig, args, value=None):
+def fee_args(st):
+    if is_local(st):
+        return []
+    return ["--gas-price", str(MAX_FEE_WEI), "--priority-gas-price", str(PRIORITY_FEE_WEI)]
+
+
+def pending_dir(st):
+    d = st["dir"] / "state" / "pending"
+    d.mkdir(exist_ok=True)
+    return d
+
+
+def get_receipt(st, txhash):
+    for attempt in range(4):
+        p = sh(["cast", "rpc", "--rpc-url", st["rpc"], "eth_getTransactionReceipt", txhash], check=False)
+        if p.returncode == 0:
+            text = p.stdout.strip()
+            return None if text in ("", "null") else json.loads(text)
+        if not TRANSIENT.search(p.stdout + p.stderr):
+            die("reading the receipt of %s failed:\n%s" % (txhash, (p.stdout + p.stderr)[-1000:]))
+        time.sleep(2 ** (attempt + 1))
+    return None
+
+
+BENIGN_PUBLISH = re.compile(r"nonce too low|already known|known transaction|alreadyknown|already imported", re.I)
+
+
+def wait_mined(st, p):
+    """Publish the signed transaction (again) until its receipt shows up. Publishing the same signed bytes twice is harmless:
+    the node answers "already known" or "nonce too low", and only one transaction can ever hold that nonce."""
+    deadline = time.time() + RECEIPT_WAIT
+    last_pub, nonce_low = 0.0, 0
+    while True:
+        rc = get_receipt(st, p["hash"])
+        if rc:
+            return rc
+        if p.get("raw") and time.time() - last_pub > 20:
+            out = sh(["cast", "publish", "--async", "--rpc-url", st["rpc"], p["raw"]], check=False)
+            last_pub = time.time()
+            text = out.stdout + out.stderr
+            if out.returncode != 0 and not BENIGN_PUBLISH.search(text) and not TRANSIENT.search(text):
+                die("publishing %s (nonce %s) failed:\n%s" % (p["label"], p["nonce"], text[-1500:]))
+            if re.search("nonce too low", text, re.I):
+                nonce_low += 1
+                if nonce_low > 6:
+                    die("nonce %s of %s is taken by a transaction other than %s. Run 'nespv recover'." % (p["nonce"], p["role"], p["hash"]))
+        if time.time() > deadline:
+            die("no receipt for %s (%s) after %ss. The signed transaction stays in state/pending; rerun with NESPV_RESUME=1."
+                % (p["label"], p["hash"], RECEIPT_WAIT))
+        time.sleep(2)
+
+
+def chain_nonce(st, addr, block="latest"):
+    return int(sh(["cast", "nonce", "--block", str(block), "--rpc-url", st["rpc"], addr]).stdout.strip(), 0)
+
+
+def adopt_orphan(st, role, lab, to, data):
+    """After 'nespv recover', a transaction that reached the chain but not the evidence belongs to the first step that sends from
+    the same role. It must call the same target with the same selector, or the run stops instead of guessing."""
+    f = st["dir"] / "state" / "orphans.json"
+    if not f.exists():
+        return None
+    orphans = json.loads(f.read_text())
+    mine = orphans.get(role) or []
+    if not mine:
+        return None
+    o = mine.pop(0)
+    want_to = (to or "").lower()
+    same_to = (o.get("to") or "").lower() == want_to
+    same_sel = (o.get("input") or "0x")[:10].lower() == (data or "0x")[:10].lower()
+    if not (same_to and same_sel):
+        die("recovered transaction %s (nonce %s of %s) does not match step %s (to %s, selector %s). Stop and inspect."
+            % (o["hash"], o["nonce"], role, lab, to, (data or "0x")[:10]))
+    f.write_text(json.dumps(orphans, indent=2))
+    journal(st, "[recover] %s adopts %s (nonce %s of %s)" % (lab, o["hash"], o["nonce"], role))
+    return {"label": lab, "role": role, "from": st["roles"][role]["addr"], "nonce": o["nonce"], "hash": o["hash"], "adopted": True, "resumed": True}
+
+
+def submit(st, role, lab, to, data, value=None, gas=None, want_nonce=None):
+    """Send one transaction exactly once. The signed bytes and their hash go to state/pending before the first publish; a rerun
+    finds them there, or finds the mined transaction through 'nespv recover', and never signs a second transaction for the step.
+    to=None deploys data as init code. Returns (receipt, pending record)."""
     if role not in st["roles"]:
         die("unknown role %r. Roles are %s." % (role, ", ".join(ROLES)))
-    cmd = ["cast", "send", "--json", "--rpc-url", st["rpc"]] + key_args(st, role)
-    if value:
-        cmd += ["--value", value]
-    cmd += [resolve_to(st, to)] + ([] if sig == "-" else [sig] + list(args))
-    return sh(cmd, check=False)
+    guard_chain(st)
+    addr = st["roles"][role]["addr"]
+    sent = st.get("sent", {}).get(lab)
+    if sent:
+        # this step's transaction is already on chain; hand back its receipt
+        return wait_mined(st, dict(sent, label=lab)), dict(sent, label=lab, resumed=True)
+    pf = pending_dir(st) / (lab + ".json")
+    if pf.exists():
+        p = dict(json.loads(pf.read_text()), resumed=True)
+    else:
+        p = adopt_orphan(st, role, lab, to, data)
+        if p is None:
+            nonce = chain_nonce(st, addr, "pending")
+            expected = st.get("nonce_next", {}).get(role)
+            if expected is not None and nonce != expected:
+                die("%s's next nonce on chain is %d but this run expects %d: a transaction is missing from the evidence. Run 'nespv recover'."
+                    % (role, nonce, expected))
+            if want_nonce is not None and nonce != want_nonce:
+                die("step %s expects nonce %d for %s, the chain says %d" % (lab, want_nonce, role, nonce))
+            if gas is None:
+                est = ["cast", "estimate", "--rpc-url", st["rpc"], "--from", addr] + (["--value", str(value)] if value else [])
+                est += (["--create", data] if to is None else [to] + ([] if data in ("", "0x") else [data]))
+                gas = int(int(sh(est).stdout.strip(), 0) * GAS_MARGIN) + 10000
+            cmd = ["cast", "mktx", "--rpc-url", st["rpc"], "--chain", chain_id_of(st)] + key_args(st, role)
+            cmd += ["--nonce", str(nonce), "--gas-limit", str(gas)] + fee_args(st) + (["--value", str(value)] if value else [])
+            cmd += (["--create", data] if to is None else [to] + ([] if data in ("", "0x") else [data]))
+            raw = sh(cmd).stdout.strip()
+            p = {"label": lab, "role": role, "from": addr, "nonce": nonce, "gas": gas, "to": to, "raw": raw, "hash": keccak(raw),
+                 "signed_at": datetime.datetime.now().isoformat(timespec="seconds")}
+        pf.write_text(json.dumps(p, indent=2))
+    rc = wait_mined(st, p)
+    nn = st.setdefault("nonce_next", {})
+    nn[role] = max(nn.get(role, 0), int(p["nonce"]) + 1)
+    st.setdefault("sent", {})[lab] = {"role": role, "nonce": int(p["nonce"]), "hash": p["hash"], "block": int(str(rc.get("blockNumber")), 0)}
+    save(st)
+    pf.unlink(missing_ok=True)
+    return rc, p
+
+
+def receipt_ok(rc):
+    return rc is not None and str(rc.get("status")) in ("0x1", "1", "True", "true")
+
+
+def send_raw(st, role, to, sig, args, value=None, lab=None, gas=None):
+    """A plain successful send, kept for callers that only need the receipt."""
+    data = calldata(sig, args)
+    rc, _ = submit(st, role, lab or ("send-%s-%s" % (role, keccak(json.dumps([to, sig, list(args), value]))[2:14])), resolve_to(st, to),
+                   data, value, gas=gas)
+    return rc
 
 
 def logs_of(receipt):
@@ -341,10 +568,13 @@ CREATE_REVERT_GAS = 8000000
 
 def record_revert(st, lab, role, expect, tail, value, replay, action):
     """Preflight the call; if it reverts, mine it with a fixed gas limit so the revert is a real transaction in a real block."""
+    done = resumed(st, lab)
+    if done is not None:
+        return 0 if done.get("pass") else 1
     guard_chain(st)
     n = seq(st)
     vopt = ["--value", value] if value else []
-    p = sh(["cast", "call", "--rpc-url", st["rpc"], "--from", st["roles"][role]["addr"]] + vopt + tail, check=False)
+    p = sh(["cast", "call", "--rpc-url", st["rpc"], "--from", st["roles"][role]["addr"]] + at_block(st) + vopt + tail, check=False)
     text = p.stdout + p.stderr
     rec = {"label": lab, "action": action, "expected_revert": expect}
     checks = []
@@ -358,11 +588,10 @@ def record_revert(st, lab, role, expect, tail, value, replay, action):
         raw = m.group(1).lower() if m else "0x"
         rec["error"] = decode_revert(st, text)
         rec["revert_data"] = raw
-        limit = CREATE_REVERT_GAS if tail[:1] == ["--create"] else REVERT_GAS
-        s = sh(["cast", "send", "--json", "--rpc-url", st["rpc"]] + key_args(st, role) + vopt + ["--gas-limit", str(limit)] + tail, check=False)
-        receipt = parse_json_out(s.stdout) if s.returncode == 0 else None
-        if not receipt:
-            die("sending the reverting transaction failed:\n" + (s.stdout + s.stderr)[-2000:])
+        create = tail[:1] == ["--create"]
+        limit = CREATE_REVERT_GAS if create else REVERT_GAS
+        receipt, sent = submit(st, role, lab, None if create else tail[0], tail[1] if create else replay["data"], value, gas=limit)
+        actual_tx(st, sent, replay, rec, tail[1] if create else replay["data"])
         rec["receipt"] = receipt
         failed = str(receipt.get("status")) in ("0x0", "0", "False", "false")
         gas = int(str(receipt.get("gasUsed")), 0)
@@ -394,22 +623,37 @@ def parse_json_out(text):
 
 
 def record_tx(st, lab, role, to, sig, args, value, events=None, expects=()):
+    done = resumed(st, lab)
+    if done is not None:
+        return 0 if done.get("pass") else 1
     guard_chain(st)
     n = seq(st)
-    p = send_raw(st, role, to, sig, args, value)
     action = {"role": role, "from": st["roles"][role]["addr"], "to": resolve_to(st, to), "sig": sig, "args": args, "value": value}
     rec = {"label": lab, "action": action}
-    replay = {"kind": "tx", "label": lab, "from": action["from"], "to": action["to"], "value": str(value or 0), "data": calldata(sig, args)}
+    data = calldata(sig, args)
+    replay = {"kind": "tx", "label": lab, "from": action["from"], "to": action["to"], "value": str(value or 0), "data": data}
     ok = False
-    if p.returncode == 0:
-        receipt = parse_json_out(p.stdout)
-        ok = receipt is not None and str(receipt.get("status")) in ("0x1", "1", "True", "true")
+    # a signed transaction waiting in state/pending, or one 'nespv recover' found on chain, already ran or will: estimating it
+    # again would see the state after it and could record a false revert
+    pending = (pending_dir(st) / (lab + ".json")).exists() or lab in st.get("sent", {})
+    est = None
+    if not pending:
+        est = sh(["cast", "estimate", "--rpc-url", st["rpc"], "--from", action["from"]] + at_block(st) + (["--value", str(value)] if value else [])
+                 + [action["to"]] + ([] if data in ("", "0x") else [data]), check=False)
+    if pending or est.returncode == 0:
+        gas = None if pending else int(int(est.stdout.strip(), 0) * GAS_MARGIN) + 10000
+        receipt, sent = submit(st, role, lab, action["to"], data, value, gas=gas)
+        actual_tx(st, sent, replay, rec, data)
+        ok = receipt_ok(receipt)
         rec["receipt"] = receipt
+        rec["nonce"] = sent["nonce"]
         rec["events"] = decode_logs(st, receipt or {})
         rec["error"] = None
     else:
-        rec["error"] = decode_revert(st, p.stdout + p.stderr)
-        rec["stderr"] = (p.stdout + p.stderr)[-4000:]
+        if "revert" not in est.stdout + est.stderr:
+            die("estimating %s failed without a revert:\n%s" % (lab, (est.stdout + est.stderr)[-2000:]))
+        rec["error"] = decode_revert(st, est.stdout + est.stderr)
+        rec["stderr"] = (est.stdout + est.stderr)[-4000:]
     rec["outcome"] = "ok" if ok else "revert"
     if ok:
         bn = int(str(rec["receipt"].get("blockNumber")), 0)
@@ -443,25 +687,24 @@ def record_tx(st, lab, role, to, sig, args, value, events=None, expects=()):
     return 0 if rec["pass"] else 1
 
 
-def deploy(st, role, target, ctor):
-    cmd = ["forge", "create", "--broadcast", "--json", "--rpc-url", st["rpc"]] + key_args(st, role) + [target]
-    if ctor:
-        cmd += ["--constructor-args"] + list(ctor)
-    out = parse_json_out(sh(cmd).stdout)
-    if not out or "deployedTo" not in out:
-        die("forge create returned no address for " + target)
-    return out
+def deploy(st, role, target, ctor, lab=None):
+    init = artifact_json(target)["bytecode"]["object"] + ctor_encoded(target, ctor)[2:]
+    rc, _ = submit(st, role, lab or ("create-" + target.split(":")[-1]), None, init)
+    if not receipt_ok(rc) or not rc.get("contractAddress"):
+        die("deploying %s failed: %s" % (target, json.dumps(rc)[:500]))
+    return {"deployedTo": rc["contractAddress"], "transactionHash": rc["transactionHash"]}
 
 
 def call_raw(st, to, sig, args):
-    return sh(["cast", "call", "--rpc-url", st["rpc"], resolve_to(st, to), sig] + list(args)).stdout.strip()
+    return sh(["cast", "call", "--rpc-url", st["rpc"]] + at_block(st) + [resolve_to(st, to), sig] + list(args)).stdout.strip()
 
 
 def view_replay(st, to, sig, args):
     """A view read, with its raw return data, for export-replay to compare against."""
     bare = sig.split(")(")[0] + (")" if ")(" in sig else "")
-    raw = sh(["cast", "call", "--rpc-url", st["rpc"], resolve_to(st, to), bare] + list(args)).stdout.strip()
-    bn, ts = latest_block(st)
+    pin = catchup_block(st)
+    raw = sh(["cast", "call", "--rpc-url", st["rpc"]] + (["--block", str(pin)] if pin is not None else []) + [resolve_to(st, to), bare] + list(args)).stdout.strip()
+    bn, ts = (pin, block_time(st, pin)) if pin is not None else latest_block(st)
     return {"kind": "view", "label": "view " + bare, "from": ZERO, "to": resolve_to(st, to), "value": "0", "data": calldata(bare, args),
             "block": bn, "timestamp": ts, "ok": True, "ret": raw}
 
@@ -529,6 +772,67 @@ def write_secret(path, text):
         fh.write(text)
 
 
+GAS_ORACLE = "0x420000000000000000000000000000000000000F"
+
+
+def l1_fee_per_tx(rpc, size):
+    """Upper bound of the L1 data fee of one transaction of size bytes, from the OP Stack gas price oracle; 0 where there is none."""
+    p = sh(["cast", "call", "--rpc-url", rpc, GAS_ORACLE, "getL1FeeUpperBound(uint256)(uint256)", str(size)], check=False)
+    if p.returncode != 0 or not p.stdout.strip():
+        return 0
+    return int(p.stdout.split()[0])
+
+
+def budget_plan(rpc):
+    """Role funding and the deployer's floor, from gas measured on a full rehearsal (TESTS/onchain/budget.json) priced at the max
+    fee. A role needs the gas it used, priced at the cap, plus room for its largest gas limit at the cap (a node only accepts a
+    transaction whose gas limit times max fee is covered), plus the L1 data fee per transaction and the ETH it moves."""
+    b = json.loads(BUDGET.read_text())
+    # the oracle follows the L1 (Sepolia) base fee, which moved four orders of magnitude within a day; never plan below the floor
+    l1 = max(l1_fee_per_tx(rpc, b.get("l1_bytes_per_tx", 800)), int(b.get("l1_fee_floor_wei", 0)))
+
+    def need(u):
+        return int(u["gas"] * MAX_FEE_WEI * GAS_MARGIN + u.get("max_gas_limit", 0) * MAX_FEE_WEI + u["txs"] * l1 * L1_MARGIN + int(u.get("value", 0)))
+
+    roles = {r: need(b["roles"].get(r, {"gas": 0, "txs": 0})) for r in ROLES[1:]}
+    if "NESPV_ROLE_FUND_WEI" in os.environ:
+        roles = {r: int(os.environ["NESPV_ROLE_FUND_WEI"]) for r in roles}
+    funding_tx = {"gas": 21000 * (len(ROLES) - 1), "txs": len(ROLES) - 1}
+    g, dep = b["roles"]["gov"], b["deploy"]
+    gov_own = need({"gas": g["gas"] + dep["gas"] + funding_tx["gas"], "txs": g["txs"] + dep["txs"] + funding_tx["txs"],
+                    "max_gas_limit": max(g.get("max_gas_limit", 0), dep.get("max_gas_limit", 0)), "value": g.get("value", 0)})
+    gov_min = gov_own + sum(roles.values())
+    if "NESPV_GOV_MIN_WEI" in os.environ:
+        gov_min = int(os.environ["NESPV_GOV_MIN_WEI"])
+    return {"measured_from": b.get("measured_from"), "max_fee_wei": MAX_FEE_WEI, "priority_fee_wei": PRIORITY_FEE_WEI, "gas_margin": GAS_MARGIN,
+            "l1_fee_per_tx_wei": l1, "l1_margin": L1_MARGIN, "role_funding_wei": roles, "gov_own_wei": gov_own, "gov_min_wei": gov_min}
+
+
+def block_json(st, number, full=False):
+    b = json.loads(sh(["cast", "block", str(number), "--json", "--rpc-url", st["rpc"]] + (["--full"] if full else [])).stdout)
+    if "number" not in b and isinstance(b.get("data"), dict):
+        b = b["data"]
+    return b
+
+
+def cmd_budget(argv):
+    """Print the funding plan for a network, and whether gov can pay for it, without sending anything."""
+    if not argv or argv[0] not in NETWORKS:
+        die("usage: nespv budget NETWORK")
+    net = NETWORKS[argv[0]]
+    cfg = read_env_file(TESTNET_ENV) if TESTNET_ENV.exists() else {}
+    rpc = cfg.get(net["rpc_var"]) or net["rpc"]
+    plan = budget_plan(rpc)
+    gov = os.environ.get("NESPV_EXPECT_GOV")
+    if gov:
+        plan["gov"] = gov
+        plan["gov_balance_wei"] = int(sh(["cast", "balance", "--rpc-url", rpc, gov]).stdout.strip())
+        plan["shortfall_wei"] = max(0, plan["gov_min_wei"] - plan["gov_balance_wei"])
+    plan["base_fee_wei"] = int(sh(["cast", "base-fee", "--rpc-url", rpc]).stdout.strip(), 0)
+    print(json.dumps(plan, indent=2))
+    return 0 if not plan.get("shortfall_wei") else 3
+
+
 def cmd_attach(argv):
     if not argv or argv[0] not in NETWORKS:
         die("usage: nespv attach NETWORK [RUN_ID]. Networks: " + ", ".join(NETWORKS))
@@ -544,90 +848,246 @@ def cmd_attach(argv):
     if cid != net["chain_id"]:
         die("%s answers as chain %r, not %s (%s)" % (rpc, cid, net["chain_id"], name))
     d = ROOT / run_id
-    if d.exists():
-        die("%s already exists. Pick another run id." % d)
-    (d / "state").mkdir(parents=True)
-    os.chmod(d / "state", 0o700)
-    (d / "evidence").mkdir()
-    mf = d / "state" / "mnemonic.txt"
-    write_secret(mf, mnemonic + "\n")
-    st = {"run_id": run_id, "dir": d, "network": name, "chain_id": net["chain_id"], "rpc": rpc,
-          "rehearsal": rpc.startswith("http://127.0.0.1:"), "started": datetime.datetime.now().isoformat(timespec="seconds"), "roles": {}}
-    try:
+    os.environ["NESPV_RUN"] = str(d)
+    if d.exists() and (d / "state" / "run.json").exists():
+        if not RESUME:
+            die("%s already exists. Pick another run id, or set NESPV_RESUME=1 to finish its setup." % d)
+        st = load()
+        print("nespv: resuming the setup of %s" % run_id)
+    else:
+        if d.exists() and not RESUME:
+            die("%s already exists. Pick another run id." % d)
+        (d / "state").mkdir(parents=True, exist_ok=True)
+        os.chmod(d / "state", 0o700)
+        (d / "evidence").mkdir(exist_ok=True)
+        mf = d / "state" / "mnemonic.txt"
+        write_secret(mf, mnemonic + "\n")
+        st = {"run_id": run_id, "dir": d, "network": name, "chain_id": net["chain_id"], "rpc": rpc,
+              "rehearsal": rpc.startswith("http://127.0.0.1:"), "started": datetime.datetime.now().isoformat(timespec="seconds"), "roles": {}}
         for i, r in enumerate(ROLES):
             addr = sh(["cast", "wallet", "address", "--mnemonic", str(mf), "--mnemonic-index", str(i)]).stdout.strip()
             st["roles"][r] = {"addr": addr, "index": i}
+        expect = os.environ.get("NESPV_EXPECT_GOV")
+        if expect and expect.lower() != st["roles"]["gov"]["addr"].lower():
+            shutil.rmtree(d / "state", ignore_errors=True)
+            die("the mnemonic derives gov %s, not the expected %s (NESPV_EXPECT_GOV)" % (st["roles"]["gov"]["addr"], expect))
+        # every role's nonce at the start; a later nonce gap means an unrecorded transaction ('nespv recover' finds it)
+        st["nonce_next"] = {r: chain_nonce(st, st["roles"][r]["addr"], "latest") for r in ROLES}
+        st["attach_block"] = latest_block(st)[0]
         save(st)
-        gov = st["roles"]["gov"]["addr"]
-        bal = int(sh(["cast", "balance", "--rpc-url", rpc, gov]).stdout.strip())
-        if bal < GOV_MIN_WEI:
-            die("gov %s holds %d wei on %s (chain %s). Fund it with at least %d wei first." % (gov, bal, name, net["chain_id"], GOV_MIN_WEI))
+    gov = st["roles"]["gov"]["addr"]
+    mf = d / "state" / "mnemonic.txt"
+    try:
+        plan = budget_plan(rpc)
+        if not setup_done(st, "deploy"):
+            bal = int(sh(["cast", "balance", "--rpc-url", rpc, gov]).stdout.strip())
+            base = int(sh(["cast", "base-fee", "--rpc-url", rpc]).stdout.strip(), 0)
+            plan.update(gov=gov, gov_balance_wei=bal, base_fee_wei=base, shortfall_wei=max(0, plan["gov_min_wei"] - bal))
+            ev(st, "000-budget.json").write_text(json.dumps(plan, indent=2))
+            if not st["rehearsal"] and base * 2 > MAX_FEE_WEI:
+                die("base fee %d wei is above half the max fee %d wei; wait for a calmer chain or raise NESPV_MAX_FEE_WEI" % (base, MAX_FEE_WEI), 75)
+            if plan["shortfall_wei"]:
+                die("gov %s holds %d wei on %s (chain %s); the measured plan needs %d wei, %d wei short. See %s."
+                    % (gov, bal, name, net["chain_id"], plan["gov_min_wei"], plan["shortfall_wei"], ev(st, "000-budget.json")), 3)
         sh(["forge", "build"])
-        gov_pk = sh(["cast", "wallet", "private-key", "--mnemonic", str(mf), "--mnemonic-index", "0"]).stdout.strip()
-        p = sh(["forge", "script", net["script"], "--rpc-url", rpc, "--broadcast", "--slow"], check=False, env=dict(ENV, PRIVATE_KEY=gov_pk))
-        del gov_pk
-        (d / "evidence" / "000-deploy-script.log").write_text(p.stdout + p.stderr)
-        if p.returncode != 0:
-            die("forge script failed. See %s" % (d / "evidence" / "000-deploy-script.log"))
-        bfile = REPO / "broadcast" / pathlib.Path(net["script"]).name / net["chain_id"] / "run-latest.json"
-        b = json.loads(bfile.read_text())
-        (d / "evidence" / "000-broadcast.json").write_text(json.dumps(b, indent=2))
-        receipts = {r["transactionHash"]: r for r in b["receipts"]}
+        plan_file = d / "state" / "deploy-plan.json"
+        if not plan_file.exists():
+            # simulate the deploy script against the live chain (no broadcast), then send its transactions one by one with
+            # explicit nonces, so a crash mid-deploy resumes instead of deploying twice
+            started = time.time()
+            gov_pk = sh(["cast", "wallet", "private-key", "--mnemonic", str(mf), "--mnemonic-index", "0"]).stdout.strip()
+            p = sh(["forge", "script", net["script"], "--sig", "run(uint256)", str(plan["gov_min_wei"]), "--rpc-url", rpc, "--sender", gov],
+                   check=False, env=dict(ENV, PRIVATE_KEY=gov_pk))
+            del gov_pk
+            (d / "evidence" / "000-deploy-script.log").write_text(p.stdout + p.stderr)
+            if p.returncode != 0:
+                die("forge script simulation failed. See %s" % (d / "evidence" / "000-deploy-script.log"))
+            dry = REPO / "broadcast" / pathlib.Path(net["script"]).name / net["chain_id"] / "dry-run" / "run-latest.json"
+            sim = json.loads(dry.read_text())
+            txs = []
+            for tx in sim["transactions"]:
+                t = tx["transaction"]
+                txs.append({"kind": "create" if tx["transactionType"] == "CREATE" else "call", "contractName": tx.get("contractName"),
+                            "function": tx.get("function"), "address": tx.get("contractAddress"), "to": t.get("to"), "input": t["input"],
+                            "value": str(int(str(t.get("value") or "0x0"), 0)), "gas": int(str(t["gas"]), 0), "nonce": int(str(t["nonce"]), 0)})
+            records = [f for f in (REPO / "deployments").glob("base-sepolia-*.json") if f.stat().st_mtime >= started - 1]
+            record = json.loads(sorted(records, key=lambda f: f.stat().st_mtime)[-1].read_text()) if records else None
+            plan_file.write_text(json.dumps({"transactions": txs, "deployment_record": record}, indent=2))
+            (d / "evidence" / "000-deploy-plan.json").write_text(plan_file.read_text())
+        dplan = json.loads(plan_file.read_text())
         roles_by_name = {"NESPCore": "core", "MockERC20": "token", "AlwaysYesValidator": "validator"}
-        st["contracts"] = {}
-        for tx in b["transactions"]:
-            rc = receipts[tx["hash"]]
+        st.setdefault("contracts", {})
+        receipts = []
+        for i, tx in enumerate(dplan["transactions"]):
+            lab = "deploy-%d" % i
+            data = tx["input"]
+            rc, _ = submit(st, "gov", lab, None if tx["kind"] == "create" else tx["to"], data, int(tx["value"]) or None,
+                           gas=int(tx["gas"] * 1.2), want_nonce=tx["nonce"])
+            if not receipt_ok(rc):
+                die("deploy transaction %d (%s) failed: %s" % (i, tx.get("contractName") or tx.get("function"), rc.get("transactionHash")))
+            receipts.append(rc)
             bn = int(str(rc["blockNumber"]), 0)
-            t = tx["transaction"]
-            entry = {"from": t["from"], "value": str(int(str(t.get("value") or "0x0"), 0)), "block": bn, "timestamp": block_time(st, bn),
-                     "ok": str(rc.get("status")) in ("0x1", "1"), "ret": "0x", "tx": tx["hash"], "logs": logs_of(rc)}
-            if tx["transactionType"] == "CREATE":
+            entry = {"from": gov, "value": tx["value"], "block": bn, "timestamp": block_time(st, bn), "ok": True, "ret": "0x",
+                     "tx": rc["transactionHash"], "logs": logs_of(rc)}
+            if tx["kind"] == "create":
                 target = ARTIFACTS[tx["contractName"]]
                 code = artifact_json(target)["bytecode"]["object"].lower()
-                if not t["input"].lower().startswith(code):
-                    die("the broadcast creation code of %s differs from out/. Rebuild and attach again." % tx["contractName"])
-                entry.update(kind="create", label="deploy script " + tx["contractName"], artifact=target, to=tx["contractAddress"],
-                             data="0x" + t["input"][len(code):])
-                st["contracts"][roles_by_name[tx["contractName"]]] = tx["contractAddress"]
+                if not data.lower().startswith(code):
+                    die("the planned creation code of %s differs from out/. Rebuild and attach again." % tx["contractName"])
+                if (rc.get("contractAddress") or "").lower() != (tx["address"] or "").lower():
+                    die("%s landed at %s, the plan said %s" % (tx["contractName"], rc.get("contractAddress"), tx["address"]))
+                art = artifact_json(target)
+                onchain = sh(["cast", "code", "--rpc-url", rpc, rc["contractAddress"]]).stdout.strip()
+                if masked_runtime(onchain, art) != masked_runtime(art["deployedBytecode"]["object"], art):
+                    die("runtime code of %s at %s differs from out/" % (tx["contractName"], rc["contractAddress"]))
+                entry.update(kind="create", label="deploy script " + tx["contractName"], artifact=target, to=rc["contractAddress"],
+                             data="0x" + data[len(code):], nonce=tx["nonce"])
+                st["contracts"][roles_by_name[tx["contractName"]]] = rc["contractAddress"]
             else:
-                entry.update(kind="tx", label="deploy script " + (tx.get("function") or "call"), to=t["to"], data=t["input"])
+                entry.update(kind="tx", label="deploy script " + (tx.get("function") or "call"), to=tx["to"], data=data)
             add_setup_replay(st, entry)
-        deployments = sorted((REPO / "deployments").glob("base-sepolia-*.json"), key=lambda f: f.stat().st_mtime)
-        if deployments:
-            st["deployment_record"] = str(deployments[-1].relative_to(REPO))
-            shutil.copy(deployments[-1], d / "evidence" / "000-deployment-record.json")
-        save(st)
+        if not setup_done(st, "deploy"):
+            (d / "evidence" / "000-broadcast.json").write_text(json.dumps({"transactions": dplan["transactions"], "receipts": receipts}, indent=2))
+            if dplan.get("deployment_record"):
+                (d / "evidence" / "000-deployment-record.json").write_text(json.dumps(dplan["deployment_record"], indent=2))
+                st["deployment_record"] = "evidence/000-deployment-record.json"
+            mark_setup(st, "deploy")
         (d / "state" / "abi.json").write_text(json.dumps(build_abi_tables()))
-        funding = []
+        funding = st.get("funding", [])
         for r in ROLES[1:]:
+            lab = "fund-" + r
+            if setup_done(st, lab):
+                continue
+            target = plan["role_funding_wei"][r]
             have = int(sh(["cast", "balance", "--rpc-url", rpc, st["roles"][r]["addr"]]).stdout.strip())
-            if have < ROLE_FUND_WEI:
-                rc = parse_json_out(send_raw(st, "gov", st["roles"][r]["addr"], "-", [], str(ROLE_FUND_WEI - have)).stdout) or {}
-                if str(rc.get("status")) not in ("0x1", "1"):
+            if have < target or lab in st.get("sent", {}):
+                rc, _ = submit(st, "gov", lab, st["roles"][r]["addr"], "0x", target - have if lab not in st.get("sent", {}) else None, gas=21000)
+                if not receipt_ok(rc):
                     die("funding %s failed" % r)
-                funding.append({"role": r, "wei": ROLE_FUND_WEI - have, "tx": rc.get("transactionHash")})
+                funding.append({"role": r, "wei": str(target - have), "tx": rc.get("transactionHash")})
+                st["funding"] = funding
+            mark_setup(st, lab)
         (d / "evidence" / "000-funding.json").write_text(json.dumps(funding, indent=2))
         for r in ("client", "contractor", "outsider"):
-            setup_tx(st, "gov", "token", "mint(address,uint256)", [st["roles"][r]["addr"], str(10 ** 24)])
+            lab = "mint-" + r
+            if not setup_done(st, lab):
+                setup_tx(st, "gov", "token", "mint(address,uint256)", [st["roles"][r]["addr"], str(10 ** 24)], lab=lab)
+                mark_setup(st, lab)
         rev = sh(["git", "rev-parse", "--short", "HEAD"], check=False).stdout.strip()
         dirty = bool(sh(["git", "status", "--porcelain", "--", "CONTRACTS"], check=False).stdout.strip())
         st["build"] = {"git": rev, "contracts_dirty": dirty, "fingerprint": source_fingerprint()}
         save(st)
         write_env(st)
         summary = {"run_id": run_id, "network": name, "chain_id": net["chain_id"], "rpc": rpc, "rehearsal": st["rehearsal"],
-                   "contracts": st["contracts"], "roles": {r: st["roles"][r]["addr"] for r in ROLES}, "funding": funding, "build": st["build"]}
+                   "contracts": st["contracts"], "roles": {r: st["roles"][r]["addr"] for r in ROLES}, "funding": funding, "build": st["build"],
+                   "budget": plan}
         ev(st, "000-launch.json").write_text(json.dumps(summary, indent=2))
-        journal(st, "# nespv run %s\nattached to %s (chain %s) via %s%s, core %s, build %s%s" % (
-            run_id, name, net["chain_id"], rpc, " (local rehearsal)" if st["rehearsal"] else "", st["contracts"]["core"], rev,
-            " (CONTRACTS dirty)" if dirty else ""))
+        if not setup_done(st, "journal"):
+            journal(st, "# nespv run %s\nattached to %s (chain %s) via %s%s, core %s, build %s%s" % (
+                run_id, name, net["chain_id"], rpc, " (local rehearsal)" if st["rehearsal"] else "", st["contracts"]["core"], rev,
+                " (CONTRACTS dirty)" if dirty else ""))
+            mark_setup(st, "journal")
     except SystemExit:
-        shutil.rmtree(d / "state", ignore_errors=True)
-        print("nespv: attach failed. Evidence kept in %s" % (d / "evidence"), file=sys.stderr)
+        # keep state/: the signed transactions and nonces in it are what lets a rerun with NESPV_RESUME=1 finish without resending
+        print("nespv: attach stopped. Evidence in %s; rerun with NESPV_RESUME=1 to continue." % (d / "evidence"), file=sys.stderr)
         raise
     print("ready: NESPCore %s on %s (chain %s)" % (st["contracts"]["core"], name, net["chain_id"]))
     print("export NESPV_RUN=%s" % d)
     print('source "$NESPV_RUN/state/env.sh"')
     return 0
+
+
+def find_nonce_block(st, addr, k, lo, hi):
+    """The first block in (lo, hi] after which addr's nonce exceeds k, by binary search on 'cast nonce --block'."""
+    if chain_nonce(st, addr, lo) > k:
+        lo = int(st.get("attach_block", 0))
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if chain_nonce(st, addr, mid) > k:
+            hi = mid
+        else:
+            lo = mid
+    return hi
+
+
+def cmd_recover(argv):
+    """Find transactions this run's roles sent that never reached the evidence (a runner that died after publishing), and queue
+    them so the steps that sent them adopt them instead of sending again. Safe to run any time; it sends nothing."""
+    st = load()
+    guard_chain(st)
+    latest, _ = latest_block(st)
+    pb = st["dir"] / "state" / "persisted_block"
+    start = int(pb.read_text()) if pb.exists() else int(st.get("attach_block") or 0)
+    pending = {}
+    for f in pending_dir(st).glob("*.json"):
+        p = json.loads(f.read_text())
+        pending[(p["role"], int(p["nonce"]))] = p
+    orphans, report = {}, []
+    for r, info in st["roles"].items():
+        nxt = st.get("nonce_next", {}).get(r)
+        if nxt is None:
+            continue
+        chain = chain_nonce(st, info["addr"], "latest")
+        for k in range(nxt, chain):
+            if (r, k) in pending:
+                report.append({"role": r, "nonce": k, "pending": pending[(r, k)]["label"]})
+                continue
+            b = find_nonce_block(st, info["addr"], k, start, latest)
+            blk = block_json(st, b, full=True)
+            tx = next((t for t in blk.get("transactions", []) if isinstance(t, dict) and (t.get("from") or "").lower() == info["addr"].lower()
+                       and int(str(t.get("nonce")), 0) == k), None)
+            if tx is None:
+                die("nonce %d of %s moved in block %d but no transaction from it is there" % (k, r, b))
+            o = {"nonce": k, "hash": tx["hash"], "to": tx.get("to"), "input": tx.get("input") or "0x", "value": str(int(str(tx.get("value") or "0x0"), 0)), "block": b}
+            orphans.setdefault(r, []).append(o)
+            report.append(dict(o, role=r))
+    (st["dir"] / "state" / "orphans.json").write_text(json.dumps(orphans, indent=2))
+    out = {"scanned_from_block": start, "latest_block": latest, "unrecorded": report}
+    print(json.dumps(out, indent=2))
+    journal(st, "[recover] %d unrecorded transaction(s) since block %d: %s" % (len(report), start, json.dumps(report)))
+    return 0
+
+
+def cmd_checkpoint(argv):
+    """Remember the chain head before the CI copies the run state out; 'recover' scans from here after a lost runner."""
+    st = load()
+    guard_chain(st)
+    # its own file: steps running beside the checkpoint rewrite run.json, and a load/save here could undo their update
+    b = latest_block(st)[0]
+    (st["dir"] / "state" / "persisted_block").write_text(str(b))
+    print(b)
+    return 0
+
+
+def cmd_sweep(argv):
+    """Send what each non-gov role still holds back to gov, keeping only the fee of that transfer. Run it after the last part."""
+    st = load()
+    guard_chain(st)
+    gov = st["roles"]["gov"]["addr"]
+    if is_local(st):
+        price, l1 = int(sh(["cast", "gas-price", "--rpc-url", st["rpc"]]).stdout.strip()) * 2, 0
+    else:
+        price, l1 = MAX_FEE_WEI, l1_fee_per_tx(st["rpc"], 200)
+    # twice the cap: a node drops a transfer whose value plus gas limit times max fee is exactly the balance (anvil does)
+    # with a floor of 1e13 wei: anvil answering as chain 84532 dropped a transfer that left 1.05e12 wei above the gas cap
+    fee = max(2 * 21000 * price + int(l1 * L1_MARGIN) * 2, 10 ** 13)
+    rows = []
+    for r in ROLES[1:]:
+        lab = "sweep-" + r
+        addr = st["roles"][r]["addr"]
+        bal = int(sh(["cast", "balance", "--rpc-url", st["rpc"], addr]).stdout.strip())
+        if lab not in st.get("sent", {}) and bal <= fee + 10 ** 9:
+            rows.append({"role": r, "balance_wei": str(bal), "swept_wei": "0"})
+            continue
+        value = None if lab in st.get("sent", {}) else bal - fee
+        rc, p = submit(st, r, lab, gov, "0x", value, gas=21000)
+        rows.append({"role": r, "balance_wei": str(bal), "swept_wei": str(value or 0), "tx": rc.get("transactionHash"), "ok": receipt_ok(rc)})
+    ev(st, "%s-sweep.json" % seq(st)).write_text(json.dumps({"label": "sweep", "to": gov, "fee_reserve_wei": str(fee), "rows": rows,
+                                                            "pass": all(x.get("ok", True) for x in rows)}, indent=2))
+    line = "[sweep] back to gov %s: %s" % (gov, ", ".join("%s %s wei%s" % (x["role"], x["swept_wei"], " tx=" + x["tx"] if x.get("tx") else "") for x in rows))
+    print(line)
+    journal(st, line)
+    return 0 if all(x.get("ok", True) for x in rows) else 1
 
 
 def cmd_launch(argv):
@@ -734,6 +1194,15 @@ def receipt_block(st, txhash):
     return int(sh(["cast", "receipt", "--rpc-url", st["rpc"], txhash, "blockNumber"]).stdout.strip(), 0)
 
 
+def setup_done(st, lab):
+    return lab in st.get("setup_done", [])
+
+
+def mark_setup(st, lab):
+    st.setdefault("setup_done", []).append(lab)
+    save(st)
+
+
 def setup_create(st, role, target, ctor):
     out = deploy(st, role, target, ctor)
     bn = receipt_block(st, out["transactionHash"])
@@ -743,13 +1212,13 @@ def setup_create(st, role, target, ctor):
     return out["deployedTo"]
 
 
-def setup_tx(st, role, to, sig, args, value=None):
-    p = send_raw(st, role, to, sig, args, value)
-    receipt = parse_json_out(p.stdout) if p.returncode == 0 else None
-    if not receipt or str(receipt.get("status")) not in ("0x1", "1", "True", "true"):
-        die("setup transaction failed: %s\n%s%s" % (sig, p.stdout, p.stderr))
+def setup_tx(st, role, to, sig, args, value=None, lab=None):
+    receipt = send_raw(st, role, to, sig, args, value, lab=lab)
+    if not receipt_ok(receipt):
+        die("setup transaction failed: %s\n%s" % (sig, json.dumps(receipt)[:1000]))
     bn = int(str(receipt.get("blockNumber")), 0)
-    add_setup_replay(st, {"kind": "tx", "label": "setup " + sig.split("(")[0], "from": st["roles"][role]["addr"], "to": resolve_to(st, to),
+    # the label keys the replay entry (a resumed attach re-adds it), so it names the step: three mints are three entries
+    add_setup_replay(st, {"kind": "tx", "label": "setup " + (lab or " ".join([sig.split("(")[0]] + [str(x) for x in args])), "from": st["roles"][role]["addr"], "to": resolve_to(st, to),
                           "value": str(value or 0), "data": calldata(sig, args), "block": bn, "timestamp": block_time(st, bn), "ok": True,
                           "ret": "0x", "tx": receipt.get("transactionHash"), "logs": logs_of(receipt)})
     return receipt
@@ -823,8 +1292,12 @@ def cmd_call(argv):
     if len(argv) < 3:
         die("usage: nespv call LABEL TO SIG [ARGS...]")
     st = load()
-    guard_chain(st)
     lab, to, sig = argv[:3]
+    done = resumed(st, lab)
+    if done is not None:
+        print(done["result"])
+        return 0
+    guard_chain(st)
     out = call_raw(st, to, sig, argv[3:])
     n = seq(st)
     ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "to": resolve_to(st, to), "sig": sig, "args": argv[3:], "result": out,
@@ -842,6 +1315,9 @@ def cmd_check(argv):
     lab, to, sig = argv[:3]
     args = argv[3:i]
     st = load()
+    done = resumed(st, lab)
+    if done is not None:
+        return 0 if done.get("pass") else 1
     guard_chain(st)
     out = call_raw(st, to, sig, args)
     ok = matches(st, out, want)
@@ -858,8 +1334,11 @@ def cmd_check_order(argv):
     if len(argv) < 3:
         die("usage: nespv check-order LABEL ORDER_ID FIELD=VALUE...")
     st = load()
-    guard_chain(st)
     lab, oid = argv[:2]
+    done = resumed(st, lab)
+    if done is not None:
+        return 0 if all(c["pass"] for c in done.get("checks", [])) else 1
+    guard_chain(st)
     order = read_order(st, oid)
     results = []
     for spec in argv[2:]:
@@ -902,7 +1381,7 @@ def cmd_balances(argv):
     who = [(r, st["roles"][r]["addr"]) for r in ROLES] + [("core", st["contracts"]["core"])] + [(a, a) for a in argv[1:]]
     rows = []
     for name, addr in who:
-        eth = sh(["cast", "balance", "--rpc-url", st["rpc"], addr]).stdout.strip()
+        eth = sh(["cast", "balance", "--rpc-url", st["rpc"]] + at_block(st) + [addr]).stdout.strip()
         tok = int(call_raw(st, "token", "balanceOf(address)", [addr]), 16)
         w_eth = int(call_raw(st, "core", "withdrawableOf(address,address)", [ZERO, addr]), 16)
         w_tok = int(call_raw(st, "core", "withdrawableOf(address,address)", [token, addr]), 16)
@@ -925,7 +1404,8 @@ def cmd_balances(argv):
 def cmd_now(argv):
     st = load()
     guard_chain(st)
-    print(sh(["cast", "block", "latest", "-f", "timestamp", "--rpc-url", st["rpc"]]).stdout.strip())
+    pin = catchup_block(st)
+    print(block_time(st, pin) if pin is not None else sh(["cast", "block", "latest", "-f", "timestamp", "--rpc-url", st["rpc"]]).stdout.strip())
     return 0
 
 
@@ -1022,9 +1502,16 @@ def cmd_deploy(argv):
     if len(argv) < 3:
         die("usage: nespv deploy LABEL ROLE PATH:CONTRACT [CONSTRUCTOR_ARGS...]")
     st = load()
-    guard_chain(st)
     lab, role, target = argv[:3]
-    out = deploy(st, role, target, argv[3:])
+    done = resumed(st, lab)
+    if done is not None:
+        st.setdefault("contracts", {})[lab] = done["result"]["deployedTo"]
+        save(st)
+        write_env(st)
+        print(done["result"]["deployedTo"])
+        return 0
+    guard_chain(st)
+    out = deploy(st, role, target, argv[3:], lab=lab)
     st.setdefault("contracts", {})[lab] = out["deployedTo"]
     save(st)
     write_env(st)
@@ -1055,7 +1542,8 @@ def _stop(st):
 
 def evidence_records(st):
     out = []
-    for f in sorted((st["dir"] / "evidence").glob("[0-9][0-9][0-9]-*.json")):
+    files = [f for f in (st["dir"] / "evidence").glob("[0-9]*-*.json") if RECORD_NAME.match(f.name) and not f.name.endswith(".typed.json")]
+    for f in sorted(files, key=lambda f: int(RECORD_NAME.match(f.name).group(1))):
         if f.name.startswith("000-"):
             continue
         try:
@@ -1069,7 +1557,11 @@ def cmd_last(argv):
     if len(argv) != 2:
         die("usage: nespv last EVENT ARG")
     st = load()
-    for _, rec in reversed(evidence_records(st)):
+    cur = get_cursor(st)
+    for f, rec in reversed(evidence_records(st)):
+        m = RECORD_NAME.match(f.name)
+        if cur is not None and m and int(m.group(1)) > cur:
+            continue
         for e in rec.get("events") or []:
             if e["event"] == argv[0] and argv[1] in e.get("args", {}):
                 print(e["args"][argv[1]].split("(")[0])
@@ -1153,6 +1645,7 @@ COMMANDS = {
     "sign": cmd_sign, "deploy": cmd_deploy, "cleanup": cmd_cleanup,
     "attach": cmd_attach, "expect-revert-deploy": cmd_expect_revert_deploy, "wait-until": cmd_wait_until, "field": cmd_field,
     "last": cmd_last, "export-replay": cmd_export_replay,
+    "budget": cmd_budget, "recover": cmd_recover, "checkpoint": cmd_checkpoint, "sweep": cmd_sweep,
 }
 
 

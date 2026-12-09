@@ -60,10 +60,14 @@ source "$NESPV_RUN/state/env.sh"
 
 Attach does the following, in order.
 
-1. Checks the RPC answers as chain 84532, copies the mnemonic into `state/mnemonic.txt` (mode 600) and derives the six role addresses.
-2. Refuses to go on while gov holds less than `NESPV_GOV_MIN_WEI` (default 0.025 ETH). The deploy script itself refuses a deployer holding 0.01 ETH or less.
-3. Runs `forge script script/DeployBaseSepolia.s.sol --broadcast --slow` with `PRIVATE_KEY` set only in that process's environment. It keeps the script log, `broadcast/.../84532/run-latest.json` and the `deployments/base-sepolia-<ts>.json` record as evidence, and checks that the broadcast creation code is the code in `out/`.
-4. Tops every other role up to `NESPV_ROLE_FUND_WEI` (default 0.002 ETH) from gov, then mints 10^24 test tokens to `client`, `contractor` and `outsider`.
+1. Checks the RPC answers as chain 84532, copies the mnemonic into `state/mnemonic.txt` (mode 600) and derives the six role addresses. With `NESPV_EXPECT_GOV` set, it stops unless the mnemonic derives exactly that gov. It records every role's nonce as the baseline for `recover`.
+2. Prices the run from `TESTS/onchain/budget.json` (gas, transaction count, largest gas limit and ETH moved per role, measured on a full rehearsal by `TESTS/onchain/measure_budget.py`) at the max fee `NESPV_MAX_FEE_WEI` (default 0.05 gwei) with a 1.3 gas margin, plus the L1 data fee per transaction from the OP gas price oracle (never below `l1_fee_floor_wei`) with a 1.5 margin. It writes the plan to `000-budget.json` and stops with exit 3 while gov holds less than the plan, and with exit 75 while the base fee is above half the max fee. `nespv budget base-sepolia` prints the same plan without a run.
+3. Simulates `script/DeployBaseSepolia.s.sol` through its `run(uint256)` entry with that plan as the deployer floor (no broadcast), saves the planned transactions to `state/deploy-plan.json`, then sends each one with its planned nonce through the exactly-once sender below. It checks that each creation lands at the planned address with the runtime code in `out/`.
+4. Tops every other role up to its planned funding from gov, then mints 10^24 test tokens to `client`, `contractor` and `outsider`.
+
+Every step of attach is recorded, so `NESPV_RESUME=1 nespv attach base-sepolia <run-id>` finishes a setup that stopped without deploying or funding twice.
+
+Exactly once on a public chain. Every transaction is signed with an explicit nonce and fees (`cast mktx`) and written to `state/pending/<label>.json` before it is published, then published again until its receipt shows up (`NESPV_RECEIPT_WAIT`, default 900 s). Sent labels go to `sent` in `state/run.json`. With `NESPV_RESUME=1`, a step that has evidence is replayed from it (the notice goes to stderr), and a step with a pending or sent transaction waits for that transaction instead of signing a new one. `nespv recover` finds transactions a lost runner sent but never recorded: it compares each role's nonce with the baseline, finds the block of each missing nonce by binary search from the block in `state/persisted_block` (written by `nespv checkpoint`), and queues them in `state/orphans.json`. The next step that sends from that role to the same target and selector adopts the transaction; anything else stops the run. While such transactions remain, reads, preflights and gas estimates run at the block before the earliest of them, so the replayed steps see the chain as it was, and the replay record keeps the calldata that is on chain. `nespv sweep` returns each role's ETH to gov at the end, keeping at most 1e13 wei per role for the transfer.
 
 Differences from a local run.
 
@@ -122,14 +126,15 @@ $NESPV export-replay OUT.json                                                   
 
 ```bash
 .claude/skills/verify-nesp/journeys/onchain-coverage.sh a       # everything except a pause taking effect
-.claude/skills/verify-nesp/journeys/onchain-coverage.sh b       # executePause and ErrPaused, once pauseEta has passed
+.claude/skills/verify-nesp/journeys/onchain-coverage.sh b       # executePause and ErrPaused, once pauseEta has passed; schedules the unpause
+.claude/skills/verify-nesp/journeys/onchain-coverage.sh c       # executes the unpause once its pauseEta has passed; final governance and pause state
 $NESPV export-replay TESTS/onchain/runs/<network>-<run-id>.json
 NESP_REPLAY_FILE=TESTS/onchain/runs/<network>-<run-id>.json \
   forge coverage --match-path TESTS/onchain/OnchainReplay.t.sol --no-match-coverage '(TESTS/|lib/|script/)' --report summary
 ```
 
 - Part a takes about 2 minutes on a local run and about half an hour on Base Sepolia, including one wait of `NESPV_WINDOW` seconds (default 120) for the timed orders.
-- `PAUSE_DELAY` is a 1-day constant. On a local run part b warps past it at once. On the testnet, part b exits 100 and prints when it can run, which is about 24 hours after part a.
+- `PAUSE_DELAY` is a 1-day constant. On a local run parts b and c warp past it at once. On the testnet, part b and part c exit 100 and print when they can run, about 24 and 48 hours after part a. The GitHub workflow `.github/workflows/testnet.yml` runs a, b and c on Base Sepolia on a schedule (see `TESTS/onchain/ci/README.md`).
 - `export-replay` collects every recorded transaction, contract creation and read, in order. It checks that the runtime code at every created address equals this checkout's build, with immutables masked. It writes one JSON file.
 - `OnchainReplayTest` re-executes that file on a forge EVM. Each step runs at its block number and timestamp, from its sender, and each creation reuses the deployer's nonce, so every contract lands at its on-chain address and the EIP-712 domain and signatures still match. Every success, revert data, emitted log (emitter, topics, data) and read return value must equal what the chain recorded. Without `NESP_REPLAY_FILE` it replays every file in `TESTS/onchain/runs/`, and with none it is skipped.
 - The gate is 100% lines, statements, branches and functions on `CONTRACTS/`. The scope excludes `script/` (the deploy script runs for real in `attach` and is covered by `TESTS/unit/DeployScript.t.sol`).

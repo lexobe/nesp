@@ -4,8 +4,11 @@
 # 再用 TESTS/onchain/OnchainReplay.t.sol 回放并量覆盖率。
 #
 #   onchain-coverage.sh a   第一天：除暂停生效以外的全部路径（测试链上约 30 分钟，含一次约 W 秒的等待）
-#   onchain-coverage.sh b   暂停时间锁到期后：executePause 和 ErrPaused。PAUSE_DELAY 是 1 天，测试链上要隔天再跑；
-#                           本地 launch 的链会直接把时间拨过去
+#   onchain-coverage.sh b   暂停时间锁到期后：executePause 和 ErrPaused，然后 newgov 排期取消暂停。PAUSE_DELAY 是 1 天，
+#                           测试链上要隔天再跑；本地 launch 的链会直接把时间拨过去
+#   onchain-coverage.sh c   取消暂停的时间锁到期后：executePause 恢复到未暂停，核对最终治理与暂停状态，并验证充值恢复可用
+#
+# b、c 都先读链上的 pauseEta：离到期超过 NESPV_MAX_WAIT 秒就以退出码 100 结束，不空等，由调用方（定时任务）到期后再跑。
 #
 # 退出码是失败的步骤数（0 表示全部通过）。某一步失败不会中断后面的步骤。
 set -uo pipefail
@@ -391,12 +394,46 @@ part_b() {
     n expect-revert core2-deposit-while-paused ErrPaused client core2 "$DEPOSIT" $CORE2_ORDER $E --value $E
     # 受限暂停只拦新建与充值：既有待接单订单的买方仍可改罚没去向（不动资金）
     n send core2-set-policy-while-paused client core2 "$SET_FORFEIT_POLICY" $CORE2_ORDER 2 --events ForfeitPolicySet --expect ForfeitPolicySet.policy=2
+    # 恢复：取消暂停同样走 1 天时间锁。只有现任治理能排期，到期前不能执行
+    n expect-revert core2-outsider-schedules-unpause ErrUnauthorized outsider core2 "schedulePause(bool)" false
+    n send core2-schedule-unpause newgov core2 "schedulePause(bool)" false --events PauseScheduled
+    n expect-revert core2-execute-unpause-before-eta ErrTimelockNotReady outsider core2 "executePause()"
+}
+
+part_c() {
+    # shellcheck disable=SC1090
+    source "$VARS"
+    ETA=$(first "$("$NESPV" call core2-unpause-eta core2 "pauseEta()(uint256)")")
+    NOW=$(now)
+    if [ "$ETA" = 0 ]; then
+        echo "core2 has no scheduled pause change; run part b first" >&2
+        exit 2
+    fi
+    if [ "$NESPV_NETWORK" != local ] && [ $((ETA - NOW)) -gt ${NESPV_MAX_WAIT:-1800} ]; then
+        echo "part c can run once chain time reaches $ETA ($(date -d @"$ETA" '+%F %T %Z')); it is $NOW now" >&2
+        exit 100
+    fi
+    n wait-until $ETA
+    n send core2-execute-unpause outsider core2 "executePause()" --events PauseExecuted
+    # 目标终态：core2 未暂停、没有待执行的排期、治理是 newgov；主合约 core 从未暂停、治理仍是 gov
+    n check core2-unpaused core2 "paused()(bool)" --equals false
+    n check core2-no-pending-eta core2 "pauseEta()(uint256)" --equals 0
+    n check core2-no-pending-flag core2 "pendingPause()(bool)" --equals false
+    n check core2-final-governance core2 "governance()(address)" --equals $NEWGOV
+    n check core-never-paused core "paused()(bool)" --equals false
+    n check core-final-governance core "governance()(address)" --equals $GOV
+    # 恢复后充值重新可用；随后取消退款并提走，不在合约里留下这笔 ETH
+    # check-order 只读主合约 core，core2 上的订单用事件参数核对：充值后托管为 E，取消时全额退回买方
+    n send core2-deposit-after-unpause client core2 "$DEPOSIT" $CORE2_ORDER $E --value $E --events EscrowDeposited --expect EscrowDeposited.newEscrow=$E
+    n send core2-client-cancel-after-unpause client core2 "cancelOrder(uint256)" $CORE2_ORDER --events BalanceCredited,Cancelled --expect BalanceCredited.amount=$E
+    n send core2-client-withdraw-after-unpause client core2 "withdraw(address)" $ETH --events BalanceWithdrawn
 }
 
 case "$PART" in
     a) part_a ;;
     b) part_b ;;
-    *) echo "usage: onchain-coverage.sh a|b" >&2; exit 2 ;;
+    c) part_c ;;
+    *) echo "usage: onchain-coverage.sh a|b|c" >&2; exit 2 ;;
 esac
 echo "onchain-coverage part $PART: $FAILS failed step(s)"
 exit $FAILS
