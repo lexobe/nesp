@@ -4,7 +4,7 @@
 **测试工具**：Foundry (forge 0.2.0)
 **Solidity 版本**：0.8.24
 
-> 2026‑12‑06 增量：issue #4 代下单见第 11 节（已随 issue #9 退役）；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，uint48 时间窗溢出及其修复见第 15 节，issue #8 罚没去向策略见第 16 节，issue #9 两步建单见第 17 节。2026‑12‑09 增量：issue #11 罚没去向默认 Donate、接单前由 client 修改见第 18 节。当前 20 个套件、284 个测试全部通过（第 18 节）。下方概览与覆盖率仍是 2025‑10‑24 的快照。
+> 2026‑12‑06 增量：issue #4 代下单见第 11 节（已随 issue #9 退役）；PR #2 合约修复与 ERC‑1271 见第 12 节。2026‑12‑08 增量：覆盖率补测见第 13 节，链上覆盖率见第 14 节，uint48 时间窗溢出及其修复见第 15 节，issue #8 罚没去向策略见第 16 节，issue #9 两步建单见第 17 节。2026‑12‑09 增量：issue #11 罚没去向默认 Donate、接单前由 client 修改见第 18 节。当前 20 个套件、285 个测试全部通过（第 18 节）。下方概览与覆盖率仍是 2025‑10‑24 的快照。
 
 ---
 
@@ -434,7 +434,7 @@
 - `timeoutForfeit` 按冻结的策略分流，同第 16 节。#8、#9、ERC‑1271、重入锁与 uint48 修复不变。
 
 **测试**：
-- `ForfeitPolicyTest` 由 13 个变为 22 个。退役 5 个（`test_AllEntries_StoreAndEmitResolvedPolicy`、`test_InvalidPolicy_Reverts`、`test_GetOrder_AppendsPolicyLast`、`test_PolicyFixedThroughLifecycle`、`testFuzz_ForfeitRouting`），对应改写为 `test_AllEntries_StoreDonateAndEmitIt`、`test_PolicyArgumentCreateSelectors_Revert`、`test_GetOrder_PolicyIsWord13`、`testFuzz_ForfeitFollowsLastChange`；新增 setter 的调用者、状态、输入、资金与暂停规则（`test_Setter_*` 6 个），接单前后两种先后顺序（`test_Ordering_ChangeBeforeAccept_FreezesChangedValue`、`test_Ordering_ChangeAfterAccept_Reverts`），`test_AcceptOrder_TakesNoExpectedPolicy` 与 `test_LastPolicyEventBeforeAccepted_IsEffective`。
+- `ForfeitPolicyTest` 由 13 个变为 23 个。退役 5 个（`test_AllEntries_StoreAndEmitResolvedPolicy`、`test_InvalidPolicy_Reverts`、`test_GetOrder_AppendsPolicyLast`、`test_PolicyFixedThroughLifecycle`、`testFuzz_ForfeitRouting`），对应改写为 `test_AllEntries_StoreDonateAndEmitIt`、`test_PolicyArgumentCreateSelectors_Revert`、`test_GetOrder_PolicyIsWord13`、`testFuzz_ForfeitFollowsLastChange`；新增 setter 的调用者、状态、输入、资金与暂停规则（`test_Setter_*` 7 个，其中 `test_Setter_ChecksStateThenCallerThenValue` 按 SIA4 固定检查顺序，由渡鸦复核 `a1a08a4` 时提出：对调状态与调用者检查、或调用者与取值检查，都只让这一个测试失败），接单前后两种先后顺序（`test_Ordering_ChangeBeforeAccept_FreezesChangedValue`、`test_Ordering_ChangeAfterAccept_Reverts`），`test_AcceptOrder_TakesNoExpectedPolicy` 与 `test_LastPolicyEventBeforeAccepted_IsEffective`。
 - InvariantTest：Handler 增加 `setForfeitPolicy` 动作（含非 client、非 Initialized 与 Default 输入）；`invariant_PolicyFixedAtCreation` 改为 `invariant_PolicyOnlyChangedBySetter`，新增 `invariant_PolicyFrozenOutsideInitialized`、`invariant_SetterOnlyClientWhileInitialized`，共 18 个 invariant。
 - 其余套件的建单调用去掉策略参数；需要 Lock 的用例改为建单后由 client 调用 `setForfeitPolicy`。
 - `.cursor`：访问控制检查新增 `test_forfeit_policy_setter_is_client_only_while_initialized`，重入检查新增 `test_deposit_callback_cannot_change_forfeit_policy`，`check.py` 把 `setForfeitPolicy` 列入必须加锁的入口。
@@ -442,7 +442,7 @@
 - 形式化：P6 改写为“建单存 Donate，setter 只在 Initialized、由 client、输入非 Default 时成功且不动资金，其余入口不改策略”；新增 `SpecLedgerSetForfeitPolicy` 与 D9；`check_pool_frame.py` 把 setter 列入不写池的入口（共 13 个）。
 
 **最终运行**（2026‑12‑09，forge 1.10.1，solc 0.8.24；合约自 `df0e33b` 起未变）：
-- `forge test`：20 个套件，284 个测试全部通过，0 跳过，退出码 0（含 `rehearsal-reh-11.json` 的链上回放）。`df0e33b` 上是 283 通过、1 跳过，跳过的是当时还没有回放文件的 `test_ReplayMatchesChain`。
+- `forge test`：在干净的 `5e051cd` 上，20 个套件，285 个测试全部通过，0 跳过，退出码 0（含 `rehearsal-reh-11.json` 的链上回放）；覆盖率与字节码大小也在 `5e051cd` 上重跑，数字同下。本节其余非形式化运行是在 `53082f4` 加未提交文档的工作树上跑的，之后到 `5e051cd` 只加了上面那个测试和文档、结果、日志；渡鸦在 `a1a08a4` 的导出副本上独立重跑 `forge test`（284 通过）与覆盖率，数字一致。`df0e33b` 上是 283 通过、1 跳过，跳过的是当时还没有回放文件的 `test_ReplayMatchesChain`。
 - `forge coverage --no-match-coverage '(TESTS/|lib/)'`，退出码 0：
 
 | 文件 | 行 | 语句 | 分支 | 函数 |
@@ -460,7 +460,7 @@
 - `NESPCore` 运行时字节码 14,468 字节，距 24,576 字节上限 10,108 字节。
 - 形式化（solc 0.8.31，CHC；详见 `TESTS/formal/README.md` 与 `TESTS/formal/results/fd772e2/`）：
   - 建单与权限 46 个断言证明 45 个。`timeoutSettle` 的 D8（结清只记账给当事方）在单查询 600 s、3600 s、7200 s 和只保留它的聚焦重跑下都是 unknown；issue #11 之前同一性质已证明。
-  - 托管账本 152 个断言中 CHC 证明 135 个。16 个 unknown 是 7 个不写池的入口的池帧条件 P5，由 `check_pool_frame.py` 的结构检查覆盖（它对 8 个注入缺陷各报一次失败）；另 1 个是 `timeoutForfeit` 的锁定余额 P5 在 `probe` 为其他币种时，仍是 unknown，由 `invariant_LockedIsLockForfeits` 抽样覆盖。
+  - 托管账本 152 个断言中 CHC 证明 135 个。16 个 unknown 是 7 个不写池的入口的池帧条件 P5，由 `check_pool_frame.py` 的结构检查覆盖（它对 8 个注入缺陷各报一次失败）；另 1 个是 `timeoutForfeit` 的锁定余额 P5 在 `probe` 为其他币种时，仍是 unknown；它既没有 CHC 证明，也不在 `check_pool_frame.py` 的结构检查范围内，只由 `invariant_LockedIsLockForfeits` 抽样。issue #11 之前 `SpecLedgerTimeoutForfeit` 9/9 证明。
   - 新增的 setter 证明全部得证：`SpecLedgerSetForfeitPolicy` 14/14，D9 7/7。
   - 0 个反例。
   - 变异检验 18 个：除 S6 外都被 `forge test` 抓到；S6（去掉 setter 的 `nonReentrant`）只被 `.cursor` 重入检查抓到，主套件和白皮书 §5.3 都没有要求这把锁。CHC 方面，其余 17 个都在预期性质上得到反例，其中 L1、M3、S2 靠单查询 300 s 的重跑，M1 靠只保留 P3 的聚焦运行；S6 不在 CHC 范围内。主机负载 4 至 10，部分变异体首轮在 60 s 下没有反例，改用 300 s 或聚焦运行才得到。
