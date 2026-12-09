@@ -48,4 +48,20 @@ contract DeployScriptTest is Test {
         vm.expectRevert(bytes("Insufficient balance for deployment"));
         script.run();
     }
+
+    /// @notice 自动化入口按传入的门槛判断：余额刚好超过门槛即可部署，低于 0.01 ETH 也行
+    function test_RunWithFloor_DeploysAboveMeasuredFloor() public {
+        vm.deal(deployer, 0.002 ether + 1);
+        vm.warp(2000);
+        script.run(0.002 ether);
+        assertEq(script.core().governance(), deployer);
+        vm.removeFile("deployments/base-sepolia-2000.json");
+    }
+
+    /// @notice 余额等于门槛时拒绝部署
+    function test_RunWithFloor_RevertWhen_AtFloor() public {
+        vm.deal(deployer, 0.002 ether);
+        vm.expectRevert(bytes("Insufficient balance for deployment"));
+        script.run(0.002 ether);
+    }
 }

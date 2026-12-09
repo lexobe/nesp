@@ -11,6 +11,9 @@ evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
 via_ir = false  # Disabled to fix governance authorization bug in tests
+# remappings 只取 remappings.txt。自动探测会把 lib/openzeppelin-contracts/lib 下嵌套子模块（erc4626-tests、halmos-cheatcodes）
+# 是否检出也算进去，写进 metadata，使同一 commit 在不同检出方式下的字节码哈希不同（CI 递归检出、git archive 不带子模块）
+auto_detect_remappings = false
 
 # 测试配置
 verbosity = 2
