@@ -1,0 +1,17 @@
+note: no z3 on PATH; using TESTS/formal/z3shim (libz3 via ctypes)
+solc: Version: 0.8.31+commit.fd3a2265.Linux.g++
+z3:   Z3 version 4.13.3 (libz3 shim)
+extract_model: TESTS/formal/generated/NESPCoreModel.sol is up to date
+extract_model: TESTS/formal/generated/NESPCoreEscrowModel.sol is up to date
+SpecLedgerSetForfeitPolicy proved=3   unproved=10  counterexamples=1   errors=0   1539s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/S3/SpecLedgerSetForfeitPolicy.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:447:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:448:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:450:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:452:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:453:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:454:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:456:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:457:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:458:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:460:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:461:9:

@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -179,7 +179,6 @@
+     function _depositEscrow(uint256 orderId, uint256 amount, address from, address via) internal {
+         if (paused) revert ErrPaused();
+         Order storage order = _orders[orderId];
+-        if (order.client == address(0)) revert ErrOrderNotFound();
+         if (amount == 0) revert ErrZeroAmount();
+         if (
+             order.state == OrderState.Disputing ||

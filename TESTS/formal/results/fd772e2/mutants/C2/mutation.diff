@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -114,7 +114,6 @@
+     ) internal returns (uint256 orderId) {
+         if (paused) revert ErrPaused();
+         if (contractor == address(0)) revert ErrZeroAddress();
+-        if (contractor == msg.sender) revert ErrSelfDealing();
+ 
+         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
+         if (revSec == 0) revSec = DEFAULT_REV_SEC;

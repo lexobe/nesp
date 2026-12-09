@@ -1,0 +1,22 @@
+start 2026-12-09T09:45:49+08:00 commit fd772e2
+direct exit=3 secs=2811 end=2026-12-09T10:32:40+08:00
+d8-approve-1800 exit=3 secs=2189 end=2026-12-09T11:25:49+08:00
+d8-timeout-3600 exit=3 secs=6683 end=2026-12-09T13:17:12+08:00
+ledger exit=3 secs=13118 end=2026-12-09T13:24:27+08:00
+DONE 2026-12-09T13:24:27+08:00
+ledger-rerun exit=3 secs=2792 end=2026-12-09T14:11:16+08:00
+reordered: TimeoutForfeit 1800 s first 2026-12-09T14:11:42+08:00
+focus-approve-case2-p1-1800 exit=0 secs=107 end=2026-12-09T14:13:38+08:00
+ledger-timeoutforfeit-1800 exit=3 secs=3893 end=2026-12-09T15:16:35+08:00
+focus-forfeit-p5-1800 exit=3 secs=1885 end=2026-12-09T15:55:42+08:00
+d8-approve-3600 exit=3 secs=3895 end=2026-12-09T16:21:30+08:00
+focus-forfeit-locked-split-1800 exit=3 secs=1921 end=2026-12-09T16:28:06+08:00
+focus-forfeit-other-split-1800 exit=3 secs=3660 end=2026-12-09T17:29:43+08:00
+focus-approve-d8prime-3600 exit=0 secs=43 end=2026-12-09T17:30:29+08:00
+focus-timeout-d8-3600 exit=3 secs=187 end=2026-12-09T17:34:17+08:00
+d8-timeout-7200 exit=3 secs=10201 end=2026-12-09T19:11:31+08:00
+RERUN-DONE 2026-12-09T19:11:31+08:00
+ledger-final start 2026-12-09T19:11:49+08:00 load 5.45 6.14 6.15
+ledger-final-timeoutforfeit-600 exit=3 secs=1450 end=2026-12-09T19:35:59+08:00
+quiet start 2026-12-09T20:02:51+08:00 load 1.46 2.77 4.21
+ledger-quiet-timeoutforfeit-600 exit=3 secs=1370 end=2026-12-09T20:25:41+08:00

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+// Mutant check (issue #11 final run): proveSettleWithSigs from EscrowLedgerSpec.sol, copied verbatim with every
+// assert except P3 removed, run on the M1 mutant (settleWithSigs without the dispute-expiry check).
+contract SpecLedgerSettleWithSigsP3 is EscrowLedgerHarness {
+    function proveSettleWithSigs(
+        uint256 amountToSeller,
+        address proposer,
+        address acceptor,
+        uint256 nonce,
+        uint256 deadline,
+        bool signaturesValid,
+        uint256 feeChoice,
+        bytes calldata sigs,
+        address probe
+    ) external {
+        Before memory b = _before(probe);
+        (b.escrow, b.expired) = _begin();
+        modelSignaturesValid = signaturesValid;
+        modelFeeChoice = feeChoice;
+        // The model reads no signature bytes: transformation (8) replaces both checks with the arbitrary verdict
+        // signaturesValid, so one calldata argument can stand for both signatures without dropping behaviour. One
+        // argument instead of two keeps this function within the stack limit of the unoptimized build that forge
+        // coverage compiles. Do not pass a slice such as msg.data[0:0] instead: with it the SMTChecker treated a
+        // settlement from an expired dispute as unreachable and proved P3 even with the expiry check removed.
+        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, sigs, sigs);
+        assert(!b.expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+    }
+}

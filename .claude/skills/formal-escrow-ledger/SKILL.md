@@ -1,6 +1,6 @@
 ---
 name: formal-escrow-ledger
-description: Formal proof with the solc SMTChecker (CHC engine) that every NESPCore entry point keeps an order's escrow ledger exact. Escrow plus credits plus forfeits always equals deposits, settled, forfeited and cancelled orders hold nothing, an expired dispute can only be forfeited, an order id that has not been issued holds nothing, a forfeit goes only to the pool its fixed policy names (donation or locked), and only governance lowers the donation pool. Use it when a change touches money or lifecycle code in CONTRACTS/core/NESPCore.sol (create, deposit, accept, ready, approve, dispute, timeout settle, signed settle, cancel, forfeit, withdraw donation, extend), CONTRACTS/core/Types.sol, TESTS/formal/extract_model.py or TESTS/formal/EscrowLedgerSpec.sol, and before moving this skill's sync commit.
+description: Formal proof with the solc SMTChecker (CHC engine) that every NESPCore entry point keeps an order's escrow ledger exact. Escrow plus credits plus forfeits always equals deposits, settled, forfeited and cancelled orders hold nothing, an expired dispute can only be forfeited, an order id that has not been issued holds nothing, a forfeit goes only to the pool its policy names (donation or locked), the policy starts as Donate and only the client's setForfeitPolicy changes it while the order is Initialized, and only governance lowers the donation pool. Use it when a change touches money or lifecycle code in CONTRACTS/core/NESPCore.sol (create, deposit, accept, ready, approve, dispute, timeout settle, signed settle, cancel, forfeit, withdraw donation, extend, set forfeit policy), CONTRACTS/core/Types.sol, TESTS/formal/extract_model.py or TESTS/formal/EscrowLedgerSpec.sol, and before moving this skill's sync commit.
 ---
 
 # NESPCore escrow ledger proof
@@ -21,7 +21,7 @@ description: Formal proof with the solc SMTChecker (CHC engine) that every NESPC
 | P3 | A call that starts on an expired dispute credits nobody and leaves the order Disputing or Forfeited. Checked for approve, timeout settle, signed settle, cancel and forfeit. | `!expired \|\| (...)` |
 | P4 | A forfeit goes only to the account the order's policy names. Lock adds nothing to the donated total, Donate adds nothing to the locked total. | `_order.forfeitPolicy == Lock ? modelDonated == 0 : modelLocked == 0` |
 | P5 | For any token `probe`, `timeoutForfeit` adds exactly the forfeit to the pool its policy names, in the order's token, and every other entry except `withdrawDonation` leaves both pools of every token unchanged. | `donationBalance[probe] == donBefore (+ amount)`, same for `lockedForfeitBalance` |
-| P6 | The policy never changes after creation, and a create entry stores its input with Default stored as Donate. | `_order.forfeitPolicy == policyBefore` or the resolved input |
+| P6 | A create entry stores Donate. `setForfeitPolicy` succeeds only on an Initialized order, for its client, with an input other than Default; it stores the input and moves no funds. Every other entry keeps the policy, so nothing changes it once the order has left Initialized (issue #11). | `_order.forfeitPolicy == policyBefore`, `== ForfeitPolicy.Donate`, or the setter's `stateBefore == Initialized`, `msg.sender == clientBefore`, `policy != Default`, `_order.forfeitPolicy == policy` and the no-funds asserts |
 | P7 | An issued order holds Donate or Lock, never Default. Assumed before the call, checked after. | `_issuedHasPolicy()` |
 | P8 | `withdrawDonation`: only governance succeeds, the donation pool of its token drops by exactly the amount paid out, and every other pool, every locked balance and the order stay unchanged. | see `SpecLedgerWithdrawDonation` |
 
@@ -29,7 +29,7 @@ description: Formal proof with the solc SMTChecker (CHC engine) that every NESPC
 
 ## Coverage record
 
-Sync commit: `e42a957`
+Sync commit: `fd772e2`
 
 At that commit the models in `TESTS/formal/generated/` match `CONTRACTS/core/NESPCore.sol`, and every contract below was run. The baseline below says which asserts CHC proved and how the rest are covered.
 
@@ -45,6 +45,7 @@ At that commit the models in `TESTS/formal/generated/` match `CONTRACTS/core/NES
 | `_credit` | the three settle contracts and `SpecLedgerCancelOrder` |
 | `cancelOrder`, `timeoutForfeit` | `SpecLedgerCancelOrder`, `SpecLedgerTimeoutForfeit` |
 | `withdrawDonation` | `SpecLedgerWithdrawDonation` |
+| `setForfeitPolicy` | `SpecLedgerSetForfeitPolicy` |
 | `nonReentrant`, custom errors, the state variables the model copies, `CONTRACTS/core/Types.sol` | every `SpecLedger*` contract |
 
 Left out on purpose: `withdraw`, `getOrder`, `withdrawableOf`, `setGovernance`, `acceptGovernance`, `schedulePause`, `executePause`, `cancelPause`, `setFeeValidator`. `_verifySignature` is replaced by an oracle. The same map lives in `COVERAGE` and `NOT_COVERED` in `scripts/ledger`.
@@ -66,7 +67,7 @@ python3 TESTS/formal/extract_model.py --check                    # exit 1 when a
 ```bash
 python3 TESTS/formal/extract_model.py --check || python3 TESTS/formal/extract_model.py
 git diff -- TESTS/formal/generated/          # read it: every change must mirror the code change
-.claude/skills/formal-escrow-ledger/scripts/ledger run                                          # all 14 contracts, hours on this host (see the baseline)
+.claude/skills/formal-escrow-ledger/scripts/ledger run                                          # all 15 contracts, hours on this host (see the baseline)
 .claude/skills/formal-escrow-ledger/scripts/ledger run SpecLedgerCancelOrder SpecLedgerTimeoutForfeit   # what scope named
 ```
 
@@ -75,7 +76,7 @@ git diff -- TESTS/formal/generated/          # read it: every change must mirror
 - The helper picks `~/.local/share/svm/0.8.31/solc-0.8.31`, or `SOLC` when set. It needs solc 0.8.30 or later, because the 0.8.24 and 0.8.28 static builds cannot load libz3 4.13. The runner uses a `z3` on PATH, or `TESTS/formal/z3shim/z3` (libz3 via ctypes) when there is none.
 - Called directly, `TESTS/formal/run-smtchecker.sh` uses 120 s per query (`SMT_TIMEOUT_MS`). Logs go to `OUT_DIR` (default `out/smtchecker/<Contract>.log`).
 - The runner refuses to start when a model is stale. `TESTS/formal/run-smtchecker.sh` with no arguments also runs the creation, permission and payout proofs in `TESTS/formal/DirectCreateSpec.sol` (see `TESTS/formal/README.md`).
-- `python3 TESTS/formal/check_pool_frame.py` checks P4 and P5 for the twelve entries that never write a pool, from the call graph of the same model, in a second. Run it after every model change. It does not replace the CHC run for P1 to P3, P6 to P8, or for `timeoutForfeit` and `withdrawDonation`.
+- `python3 TESTS/formal/check_pool_frame.py` checks P4 and P5 for the thirteen entries that never write a pool (`setForfeitPolicy` included), from the call graph of the same model, in a second. Run it after every model change. It does not replace the CHC run for P1 to P3, P6 to P8, or for `timeoutForfeit` and `withdrawDonation`.
 
 ## Reading the result
 
@@ -84,7 +85,7 @@ Each contract prints `proved= unproved= counterexamples= errors=` and the spec l
 - **Counterexample.** Map the line to a property by its assert shape (`rg -n "assert\(" TESTS/formal/EscrowLedgerSpec.sol`). Through the z3shim solc prints no transaction trace. Work out the entry point and the start state (state, escrow, sender, clock, fee choice, signature verdict) that make the assert false. Tell it as steps in the code's words. Then replay it on the real contract with a forge test, or with the verify-nesp skill in `.claude/skills/verify-nesp`.
   - **Real bug.** The replay moves money wrongly on deployed bytecode. Report it, and change product code only if the user asks.
   - **Modeling error.** The start state cannot happen in NESPCore, or the trace depends on a `MODEL` line (signature oracle, fee range, ghost recorders, single order slot). P0 exists because the first version of this spec gave exactly that. It created an order over an id that already held escrow. Fix the spec or the extractor, and write down why.
-- **Unknown (exit 3).** Spacer gave up or hit the query timeout. That is not a proof and not a bug, and it never counts as a pass. Results flip with host load, because the timeout is wall-clock time, and when the spec file changes, because AST ids change. Rerun that contract alone on an idle host, then with a longer `SMT_TIMEOUT_MS`. A P4 or P5 unknown on an entry that `check_pool_frame.py` passes is covered by that check. Say so when you report it, and still record the CHC result as unknown. If any other assert stays unknown, split its `prove*` function into cases whose `require`s together cover every input. `SpecLedgerApproveReceipt` does that, with the client from Executing, the client from other states, and everyone else. Never add a `require` that drops inputs, and never weaken an assert to get a pass.
+- **Unknown (exit 3).** Spacer gave up or hit the query timeout. That is not a proof and not a bug, and it never counts as a pass. Results flip with host load, because the timeout is wall-clock time, and when the spec file changes, because AST ids change. Rerun that contract alone on an idle host, then with a longer `SMT_TIMEOUT_MS`. A P4 or P5 unknown on an entry that `check_pool_frame.py` passes is covered by that check. Say so when you report it, and still record the CHC result as unknown. If any other assert stays unknown, try a focused rerun. Copy its `prove*` function verbatim into a scratch spec file next to `EscrowLedgerSpec.sol` (it imports `EscrowLedgerHarness` from there) and delete every other assert. Deleting asserts only lets more paths reach the kept one, so a proof there is a proof of the original assert. Run it with `TESTS/formal/run-smtchecker.sh <Contract>`, keep the copy with the logs under `TESTS/formal/results/<commit>/`, and do not commit it as a spec. If that stays unknown, split the copy into cases whose `require`s together cover every input. `SpecLedgerApproveReceipt` does that in the committed spec, with the client from Executing, the client from other states, and everyone else. Never add a `require` that drops inputs, and never weaken an assert to get a pass.
 - **Errors.** "Error during interaction with the solver" happened during setup when `SMT_TIMEOUT_MS=300000` ran into the memory cap. Use a shorter timeout or, if RAM allows, a larger `LEDGER_MEM_KB`.
 
 ## Updating it after an intended change
@@ -95,38 +96,42 @@ Each contract prints `proved= unproved= counterexamples= errors=` and the spec l
 
 ## Baseline at the sync commit
 
-Run on 2026-12-08 with `ledger run` (600 s per query, 2.6 GB), solc 0.8.31 and z3 4.13.3 through the z3shim, on a 2-core host that other sessions shared for part of the time (load up to about 6). Logs, the file version of each run and the reasoning below are in `TESTS/formal/results/e42a957/`. Of 138 asserts, CHC proved 121, 17 were unknown, and there were no counterexamples. All 17 unknowns are P4 or P5 asserts of the twelve entries that never write a pool, and `check_pool_frame.py` covers them. Every P0 to P3 and P6 to P8 assert is proved by CHC.
+Run on 2026-12-09 with `ledger run` (600 s per query, 2.6 GB), solc 0.8.31 and z3 4.13.3 through the z3shim, on a 2-core host that other sessions loaded the whole time (load 4 to 9). Every run used the spec and models at the sync commit. Logs, commands and the focused-rerun files are in `TESTS/formal/results/fd772e2/`. Of 152 asserts, CHC proved 135, 17 were unknown, and there were no counterexamples. Sixteen unknowns are P5 asserts of the seven entries that never write a pool, and `check_pool_frame.py` covers them. The seventeenth is the locked-balance P5 of `timeoutForfeit` (line 434) for a `probe` that is not the order's token, which the frame check does not cover. The full contract ran five times (600 s four times, one of them starting at load 1.5; 1800 s once). Focused reruns proved the donation-pool P5 and the same-token case of the locked-balance P5, but not the other-token case, also when that case was split by policy. Every P0 to P4 and P6 to P8 assert is proved by CHC.
 
 | Contract | Asserts | Proved by CHC | Unknown | Time |
 |---|---|---|---|---|
-| `SpecLedgerCreateOrder` | 8 | 5 | P4, P5 x2 | 2166 s |
-| `SpecLedgerCreateAndDeposit`, `SpecLedgerDepositEscrow` | 8 each | 6 each | P5 x2 each | 1455 s, 1508 s |
-| `SpecLedgerAcceptOrder`, `SpecLedgerMarkReady`, `SpecLedgerRaiseDispute`, `SpecLedgerExtendDue`, `SpecLedgerExtendReview` | 8 each | 8 each | none | 131 to 334 s each |
-| `SpecLedgerApproveReceipt` | 27 | 23 | P5 x4 | 647 s |
-| `SpecLedgerTimeoutSettle` | 9 | 7, from two runs of the same text (one proved P1, the other P7) | P5 x2 | 2215 s, 2328 s |
-| `SpecLedgerSettleWithSigs` | 9 | 7: 5 in the full run, P1 and P7 in a focused rerun at 1800 s per query that keeps only those two asserts | P5 x2 | 2575 s, 487 s |
-| `SpecLedgerCancelOrder` | 9 | 7 | P5 x2 | 1424 s |
-| `SpecLedgerTimeoutForfeit` | 9 | 9 | none | 335 s |
-| `SpecLedgerWithdrawDonation` | 11 | 11 | none | 225 s |
+| `SpecLedgerCreateOrder`, `SpecLedgerCreateAndDeposit`, `SpecLedgerDepositEscrow` | 8 each | 6 each | P5 x2 each | 1368 s, 1395 s, 1401 s |
+| `SpecLedgerAcceptOrder`, `SpecLedgerMarkReady`, `SpecLedgerRaiseDispute`, `SpecLedgerExtendDue`, `SpecLedgerExtendReview` | 8 each | 8 each | none | 183 to 247 s each |
+| `SpecLedgerApproveReceipt` | 27 | 23: 22 in the full run, P1 of case 2 in a focused rerun that keeps only that assert (106 s at 1800 s per query) | P5 x4 | 1640 s |
+| `SpecLedgerTimeoutSettle`, `SpecLedgerSettleWithSigs`, `SpecLedgerCancelOrder` | 9 each | 7 each | P5 x2 each | 1422 s, 1539 s, 1381 s |
+| `SpecLedgerTimeoutForfeit` | 9 | 8: 7 in the full run (600 s twice, 1800 s once), the donation-pool P5 in a focused rerun | the locked-balance P5 when `probe` is another token | 1415 s |
+| `SpecLedgerSetForfeitPolicy` | 14 | 14 | none | 260 s |
+| `SpecLedgerWithdrawDonation` | 11 | 11 | none | 213 s |
 
-The eight create, deposit and window contracts and the last three ran on the spec at `0f1e641`. It differs from the sync commit only inside `SpecLedgerSettleWithSigs`, and the models are the same. A failing assert ends the call, so CHC proves each assert on the paths where the asserts before it hold. The only unproved asserts before a proved one are P4 and P5, which the frame check establishes.
+A failing assert ends the call, so CHC proves each assert on the paths where the asserts before it hold. The unproved asserts that come before a proved one are the frame-checked P5 asserts and line 434 of `proveTimeoutForfeit`, so P6 and P7 of `timeoutForfeit` are proved for the other-token case only where line 434 holds. Before issue #11 (`e42a957`) the same `SpecLedgerTimeoutForfeit` text was proved 9 of 9 in 335 s, and `timeoutForfeit` in the model differs only in a comment, and a run that started on a nearly idle host also left it unknown, so it most likely comes from the solver on this model rather than only from the load (an inference). It is still unknown, not proved. `invariant_LockedIsLockForfeits` samples it for ETH and one ERC-20.
 
 ## Shown to fail
 
-Each mutant was applied to a scratch copy of `CONTRACTS/core/NESPCore.sol`. The models were regenerated and the contract named was run at 60 s per query unless noted. The copy was then restored and checked byte for byte against the repo. Logs are in `TESTS/formal/results/e42a957/mutants/`.
+Each mutant was applied to a scratch copy of `CONTRACTS/core/NESPCore.sol`. `forge test` ran on the mutant, the models were regenerated and the contract named was run at 60 s per query unless noted. The copy was then restored and checked byte for byte against the repo. A mutant whose first run gave no counterexample was rerun, CHC only, at 300 s per query on a second copy. Logs are in `TESTS/formal/results/fd772e2/mutants/`.
 
 | Mutant | Contract run | Result |
 |---|---|---|
-| M1. `settleWithSigs` without the dispute-expiry check | `SpecLedgerSettleWithSigs` | counterexample on P3 at 120 s with the spec at the sync commit. With the spec at `0f1e641`, which passed `msg.data[0:0]` as the signatures, P3 was reported proved: the slice made the expired path look unreachable. That is why the proof now takes a `bytes calldata` argument. |
-| M2. `_settle` pays `amountToSeller` without taking the fee off | `SpecLedgerTimeoutSettle` | counterexample on P1 at 120 s (at 60 s the P1 query ended in a solver interaction error) |
-| M3. `_settle` keeps the escrow after crediting | `SpecLedgerTimeoutSettle` | counterexamples on P1 and P2 |
+| M1. `settleWithSigs` without the dispute-expiry check | `SpecLedgerSettleWithSigs` | 120 s and 300 s: the P1 query ends in a solver interaction error and P3 is unknown, no counterexample. A focused copy that keeps only P3 (`M1-focus-p3/`, 300 s): counterexample on P3 in 114 s |
+| M2. `_settle` pays `amountToSeller` without taking the fee off | `SpecLedgerTimeoutSettle` | counterexample on P1 at 120 s |
+| M3. `_settle` keeps the escrow after crediting | `SpecLedgerTimeoutSettle` | 60 s: no counterexample (5 proved, 4 unknown). 300 s: counterexample on P2 |
 | M4. `_depositEscrow` without `ErrOrderNotFound` | `SpecLedgerDepositEscrow` | counterexample on P0 |
 | M5. `timeoutForfeit` keeps the escrow after forfeiting | `SpecLedgerTimeoutForfeit` | counterexamples on P1 and P2 |
 | M6. `cancelOrder` keeps the escrow after refunding | `SpecLedgerCancelOrder` | counterexamples on P1 and P2 |
-| L1. `timeoutForfeit` sends a Lock order's forfeit to the donation pool | `SpecLedgerTimeoutForfeit` | counterexample on P4 |
-| L2. `withdrawDonation` debits the locked balance instead of the donation pool | `SpecLedgerWithdrawDonation` | counterexamples on both P8 pool asserts |
+| L1. `timeoutForfeit` sends a Lock order's forfeit to the donation pool | `SpecLedgerTimeoutForfeit` | 60 s: no counterexample (4 proved, 5 unknown). 300 s: counterexample on P4 |
+| L2. `withdrawDonation` debits the locked balance instead of the donation pool | `SpecLedgerWithdrawDonation` | counterexample on the P8 donation-pool assert |
 | L3. `_createOrder` adds 1 to the donation pool | `SpecLedgerCreateOrder` | counterexample on P5; `check_pool_frame.py` fails too |
-| L4. Default is no longer stored as Donate | `SpecLedgerCreateOrder` | counterexamples on P6 and P7 |
+| S1. `setForfeitPolicy` without the client check | `SpecLedgerSetForfeitPolicy`, `SpecPartyPermissions` | counterexample on D9 `msg.sender == client` in `SpecPartyPermissions`; all 14 ledger asserts unknown, no counterexample |
+| S2. `setForfeitPolicy` without the state check, so it works after acceptance | same | 60 s: no counterexample in either contract. 300 s: counterexample on the P6 assert `stateBefore == Initialized`, the other 13 ledger asserts proved; the same D9 assert in `SpecPartyPermissions` stayed unknown |
+| S3. `setForfeitPolicy` adds 1 to the donation pool | `SpecLedgerSetForfeitPolicy` | counterexample on P5; `check_pool_frame.py` fails too |
+| S4. a create entry stores Lock | `SpecLedgerCreateOrder`, `SpecDirectCreate` | counterexamples on P6 and on the D1 policy assert |
+| S5. `setForfeitPolicy` accepts Default | `SpecLedgerSetForfeitPolicy`, `SpecPartyPermissions` | counterexamples on P7 and on the D9 `policy != Default` assert |
+
+L4 (Default no longer stored as Donate) was retired with issue #11: a create entry takes no policy, so there is no Default to store. S4 checks the stored value instead. The creation mutants C1 to C3 are listed in `TESTS/formal/README.md`. S6 (`setForfeitPolicy` without `nonReentrant`) is outside CHC; only the `.cursor` reentrancy check catches it, and `forge test` passes on it.
 
 ## What the model trusts
 

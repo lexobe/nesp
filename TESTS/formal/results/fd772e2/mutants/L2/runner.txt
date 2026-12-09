@@ -1,0 +1,8 @@
+note: no z3 on PATH; using TESTS/formal/z3shim (libz3 via ctypes)
+solc: Version: 0.8.31+commit.fd3a2265.Linux.g++
+z3:   Z3 version 4.13.3 (libz3 shim)
+extract_model: TESTS/formal/generated/NESPCoreModel.sol is up to date
+extract_model: TESTS/formal/generated/NESPCoreEscrowModel.sol is up to date
+SpecLedgerWithdrawDonation proved=9   unproved=1   counterexamples=1   errors=0   418s  (/tmp/claude-1000/s/130166842906/scratchpad/final11/mutants/L2/SpecLedgerWithdrawDonation.log)
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:483:9:
+    unproved or violated at --> TESTS/formal/EscrowLedgerSpec.sol:484:9:

@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -238,7 +238,6 @@
+         order.state = OrderState.Cancelled;
+         uint256 amount = order.escrow;
+         if (amount > 0) {
+-            order.escrow = 0; // terminal clear
+             _credit(orderId, order.client, order.tokenAddr, amount, BalanceKind.Refund);
+         }
+         emit Cancelled(orderId, msg.sender);

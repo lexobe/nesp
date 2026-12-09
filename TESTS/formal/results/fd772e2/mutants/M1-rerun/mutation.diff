@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -302,7 +302,6 @@
+     ) external nonReentrant {
+         Order storage order = _orders[orderId];
+         if (order.state != OrderState.Disputing) revert ErrInvalidState();
+-        if (block.timestamp >= uint256(order.disputeStart) + uint256(order.disSec)) revert ErrExpired();
+         if (block.timestamp >= deadline) revert ErrExpired();
+         if (amountToSeller > order.escrow) revert ErrOverEscrow();
+ 

@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -348,7 +348,6 @@
+         order.state = OrderState.Forfeited;
+         uint256 amount = order.escrow;
+         if (amount > 0) {
+-            order.escrow = 0; // terminal clear
+             // WP §4.3 INV.8: the order's policy, frozen when it left Initialized, picks the one account the escrow goes to.
+             if (order.forfeitPolicy == ForfeitPolicy.Lock) {
+                 lockedForfeitBalance[order.tokenAddr] += amount;

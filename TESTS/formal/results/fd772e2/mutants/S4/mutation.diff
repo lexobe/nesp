@@ -1,0 +1,11 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -134,7 +134,7 @@
+         order.contractor = contractor;
+         order.tokenAddr = tokenAddr;
+         order.state = OrderState.Initialized;
+-        order.forfeitPolicy = ForfeitPolicy.Donate; // WP §2.6: every order starts as Donate
++        order.forfeitPolicy = ForfeitPolicy.Lock; // WP §2.6: every order starts as Donate
+         order.escrow = 0;
+         order.dueSec = dueSec;
+         order.revSec = revSec;

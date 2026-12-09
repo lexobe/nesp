@@ -1,0 +1,35 @@
+$ python3 TESTS/formal/check_payouts_split.py   (working tree = 53082f4 plus docs)
+ok    AnyStateHarness keeps every original function
+ok    AnyStateHarness only adds env* setters: ['envSetPolicy']
+ok    AnyStateHarness.envSetFeeVerdict unchanged
+ok    AnyStateHarness.envSetProgress unchanged
+ok    AnyStateHarness.envSetParties unchanged
+ok    AnyStateHarness.envSetBalance unchanged
+ok    AnyStateHarness._resetGhosts unchanged
+ok    AnyStateHarness.envSetPaused unchanged
+ok    AnyStateHarness.envSetNextOrderId unchanged
+ok    AnyStateHarness.envSetFeeValidator unchanged
+ok    SpecCancelPayouts inherits AnyStateHarness and nothing else
+ok    SpecCancelPayouts declares exactly one function
+ok    SpecCancelPayouts.proveCancelRefundsClient parameters ['orderId']
+ok    SpecCancelPayouts.proveCancelRefundsClient visibility/modifiers ['external']
+ok    SpecCancelPayouts.proveCancelRefundsClient body == original
+ok    SpecCancelPayouts.proveCancelRefundsClient adds no require
+      asserts kept: 6
+ok    SpecApprovePayouts inherits AnyStateHarness and nothing else
+ok    SpecApprovePayouts declares exactly one function
+ok    SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove parameters ['orderId']
+ok    SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove visibility/modifiers ['external']
+ok    SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove body == original with viaTimeout = false
+ok    SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove adds no require
+      asserts kept: 2
+ok    SpecTimeoutPayouts inherits AnyStateHarness and nothing else
+ok    SpecTimeoutPayouts declares exactly one function
+ok    SpecTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout parameters ['orderId']
+ok    SpecTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout visibility/modifiers ['external']
+ok    SpecTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout body == original with viaTimeout = true
+ok    SpecTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout adds no require
+      asserts kept: 2
+ok    SpecForPayouts is gone (no duplicate proofs)
+input union: viaTimeout in {false, true} -> ViaApprove (false) + ViaTimeout (true); orderId, sender, value, time and start state free in both
+exit=0

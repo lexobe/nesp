@@ -1,0 +1,10 @@
+--- a/CONTRACTS/core/NESPCore.sol
++++ b/CONTRACTS/core/NESPCore.sol
+@@ -168,6 +168,7 @@
+         if (msg.sender != order.client) revert ErrUnauthorized();
+         if (policy == ForfeitPolicy.Default) revert ErrInvalidState();
+         order.forfeitPolicy = policy;
++        donationBalance[order.tokenAddr] += 1;
+         emit ForfeitPolicySet(orderId, policy);
+     }
+ 
