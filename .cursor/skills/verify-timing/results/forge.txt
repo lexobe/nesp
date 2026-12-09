@@ -1,20 +1,14 @@
-Compiling 55 files with Solc 0.8.24
-Solc 0.8.24 finished in 9.74s
-Compiler run successful with warnings:
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/NESP.sol
-
-Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
---> /home/lexobe/workspaces/nesp-issue-8/CONTRACTS/interfaces/INESP.sol
-
+Compiling 7 files with Solc 0.8.24
+Solc 0.8.24 finished in 7.93s
+Compiler run successful!
 
 Ran 4 tests for harness/Timing.t.sol:TimingSkillTest
-[PASS] test_dispute_boundary_blocks_signature_settle() (gas: 513653)
-[PASS] test_due_boundary_is_complementary() (gas: 849030)
-[PASS] test_review_boundary_allows_only_timeout_settle() (gas: 1026043)
-[PASS] test_windows_extend_only_forward_and_dis_is_fixed() (gas: 706118)
-Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 10.06ms (2.41ms CPU time)
+[PASS] test_dispute_boundary_blocks_signature_settle() (gas: 513141)
+[PASS] test_due_boundary_is_complementary() (gas: 848030)
+[PASS] test_review_boundary_allows_only_timeout_settle() (gas: 1025043)
+[PASS] test_windows_extend_only_forward_and_dis_is_fixed() (gas: 705705)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 11.93ms (4.83ms CPU time)
 
-Ran 1 test suite in 34.18ms (10.06ms CPU time): 4 tests passed, 0 failed, 0 skipped (4 total tests)
+Ran 1 test suite in 40.65ms (11.93ms CPU time): 4 tests passed, 0 failed, 0 skipped (4 total tests)
 
 Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

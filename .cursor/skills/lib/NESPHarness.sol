@@ -49,17 +49,17 @@ abstract contract NESPHarness is Test {
 
     function _ethOrder() internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        id = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);
     }
 
     function _ethOrderWithFee(uint16 bps) internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, bps, ForfeitPolicy.Default);
+        id = core.createOrder(address(0), contractor, DUE, REV, DIS, feeTo, bps);
     }
 
     function _erc20Order() internal returns (uint256 id) {
         vm.prank(client);
-        id = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0, ForfeitPolicy.Default);
+        id = core.createOrder(address(token), contractor, DUE, REV, DIS, address(0), 0);
     }
 
     function _depositEth(uint256 id, uint256 amount) internal {

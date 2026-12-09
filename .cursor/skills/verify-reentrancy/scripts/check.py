@@ -33,6 +33,7 @@ MUST_GUARD = (
     "timeoutForfeit",
     "withdraw",
     "withdrawDonation",
+    "setForfeitPolicy",
 )
 
 
