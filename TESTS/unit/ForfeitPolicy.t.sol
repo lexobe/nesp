@@ -293,6 +293,35 @@ contract ForfeitPolicyTest is BaseTest {
         }
     }
 
+    /// The checks run in the order SIA4 lists them: state, then caller, then the value. So a non-client on an order
+    /// outside Initialized gets ErrInvalidState, and a non-client passing Default on an Initialized order gets
+    /// ErrUnauthorized.
+    function test_Setter_ChecksStateThenCallerThenValue() public {
+        address[3] memory others = [contractor, thirdParty, governance];
+        uint256 init = _funded(address(0), ForfeitPolicy.Donate, 1 ether);
+        uint256 exec = _funded(address(0), ForfeitPolicy.Lock, 1 ether);
+        _toExecuting(exec);
+        uint256 cancelled = _funded(address(0), ForfeitPolicy.Lock, 1 ether);
+        vm.prank(contractor);
+        core.cancelOrder(cancelled);
+        for (uint256 i = 0; i < 3; i++) {
+            for (uint8 p = 0; p < 3; p++) {
+                vm.prank(others[i]);
+                vm.expectRevert(NESPCore.ErrInvalidState.selector);
+                core.setForfeitPolicy(exec, ForfeitPolicy(p));
+                vm.prank(others[i]);
+                vm.expectRevert(NESPCore.ErrInvalidState.selector);
+                core.setForfeitPolicy(cancelled, ForfeitPolicy(p));
+            }
+            vm.prank(others[i]);
+            vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+            core.setForfeitPolicy(init, ForfeitPolicy.Default);
+        }
+        assertEq(_policy(init), uint8(ForfeitPolicy.Donate), "initialized unchanged");
+        assertEq(_policy(exec), uint8(ForfeitPolicy.Lock), "executing unchanged");
+        assertEq(_policy(cancelled), uint8(ForfeitPolicy.Lock), "cancelled unchanged");
+    }
+
     function _expectFrozen(uint256 id, ForfeitPolicy attempt, uint8 want) internal {
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
