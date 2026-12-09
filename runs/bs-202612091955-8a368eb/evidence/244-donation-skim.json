@@ -1,0 +1,23 @@
+{
+  "label": "donation-skim",
+  "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+  "sig": "donationBalance(address)(uint256)",
+  "args": [
+    "0x699e56cce52a9d56211e6162e027302832912e73"
+  ],
+  "result": "1000000000000000000 [1e18]",
+  "equals": "1000000000000000000",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view donationBalance(address)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "value": "0",
+    "data": "0x3b8a5e27000000000000000000000000699e56cce52a9d56211e6162e027302832912e73",
+    "block": 69624499,
+    "timestamp": 1796846768,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000"
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "label": "withdraw-donation-zero",
+  "action": {
+    "role": "gov",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "sig": "withdrawDonation(address,address,uint256)",
+    "args": [
+      "0x0000000000000000000000000000000000000000",
+      "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+      "0"
+    ],
+    "value": null
+  },
+  "expected_revert": "ErrZeroAmount",
+  "error": "ErrZeroAmount",
+  "revert_data": "0x608294ac",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x0",
+    "cumulativeGasUsed": "0x26597",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x9413525468737f93f342d149e06e85c4c1a2293b96a7e037aaa8e4090309f4f1",
+    "transactionIndex": "0x3",
+    "blockHash": "0x27b46417f31d291c283ae61019ab56962c6addf1baa8a6a80438be1ddc31cf1f",
+    "blockNumber": "0x42662c6",
+    "gasUsed": "0x72c7",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0xf78137cdb920bf021ffce964bf4d48e729991dca",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "contractAddress": null,
+    "l1GasPrice": "0x42cf",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x1f9de",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x5e2",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "outcome": "revert",
+  "replay": {
+    "kind": "tx",
+    "label": "withdraw-donation-zero",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "value": "0",
+    "data": "0xec99a70d0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000f78137cdb920bf021ffce964bf4d48e729991dca0000000000000000000000000000000000000000000000000000000000000000",
+    "block": 69624518,
+    "timestamp": 1796846772,
+    "ok": false,
+    "ret": "0x608294ac",
+    "tx": "0x9413525468737f93f342d149e06e85c4c1a2293b96a7e037aaa8e4090309f4f1",
+    "logs": []
+  },
+  "checks": [
+    {
+      "check": "expected revert ErrZeroAmount",
+      "pass": true
+    },
+    {
+      "check": "mined and reverted in block 69624518",
+      "pass": true
+    },
+    {
+      "check": "not out of gas (29383 of 1500000)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
