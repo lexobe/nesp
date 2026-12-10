@@ -709,8 +709,8 @@ def view_replay(st, to, sig, args):
             "block": bn, "timestamp": ts, "ok": True, "ret": raw}
 
 
-def read_order(st, oid):
-    raw = call_raw(st, "core", "getOrder(uint256)", [str(oid)])[2:]
+def read_order(st, oid, target="core"):
+    raw = call_raw(st, target, "getOrder(uint256)", [str(oid)])[2:]
     words = [raw[i:i + 64] for i in range(0, len(raw), 64)]
     order = {}
     for (name, kind), w in zip(ORDER_FIELDS, words):
@@ -1173,6 +1173,7 @@ def write_env(st):
             "export CREATE_ORDER='createOrder(address,address,uint48,uint48,uint48,address,uint16)'",
             "export CREATE_AND_DEPOSIT='createAndDeposit(address,address,uint48,uint48,uint48,address,uint16,uint256)'",
             "export SET_FORFEIT_POLICY='setForfeitPolicy(uint256,uint8)'",
+            "export SET_CONTRACTOR='setContractor(uint256,address)'",
             "export WITHDRAW_DONATION='withdrawDonation(address,address,uint256)'",
             "export SETTLE_WITH_SIGS='settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)'",
         ] + ["export %s='%s'" % (k.upper(), v) for k, v in st["contracts"].items()] + [
@@ -1331,15 +1332,22 @@ def cmd_check(argv):
 
 
 def cmd_check_order(argv):
+    target = "core"
+    if "--to" in argv:
+        i = argv.index("--to")
+        if i + 1 >= len(argv):
+            die("check-order --to needs a contract name or address")
+        target = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) < 3:
-        die("usage: nespv check-order LABEL ORDER_ID FIELD=VALUE...")
+        die("usage: nespv check-order LABEL ORDER_ID [--to TARGET] FIELD=VALUE...")
     st = load()
     lab, oid = argv[:2]
     done = resumed(st, lab)
     if done is not None:
         return 0 if all(c["pass"] for c in done.get("checks", [])) else 1
     guard_chain(st)
-    order = read_order(st, oid)
+    order = read_order(st, oid, target)
     results = []
     for spec in argv[2:]:
         field, _, want = spec.partition("=")
@@ -1347,9 +1355,9 @@ def cmd_check_order(argv):
             die("unknown order field %r. Fields are %s." % (field, ", ".join(order)))
         results.append((field, order[field], want, matches(st, order[field], want)))
     n = seq(st)
-    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "orderId": oid, "order": order, "checks": [
+    ev(st, "%s-%s.json" % (n, lab)).write_text(json.dumps({"label": lab, "orderId": oid, "to": resolve_to(st, target), "order": order, "checks": [
         {"field": f, "actual": a, "want": w, "pass": p} for f, a, w, p in results],
-        "replay": view_replay(st, "core", "getOrder(uint256)", [str(oid)])}, indent=2))
+        "replay": view_replay(st, target, "getOrder(uint256)", [str(oid)])}, indent=2))
     lines = ["[%s %s] order %s" % (n, lab, oid)] + ["  %-12s %s, want %s: %s" % (f, a, w, "PASS" if p else "FAIL") for f, a, w, p in results]
     print("\n".join(lines))
     journal(st, "\n".join(lines))

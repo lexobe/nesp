@@ -1,0 +1,106 @@
+ready: NESPCore 0x5fbdb2315678afecb367f032d93f642f64180aa3 on http://127.0.0.1:50831 (chain 31337, anvil pid 4083621)
+export NESPV_RUN=/tmp/nesp-issue20-features/issue20-select
+source "$NESPV_RUN/state/env.sh"
+ok    anvil process 4083621 is ours: anvil --host 127.0.0.1 --port 50831 --chain-id 31337 --accounts 10 --balance 100
+ok    port 50831 owned by pid 4083621: LISTEN 0      128    127.0.0.1:50831 0.0.0.0:* users:(("anvil",pid=4083621,fd=9))
+ok    rpc is loopback: http://127.0.0.1:50831
+ok    chain id is 31337: 31337
+ok    NESPCore has code at 0x5fbdb2315678afecb367f032d93f642f64180aa3: 14829 bytes
+ok    governance is gov: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+ok    not paused: false
+info  nextOrderId 1, block time 1796918488
+ok    deployed build matches the checkout: launched 3c98b14f1f08bd52 at 7563208, checkout now 3c98b14f1f08bd52
+[001 choose-open] client createAndDeposit ok tx=0x987db991dd7e914f270b216dc388e7f1aae134e99d93af7e7ff8a44728b13984 block=8 gas=178276
+  OrderCreated orderId=1 client=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  EscrowDeposited orderId=1 from=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=1 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+[002 choose-pending] order 1
+  client       0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client), want 0x70997970c51812dc3a010c7d01b50e0d17dc79c8: PASS
+  contractor   0x0000000000000000000000000000000000000000(ETH/zero), want 0x0000000000000000000000000000000000000000: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+  state        Initialized, want Initialized: PASS
+[003 choose-no-seller] contractor acceptOrder REVERT ErrUnauthorized tx=0x6a001142c1daf7523df6c160b05deac4e97dcf3247d38dcd2b54f205caa8e719 block=9
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 9: PASS
+  not out of gas (30971 of 1500000): PASS
+[004 choose-not-client] outsider setContractor REVERT ErrUnauthorized tx=0xe969576e2465df4d77da33e8eb9b4d271abafe2f592ba98ca7eb7998460e570f block=10
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 10: PASS
+  not out of gas (31611 of 1500000): PASS
+[005 choose-before] balances (wei)
+  who                               eth                      token       withdrawable_eth     withdrawable_token
+  gov            9999995996437704291701                          0                      0                      0
+  client         9999999926194626133348  1000000000000000000000000                      0                      0
+  contractor     9999999988914109469467  1000000000000000000000000                      0                      0
+  newgov        10000000000000000000000                          0                      0                      0
+  outsider       9999999990096476705842  1000000000000000000000000                      0                      0
+  feeto         10000000000000000000000                          0                      0                      0
+  core                    1000000000000                          0                      0                      0
+  donationBalance eth=0 token=0
+  lockedForfeitBalance eth=0 token=0
+[006 choose-a] client setContractor ok tx=0xb2e593afe088f8d56b89fe055a95e58fa97799994c2407fc30af465ba0268cb9 block=11 gas=53124
+  ContractorSet orderId=1 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  expect ContractorSet.previousContractor=0x0000000000000000000000000000000000000000: PASS
+  expect ContractorSet.newContractor=contractor: PASS
+[007 choose-b] client setContractor ok tx=0xd460024231cd0571e001054ede126766bfdec1edac45c0508bd13a642f7e20f2 block=12 gas=36036
+  ContractorSet orderId=1 previousContractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) newContractor=0x15d34aaf54267db7d7c367839aaf71a00a2c6a65(outsider)
+  events ContractorSet (saw ContractorSet): PASS
+[008 choose-a-replaced] contractor acceptOrder REVERT ErrUnauthorized tx=0x2f6cbc1914a7586ee93aa1bf6937a6b108daf77536342bdfa90c4da110dfe88e block=13
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 13: PASS
+  not out of gas (31108 of 1500000): PASS
+[009 choose-a-cannot-cancel] contractor cancelOrder REVERT ErrUnauthorized tx=0x1f2729da0cfda871071290a9f88099669b794c0ffa1d12c74fa01e8f8dd374c4 block=14
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 14: PASS
+  not out of gas (33113 of 1500000): PASS
+[010 choose-clear] client setContractor ok tx=0xfe219ca48b1ea821ac594bc01ee89ddec20ce75ff009660ed9cbabc6d292ba40 block=15 gas=30996
+  ContractorSet orderId=1 previousContractor=0x15d34aaf54267db7d7c367839aaf71a00a2c6a65(outsider) newContractor=0x0000000000000000000000000000000000000000(ETH/zero)
+  events ContractorSet (saw ContractorSet): PASS
+[011 choose-a-again] client setContractor ok tx=0xa9e1ae6b1d71cbd5bdc7600f8e18e6e60e61ebdaf3f053b43831ae5691528147 block=16 gas=53124
+  ContractorSet orderId=1 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+[012 choose-unchanged-terms] order 1
+  client       0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client), want 0x70997970c51812dc3a010c7d01b50e0d17dc79c8: PASS
+  contractor   0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor), want 0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+  forfeitPolicy Donate, want Donate: PASS
+  state        Initialized, want Initialized: PASS
+[013 choose-after] balances (wei)
+  who                               eth                      token       withdrawable_eth     withdrawable_token
+  gov            9999995996437704291701                          0                      0                      0
+  client         9999999890502069609916  1000000000000000000000000                      0                      0
+  contractor     9999999976287678658556  1000000000000000000000000                      0                      0
+  newgov        10000000000000000000000                          0                      0                      0
+  outsider       9999999990096476705842  1000000000000000000000000                      0                      0
+  feeto         10000000000000000000000                          0                      0                      0
+  core                    1000000000000                          0                      0                      0
+  donationBalance eth=0 token=0
+  lockedForfeitBalance eth=0 token=0
+[014 choose-accept] contractor acceptOrder ok tx=0x5ef506a25bf4a69c329e89850df5e952e2d70a068ded1b9769c0829cec68954b block=17 gas=40012
+  Accepted orderId=1 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+[015 choose-too-late] client setContractor REVERT ErrInvalidState tx=0x3a89f9ac5b81e3382b69e7cbda38d7f6b59db70d921ba8bfffbeced733ae7286 block=18
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 18: PASS
+  not out of gas (31483 of 1500000): PASS
+[016 choose-frozen] order 1
+  contractor   0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor), want 0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+  state        Executing, want Executing: PASS
+[017 choose-approve] client approveReceipt ok tx=0x48b3153dcee0a49a927a72ea859e16dec16002207978dda4868d7635b95180f4 block=19 gas=63699
+  BalanceCredited orderId=1 to=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Payout
+  Settled orderId=1 amountToSeller=1000000000000 escrow=1000000000000 actor=Client
+  events BalanceCredited,Settled (saw BalanceCredited,Settled): PASS
+[018 choose-withdraw] contractor withdraw ok tx=0xee47e783b63cd01df8d4e373b4195c837e414fea9d1c2d98f9687bf716fe911b block=20 gas=33137
+  BalanceWithdrawn to=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+[019 choose-complete] order 1
+  contractor   0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor), want 0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc: PASS
+  escrow       0, want 0: PASS
+  state        Settled, want Settled: PASS
+stopped anvil pid 4083621
+evidence kept in /tmp/nesp-issue20-features/issue20-select/evidence (24 files)
+feature select-contractor.md: PASS
+evidence: /tmp/nesp-issue20-features/issue20-select/evidence

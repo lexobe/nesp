@@ -51,6 +51,7 @@ ENTRIES = {
     "settleWithSigs": "SpecLedgerSettleWithSigs",
     "cancelOrder": "SpecLedgerCancelOrder",
     "setForfeitPolicy": "SpecLedgerSetForfeitPolicy",
+    "setContractor": "SpecLedgerSetContractor",
 }
 POOLS = ("donationBalance", "lockedForfeitBalance")
 GHOSTS = ("modelDonated", "modelLocked")

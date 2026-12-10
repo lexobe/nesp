@@ -213,23 +213,26 @@ contract InvariantTest is StdInvariant, Test {
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice INV.11: Order anchors (client/contractor/tokenAddr) never change
-     * @dev Verified by storing initial values and checking they remain constant
-     *
-     * Note: This is implicitly verified since Solidity doesn't allow modifying
-     * struct fields externally, but we can check for zero addresses (which would
-     * indicate memory corruption or other critical issues)
+     * @notice Client and asset stay fixed; contractor changes only through the client's Initialized setter.
+     * @dev #20 permits unassigned Initialized orders and their cancellations, never an unassigned accepted order.
      */
-    function invariant_AnchorsNeverZero() public view {
+    function invariant_ContractorLifecycleAndImmutableAnchors() public view {
+        assertFalse(handler.ghost_contractorSetterBreach(), "contractor setter permission/state breach");
         uint256 nextId = core.nextOrderId();
 
         for (uint256 i = 1; i < nextId; i++) {
             Order memory order = core.getOrder(i);
 
-            // Anchors must never be zero (would indicate memory corruption)
             assertTrue(order.client != address(0), "INV.11 violation: client is zero address");
-            assertTrue(order.contractor != address(0), "INV.11 violation: contractor is zero address");
-            // tokenAddr CAN be zero (represents ETH)
+            assertEq(order.client, handler.ghost_client(i), "client changed");
+            assertEq(order.tokenAddr, handler.ghost_token(i), "asset changed");
+            assertEq(order.contractor, handler.ghost_contractor(i), "contractor changed outside setter");
+            if (handler.ghost_leftInitialized(i)) {
+                assertEq(order.contractor, handler.ghost_frozenContractor(i), "contractor changed after leaving Initialized");
+            }
+            if (order.state != OrderState.Initialized && order.state != OrderState.Cancelled) {
+                assertTrue(order.contractor != address(0), "accepted without contractor");
+            }
         }
     }
 

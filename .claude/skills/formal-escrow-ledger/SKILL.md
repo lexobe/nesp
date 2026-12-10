@@ -46,6 +46,7 @@ At that commit the models in `TESTS/formal/generated/` match `CONTRACTS/core/NES
 | `cancelOrder`, `timeoutForfeit` | `SpecLedgerCancelOrder`, `SpecLedgerTimeoutForfeit` |
 | `withdrawDonation` | `SpecLedgerWithdrawDonation` |
 | `setForfeitPolicy` | `SpecLedgerSetForfeitPolicy` |
+| `setContractor` | `SpecLedgerSetContractor` (issue #20) |
 | `nonReentrant`, custom errors, the state variables the model copies, `CONTRACTS/core/Types.sol` | every `SpecLedger*` contract |
 
 Left out on purpose: `withdraw`, `getOrder`, `withdrawableOf`, `setGovernance`, `acceptGovernance`, `schedulePause`, `executePause`, `cancelPause`, `setFeeValidator`. `_verifySignature` is replaced by an oracle. The same map lives in `COVERAGE` and `NOT_COVERED` in `scripts/ledger`.
@@ -162,3 +163,9 @@ visible; rerun and independently review the projection argument before changing 
 - `withdraw`, that is, whether credits can be withdrawn exactly once. Foundry tests cover it.
 - Solvency across orders. The sum of all `_balances`, escrows, donation pools and locked balances is not compared with the tokens and ETH the contract holds. Orders do not interact in this model.
 - Signature validity (EIP-712, ECDSA, ERC-1271), governance, the pause timelock, events, reentrancy and the exact fee amount.
+
+## Issue #20: unassigned contractor and pre-acceptance assignment
+
+The current model allows a zero contractor at creation. The client may set, replace or clear it only while Initialized; acceptance requires the nonzero current contractor. Creation no longer proves that every created contractor is nonzero: SpecDirectCreate retains caller/client and self-dealing guarantees, SpecContractorAssignment proves unassigned creation and all other order fields unchanged by assignment, and SpecPartyPermissions proves nonzero current acceptance. Executing and later reachable orders have a fixed nonzero contractor; arbitrary harness states remain explicit abstractions.
+
+SpecLedgerSetContractor retains P0/P1/P2/P3/P5/P6/P7, checks no ghost deposit/credit/forfeit/payout, checks both arbitrary-probe pools and nonce preservation. It does not change signature or epoch semantics. The model scope map and pool-frame checker include this entry. The old fd772e2 baseline is historical, not a claim that the changed creation/acceptance/model is already covered. New model fingerprints and complete positive/negative local-state reruns require review; do not move the sync commit merely because a CI job allows baseline unknowns. Local first new assignment and ledger queries each proved 15 asserts with no unknown/counterexample/tool error; final-commit CI and independent review still required.

@@ -100,7 +100,6 @@ contract SpecDirectCreate is AnyStateHarness {
 
     function proveCreateRejectsInvalidParties(address contractor) external {
         createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
-        assert(contractor != address(0));
         assert(contractor != msg.sender);
     }
 }
@@ -139,6 +138,7 @@ contract SpecPartyPermissions is AnyStateHarness {
         address contractor = _orders[orderId].contractor;
         acceptOrder(orderId);
         assert(msg.sender == contractor);
+        assert(contractor != address(0));
     }
 
     function proveMarkReadyOnlyContractor(uint256 orderId) external {

@@ -47,6 +47,7 @@ jobs:
           name: testnet-rehearsal
           path: |
             rehearsal.log
+            ${{ runner.temp }}/rehearsal/budget.json
             ${{ runner.temp }}/rehearsal/state
             !${{ runner.temp }}/rehearsal/state/.git
           retention-days: 30

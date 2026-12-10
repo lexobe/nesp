@@ -288,10 +288,10 @@ contract DirectCreateTest is BaseTest {
         );
     }
 
-    function test_CreateOrder_RevertsOnZeroContractor() public {
+    function test_CreateOrder_AllowsUnassignedContractor() public {
         vm.prank(client);
-        vm.expectRevert(NESPCore.ErrZeroAddress.selector);
-        core.createOrder(address(0), address(0), 0, 0, 0, address(0), 0);
+        uint256 id = core.createOrder(address(0), address(0), 0, 0, 0, address(0), 0);
+        assertEq(core.getOrder(id).contractor, address(0));
     }
 
     function test_CreateOrder_RevertsWhenPaused() public {
@@ -743,7 +743,7 @@ contract DirectCreateTest is BaseTest {
 
     function testFuzz_CreateOrder_RevertsIffInvalid(address caller, address contractor_) public {
         vm.assume(caller != address(0));
-        bool valid = contractor_ != address(0) && contractor_ != caller;
+        bool valid = contractor_ != caller;
         vm.prank(caller);
         try core.createOrder(address(0), contractor_, 0, 0, 0, address(0), 0) returns (uint256 id) {
             assertTrue(valid, "invalid parameters were accepted");

@@ -1,0 +1,5 @@
+Warning: CHC: Assertion violation happens here.
+  --> TESTS/formal/ConcreteNegativeSpec.sol:18:9:
+   |
+18 |         assert(modelCreditsOutsideParties == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

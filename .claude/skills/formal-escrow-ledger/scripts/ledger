@@ -55,6 +55,7 @@ COVERAGE = {
     "timeoutForfeit": ["SpecLedgerTimeoutForfeit"],
     "withdrawDonation": ["SpecLedgerWithdrawDonation"],
     "setForfeitPolicy": ["SpecLedgerSetForfeitPolicy"],
+    "setContractor": ["SpecLedgerSetContractor"],
 }
 # Functions the proofs leave out on purpose (see SKILL.md "Not covered"), or replace with an oracle.
 NOT_COVERED = {
@@ -75,6 +76,8 @@ def sync_commit():
 
 
 def function_text(src, name):
+    if not re.search(r"^    function " + re.escape(name) + r"\(", src, re.M):
+        return None
     try:
         return extract_model.extract_function(src, name)
     except SystemExit:

@@ -237,6 +237,22 @@ contract ReentrancySkillTest is NESPHarness {
         assertEq(core.getOrder(id).escrow, 1 ether);
     }
 
+    function test_deposit_callback_cannot_change_contractor() public {
+        CallbackToken taxed = new CallbackToken(core);
+        taxed.mint(client, 50 ether);
+        vm.prank(address(taxed));
+        uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
+        taxed.arm(id, abi.encodeCall(core.setContractor, (id, stranger)));
+        vm.startPrank(client);
+        taxed.approve(address(core), 1 ether);
+        core.depositEscrow(id, 1 ether);
+        vm.stopPrank();
+        assertTrue(taxed.entered());
+        assertFalse(taxed.innerSucceeded());
+        assertEq(core.getOrder(id).contractor, contractor);
+        assertEq(core.getOrder(id).escrow, 1 ether);
+    }
+
     function test_withdraw_callback_cannot_withdraw_twice() public {
         ReenterPull puller = new ReenterPull(core, abi.encodeWithSignature("withdraw(address)", address(0)));
         vm.deal(address(puller), 1 ether);

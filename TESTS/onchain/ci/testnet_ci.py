@@ -38,6 +38,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import pathlib
 import shutil
 import subprocess
@@ -46,6 +47,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from candidate_pin import new_deployment_blocker
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 NESPV = REPO / ".claude" / "skills" / "verify-nesp" / "scripts" / "nespv"
@@ -62,7 +64,7 @@ EX_WAIT, EX_TEMPFAIL, EX_SHORT = 100, 75, 3
 DEPLOYED = {"core": "NESPCore", "token": "MockERC20", "validator": "AlwaysYesValidator"}
 # the steps a reviewer checks first, in run order; every transaction is in the evidence
 KEY_PREFIXES = ("deploy-", "fund-", "core2-schedule", "core2-cancel-pause", "core2-execute", "core2-set-governance", "core2-accept-governance",
-                "core2-deposit-after", "sweep-")
+                "core2-deposit-after", "op-", "sweep-")
 KEY_WORDS = ("set-policy", "withdraw", "forfeit", "settle", "1271", "approve", "accept")
 BT = chr(96)
 
@@ -155,6 +157,44 @@ def emit(out):
     return 0
 
 
+def release_policy():
+    if os.environ.get("TESTNET_REHEARSAL") == "1":
+        # A fresh disposable node has no public predecessor. This exception is
+        # confined to loopback RPC and disabled state pushes, never public CI/CD.
+        from urllib.parse import urlparse
+        if urlparse(RPC).hostname not in ("localhost", "127.0.0.1", "::1") or os.environ.get("TESTNET_STATE_PUSH") != "0":
+            die("rehearsal policy requires loopback RPC and disabled state pushes")
+        return {"issue": 20}
+    return load_json(REPO / "TESTS/onchain/ci/release.json", {})
+
+
+def predecessor_blocker(current, policy):
+    predecessor = policy.get("predecessor_run")
+    if not predecessor:
+        return ""
+    old = current.get("runs", {}).get(predecessor, {})
+    if old.get("stage") != "done" or (policy.get("require_predecessor_success") and old.get("status") != "done"):
+        return "queued behind predecessor %s, stage=%s status=%s; no replacement or new deployment" % (
+            predecessor, old.get("stage", "absent"), old.get("status", "absent"))
+    return ""
+
+
+def predecessor_workflow_blocker(current, policy):
+    if not policy.get("require_predecessor_workflow_success"):
+        return ""
+    old = current.get("runs", {}).get(policy["predecessor_run"], {})
+    jobs = old.get("jobs", [])
+    url = jobs[-1].get("actions_run", "") if jobs else ""
+    match = re.fullmatch(r"https://github.com/([^/]+/[^/]+)/actions/runs/(\d+)", url)
+    if not match or match[1] != os.environ.get("GITHUB_REPOSITORY", "lexobe/nesp"):
+        return "predecessor final workflow evidence missing; do not start another release"
+    action = json.loads(sh(["gh", "api", "repos/%s/actions/runs/%s" % (match[1], match[2])]).stdout)
+    if action.get("status") != "completed" or action.get("conclusion") != "success":
+        return "predecessor final workflow %s is %s/%s; public audit/report must succeed before a new release" % (
+            url, action.get("status"), action.get("conclusion"))
+    return ""
+
+
 def gate(a):
     st = State(a.state)
     out = {"act": "false", "mode": "none", "run_id": "", "commit": "", "stage": "", "ci_run": "", "reason": ""}
@@ -183,7 +223,7 @@ def gate(a):
         out.update(run_id=active, commit=r["commit"], stage=r["stage"], ci_run=r.get("ci_run", ""))
         later = ""
         if cand and cand["core"] != r["runtime_sha256"]:
-            later = "; main %s builds a different NESPCore and deploys once this run ends" % cand["commit"][:7]
+            later = "; candidate %s builds a different NESPCore; new deployment still requires this run to end and the canonical pin/CI gates" % cand["commit"][:7]
         if r.get("status") in ("failed", "blocked"):
             if not a.retry:
                 out["reason"] = "run %s is %s at %s; dispatch the workflow with retry to continue it or force_new to replace it%s" % (
@@ -204,6 +244,18 @@ def gate(a):
     if not cand:
         out["reason"] = "no active run, and main has no successful CI build to deploy"
         return emit(out)
+    policy_path = getattr(a, "release_policy", "")
+    policy = load_json(policy_path) if policy_path else release_policy()
+    if policy is None:
+        die("missing candidate release policy: " + policy_path)
+    blocker = new_deployment_blocker(cand["commit"], getattr(a, "release_pin", ""))
+    if blocker:
+        out["reason"] = blocker
+        return emit(out)
+    blocker = predecessor_blocker(st.cur, policy)
+    if blocker:
+        out["reason"] = blocker
+        return emit(out)
     # a finished run of the same bytecode, passed or failed, is never redeployed on its own: a failed acceptance needs a
     # person to look, and a schedule that redeployed it every two hours would spend the budget on the same failure
     ended = [(rid, r.get("status")) for rid, r in st.cur["runs"].items() if r["runtime_sha256"] == cand["core"] and r.get("stage") == "done"]
@@ -211,6 +263,10 @@ def gate(a):
         rid, status = ended[-1]
         out["reason"] = "NESPCore runtime %s of main %s was already deployed by run %s, which ended %s%s" % (
             cand["core"][:12], cand["commit"][:7], rid, status, "" if status == "done" else "; dispatch with force_new to deploy it again")
+        return emit(out)
+    blocker = predecessor_workflow_blocker(st.cur, policy)
+    if blocker:
+        out["reason"] = blocker
         return emit(out)
     rid = "bs-%s-%s" % (datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M"), cand["commit"][:7])
     out.update(act="true", mode="new", run_id=rid, commit=cand["commit"], stage="new", ci_run=cand["ci_run"],
@@ -286,6 +342,15 @@ class Runner:
         self.a = a
         self.state = State(a.state)
         self.rid = a.run_id
+        if self.rid not in self.state.cur["runs"]:
+            blocker = new_deployment_blocker(a.commit, a.release_pin)
+            if blocker:
+                die(blocker)
+            # Identity consistency for direct CLI calls; remote source authority
+            # is established separately by the Actions recovery/new-release gate.
+            actual = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+            if actual != a.commit:
+                die("new deployment checkout %s does not equal requested commit %s" % (actual, a.commit))
         self.root = pathlib.Path(os.environ.get("NESPV_ROOT") or pathlib.Path.home() / ".cache" / "nesp-verify")
         self.rdir = self.root / self.rid
         self.env = dict(os.environ, NESPV_ROOT=str(self.root), NESPV_RUN=str(self.rdir), NESPV_RESUME="1", NESPV_MAX_WAIT=str(MAX_WAIT))
@@ -302,6 +367,13 @@ class Runner:
         cur = self.state.cur
         runs = cur["runs"]
         if self.rid not in runs:
+            blocker = new_deployment_blocker(a.commit, a.release_pin)
+            if blocker:
+                die(blocker)
+            policy = release_policy()
+            blocker = predecessor_blocker(cur, policy)
+            if blocker:
+                die(blocker)
             ci = load_json(a.ci_manifest)
             if not ci:
                 die("a new run needs the bytecode manifest of the CI build (--ci-manifest)")
@@ -318,7 +390,9 @@ class Runner:
                 runs[old]["abandoned"] = {"at": now_iso(), "by": a.actions_run, "for": self.rid}
             runs[self.rid] = {"commit": a.commit, "ci_run": a.ci_run, "runtime_sha256": ci["contracts"]["NESPCore"]["runtime_sha256"],
                               "manifest": ci, "stage": "new", "status": "running", "started": now_iso(), "attempts": {}, "history": [],
-                              "jobs": []}
+                              "jobs": [], "issue": policy.get("issue", 13),
+                              # Public anchor before this run sends anything. Shared roles keep their real nonces.
+                              "audit_start_block": int(rpc("eth_blockNumber", []), 16)}
             cur["active"] = self.rid
         self.r = runs[self.rid]
         if self.r["commit"] != a.commit:
@@ -694,6 +768,9 @@ def main():
     ap.add_argument("--candidate", default="")
     ap.add_argument("--candidate-run", default="")
     ap.add_argument("--candidate-manifest", default="")
+    ap.add_argument("--release-policy", default="", help="Policy from the trusted candidate's own commit")
+    ap.add_argument("--release-pin", default=os.environ.get("TESTNET_CANDIDATE_COMMIT", ""),
+                    help="Canonical public repository candidate SHA; mandatory for every new deployment")
     ap.add_argument("--force-new", action="store_true")
     ap.add_argument("--resume-run-id", default="", help="Only resume this active run; never start a new deployment")
     ap.add_argument("--retry", action="store_true")

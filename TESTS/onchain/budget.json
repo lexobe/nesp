@@ -1,28 +1,28 @@
 {
-  "measured_from": "bs-reh4-938e47c (local rehearsal, chain 84532, 239 transactions)",
+  "measured_from": "bs-202612101553-7563208 (local rehearsal, chain 84532, 294 transactions)",
   "l1_bytes_per_tx": 800,
   "l1_fee_floor_wei": 1000000000000,
   "deploy": {
-    "gas": 3986015,
+    "gas": 4064055,
     "txs": 5,
-    "max_gas_limit": 5076217
+    "max_gas_limit": 5197994
   },
   "roles": {
     "gov": {
-      "gas": 6510161,
-      "txs": 29,
+      "gas": 6634457,
+      "txs": 30,
       "value": 0,
       "max_gas_limit": 8000000
     },
     "client": {
-      "gas": 8440067,
-      "txs": 86,
-      "value": 19000000000002,
-      "max_gas_limit": 1620469
+      "gas": 10529806,
+      "txs": 119,
+      "value": 21000000000002,
+      "max_gas_limit": 1738160
     },
     "contractor": {
-      "gas": 2229097,
-      "txs": 50,
+      "gas": 2500456,
+      "txs": 58,
       "value": 0,
       "max_gas_limit": 1500000
     },
@@ -33,9 +33,9 @@
       "max_gas_limit": 100621
     },
     "outsider": {
-      "gas": 2947602,
-      "txs": 57,
-      "value": 3000000000001,
+      "gas": 3729249,
+      "txs": 70,
+      "value": 5000000000001,
       "max_gas_limit": 1500000
     },
     "feeto": {

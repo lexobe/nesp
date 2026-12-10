@@ -1,0 +1,18 @@
+{
+  "CONTRACTS/core/NESPCore.sol": "2898637d3f3b48517017e026f00f44d7ca01eac895a7e345a6e327056b2e239a",
+  "CONTRACTS/core/Types.sol": "82bec704d27073e8e32fa1df6b01b67ef05f354327033538afacd102e8791da9",
+  "CONTRACTS/interfaces/INESPEvents.sol": "b2abdabf58798db95f40b0b7cdb20dcfa8a730fed4c1abbb4fe03fd9d278e317",
+  "TESTS/formal/ContractorAssignmentSpec.sol": "d1697f6dcda1b7cd63aace78cdb12324c41e23030f888b345af32f48cb24547b",
+  "TESTS/formal/DirectCreateSpec.sol": "d1c8f42b4a0b27474dba1f4abe469a3f9ac81c13a18a6b742f6876f96cd195c2",
+  "TESTS/formal/EscrowLedgerSpec.sol": "2e5c7b286ea2a1276939fb808af631088266cffcc9aae3d26025a9c33c0e6b9a",
+  "TESTS/formal/LocalForfeitSpec.sol": "af64a0553cd98996f46c8df7cdf608105198ca90b61a4162270247e5e59967bb",
+  "TESTS/formal/LocalTimeoutSpec.sol": "e09dd7ecee7e26f539a8d5e075fb8332abf72bd6f36b5779514abf654cf0380e",
+  "TESTS/formal/SettlePartiesSpec.sol": "c5c64f2d04c3062c7bdeca0764a3c8143cfcf87874d663cc98fbb3b33f2186d1",
+  "TESTS/formal/check_local_state.py": "b96b9f9ca16d75837f94af4fa71325929188d926825865e30a5f1d8c4b84b6ed",
+  "TESTS/formal/check_pool_frame.py": "d80b5335ccc59891d0d5e40c4273ed8ed4d6ef95228e1365db7a0da3ae4a74ec",
+  "TESTS/formal/check_settle_parties.py": "c5aacb1d2aa36c7794985d6465949ad5a36baa8aa37b869e47467ca6561ba771",
+  "TESTS/formal/extract_model.py": "5abd2aac116712bd20e08956c26326511802625f90ae03728efdfa80e5040c5f",
+  "TESTS/formal/generated/NESPCoreEscrowModel.sol": "ad1b74944befbd0f410115eabe0510b32a4b8bbbea7c198fe8ce6d7e41a6ad0a",
+  "TESTS/formal/generated/NESPCoreModel.sol": "c605f6aeb0c73dc99af965e8c51589f23be3cfb3022333f302379d9545fc4806",
+  "TESTS/formal/reproduce_local_state.py": "c3bb5645d93d9e9bcdb4fd697af0d6bcb7b175f980c4c1e9c3eb48256577bf12"
+}

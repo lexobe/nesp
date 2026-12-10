@@ -44,6 +44,26 @@ jobs:
           python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
           bash -n .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh
           python3 TESTS/onchain/ci/test_resume_guards.py
+          python3 TESTS/onchain/ci/test_release_queue.py
+          python3 TESTS/onchain/ci/test_candidate_pin.py
+          python3 TESTS/onchain/ci/test_workflow_gate.py
+
+      - name: Independent access and reentrancy checks (bytecode harnesses and bounded TLC)
+        run: |
+          java -version
+          python3 .cursor/skills/verify-access-control/scripts/check.py
+          python3 .cursor/skills/verify-reentrancy/scripts/check.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: access-reentrancy-evidence
+          path: |
+            .cursor/skills/verify-access-control/results/forge.txt
+            .cursor/skills/verify-reentrancy/results/forge.txt
+            .cursor/skills/verify-reentrancy/results/tlc.txt
+            .cursor/skills/verify-reentrancy/results/Reentrancy.cfg
+          retention-days: 30
 
       - name: Formal models match the contract, pool frame check
         run: |

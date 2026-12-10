@@ -168,6 +168,8 @@ L4（“Default 不再存为 Donate”）随 issue #11 退役：建单不再接�
 
 ## 不在形式化范围内
 
+#20 nonce 范围：新增 ledger setter 查询没有任意 nonce 初始化入口，nonce 断言仅证明该局部 harness 可达的零初态保持。通用的“不写 nonce”是另行阅读 setter/锁修饰器写集合的代码范围结论，不冒充任意初态 CHC 证明。TLC 的有限共享锁模型不含 setter 动作；setter 的真实权限回调锁由字节码测试覆盖，两者分开报告。
+
 以下内容由 Foundry 测试覆盖（`TESTS/unit/DirectCreate.t.sol`、`TESTS/unit/ForfeitPolicy.t.sol`、`TESTS/invariant/` 等）：
 
 - 事件及其顺序（SMTChecker 不检查事件）；
@@ -177,7 +179,7 @@ L4（“Default 不再存为 Donate”）随 issue #11 退役：建单不再接�
 - 真实 ERC‑20 交互（SafeERC20、余额差校验）、ETH 的实际转账、`withdraw`、签名有效性（EIP‑712、ECDSA、ERC‑1271）、治理与暂停时间锁、手续费的精确数值；
 - 跨订单的偿付能力：全部 `_balances`、escrow、捐赠池与锁定余额之和与合约实际持有的代币和 ETH 的比较；
 - 活性，即订单总有离开的路径（2026‑12‑08 发现并已修复的 uint48 时间窗溢出曾让订单的所有出口回滚，账目仍守恒，所以这里的性质没有发现它，见 `TEST_SUMMARY.md` 第 15 节）；
-- 生命周期归纳不变量“已签发订单的 client 非零且不等于 contractor”。CHC 需要对数组下标的全称不变式，未能自动找到，因此不在规约中。它可由 D1、D2 加上“client、contractor 只在 `_createOrder` 中写入”推出，并由 `invariant_NoSelfDealing` 覆盖。
+- 生命周期归纳不变量“已签发订单的 client 非零且不等于 contractor”。CHC 需要对数组下标的全称不变式，未能自动找到，因此不在规约中。#20 中可由创建性质及 setContractor 的非自成交/现存订单守卫归纳推出；client 仍只在 `_createOrder` 写入，contractor 还可在 Initialized 的 setter 写入。`invariant_NoSelfDealing` 和 `invariant_ContractorLifecycleAndImmutableAnchors` 在含待选创建、改选、清零的随机序列中覆盖它；非零 contractor 只在已接单状态要求，取消前可保持待选。
 
 BMC 引擎不适用于本模型（2026‑12‑07 实测，当时的模型还含代下单入口；solc 0.8.31，z3 4.13.3 经 `z3shim`，主机 7.5 GB）：
 - 瓶颈在 solc 的 BMC 编码阶段，不在 z3。BMC 会分析合约里的每个函数，所以整个模型会被最重的几个入口拖住。整模型的 `approveReceipt` 查询从 510 s 起停在 2.23 GB，一次求解器调用都没发出，25 分钟超时。
@@ -271,3 +273,9 @@ python3 TESTS/formal/check_payouts_split.py                                    #
 ### issue #8 期间的部分运行（`9a77b32`，被 issue #9 中断）
 
 单查询 120 s，主机有其他负载。`SpecLedgerCreateOrder` 6/8（P5 两条 unknown），`SpecLedgerTimeoutForfeit` 7/9（2 条 unknown），`SpecLedgerWithdrawDonation` 11/11；`SpecLedgerCreateOrderFor` 在运行中被中断，日志为空。0 个反例。日志在 `results/9a77b32-partial/`。这些结果只适用于 `9a77b32` 的模型与规约，不计入最终结果。
+
+## Issue #20: contractor selection before acceptance
+
+The two original creation signatures allow zero as unassigned. The obsolete create-time nonzero assert is removed intentionally; self-dealing remains rejected. SpecContractorAssignment checks arbitrary-state client/Initialized guards, all unchanged order fields, counters and nextOrderId, and explicit unassigned creation. SpecPartyPermissions now checks nonzero current acceptance. SpecLedgerSetContractor checks ledger/pool/nonce preservation and no ghost transfers. Its frame check covers both pools for every probe token. Both new queries are required to return all asserts safe in CI (600000 ms); unknown is not sufficient for these new guarantees.
+
+The two models add exactly the real assignment body, remove the old zero-creation guard and add the zero-acceptance guard. Local timeout/forfeit proof bodies, types and initializers are unchanged; only their inherited model and event fingerprints change. Re-review the normalized input hash delta and unchanged reachable timeout/forfeit bodies, then rerun all local positive queries and both negative controls. Original unknowns and the manual projection boundary remain explicit. The old #19 non-author conclusion does not by itself approve this new version.

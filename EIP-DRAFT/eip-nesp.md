@@ -34,6 +34,7 @@ Centralised escrow platforms introduce counterparty risk, custodial control, fee
 - DonationPool: per-asset logical account (`donationBalance`) holding the escrow of forfeited `Donate` orders. Funds stay in the contract and may only be withdrawn by the governance module via `withdrawDonation`, for protocol operations or uses approved by a community mandate.  
 - Permanent lock: per-asset total (`lockedForfeitBalance`) of the escrow of forfeited `Lock` orders. It only grows; no entry point, governance included, can withdraw it, and it is not burned.  
 - Creation: `createOrder` / `createAndDeposit` are the only creation entries; the order's `client` is `msg.sender`, the calling wallet (EOA or contract wallet). There is no on-behalf creation entry.  
+- Pending contractor (#20): creation MAY name address(0) and still fund the order. Only client MAY call setContractor(orderId,newContractor) while Initialized, including replacing or clearing it; selected client is rejected. Only this field changes; ContractorSet records previous/new indexed addresses. acceptOrder requires the nonzero current wallet, then fixes it. No assignment round or new signature is added.
 - States: Initialized, Executing, Reviewing, Disputing, Settled, Forfeited, Cancelled.  
 - Timers: absolute anchors (startTime, readyAt, disputeStart) and configurable windows (D_due, D_rev, D_dis).
 

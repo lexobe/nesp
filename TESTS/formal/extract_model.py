@@ -67,6 +67,7 @@ FUNCTIONS = [
     "extendDue",
     "extendReview",
     "setForfeitPolicy",
+    "setContractor",
     "_settle",
     "_credit",
 ]

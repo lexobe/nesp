@@ -17,6 +17,8 @@ Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e
 
 Guarded on this commit: `createAndDeposit`, `depositEscrow`, `acceptOrder`, `cancelOrder`, `markReady`, `approveReceipt`, `raiseDispute`, `timeoutSettle`, `settleWithSigs`, `timeoutForfeit`, `withdraw`, `withdrawDonation`, `setForfeitPolicy` (issue #11; `test_deposit_callback_cannot_change_forfeit_policy` makes the token the client, so its call inside `transferFrom` can fail only on the lock).
 
+Issue #20 adds `setContractor` to the required guard list and the bytecode callback harness. The token is the order's client, so the callback passes the normal permission/state checks; only the lock prevents reassignment. The root suite also checks the exact ErrReentrant selector. The historical sync commit is retained. The TLC model still covers its named withdraw/deposit/donation actions; it does not model assignment or prove EVM equivalence.
+
 Not guarded: `createOrder`, `extendDue`, `extendReview`, `setGovernance`, `setFeeValidator`, and `receive`. `extendDue` from the client during that client's `withdraw` callback is allowed by this source. `test_client_can_extend_due_from_withdraw_callback` locks that observation in. It is not a failed property. SPEC/zh §5.3 requires the lock and CEI on withdrawals, which the other tests check.
 
 `withdraw` writes `_balances[token][msg.sender] = 0` before `.call` and before `safeTransfer`. `withdrawDonation` decreases `donationBalance` before its external calls. `lockedForfeitBalance` (issue #8) has no outflow and no external call.

@@ -11,6 +11,8 @@ on:
       - TESTS/formal/**
       - .claude/skills/formal-escrow-ledger/**
       - .github/workflows/formal.yml
+      - TESTS/onchain/ci/candidate_pin.py
+      - TESTS/onchain/ci/workflow_gate.py
   workflow_dispatch:
     inputs:
       smt_timeout_ms:
@@ -40,6 +42,7 @@ jobs:
       matrix:
         contract:
           - SpecDirectCreate
+          - SpecContractorAssignment
           - SpecDirectFunding
           - SpecPartyPermissions
           - SpecCancelPayouts
@@ -64,6 +67,7 @@ jobs:
           - SpecLedgerCancelOrder
           - SpecLedgerTimeoutForfeit
           - SpecLedgerSetForfeitPolicy
+          - SpecLedgerSetContractor
           - SpecLedgerWithdrawDonation
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +97,7 @@ jobs:
 
       - name: Prove
         env:
-          SMT_TIMEOUT_MS: ${{ (matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit') && '600000' || inputs.smt_timeout_ms || '120000' }}
+          SMT_TIMEOUT_MS: ${{ (matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit' || matrix.contract == 'SpecContractorAssignment' || matrix.contract == 'SpecLedgerSetContractor') && '600000' || inputs.smt_timeout_ms || '120000' }}
           CONTRACT: ${{ matrix.contract }}
         run: |
           set +e
@@ -114,6 +118,10 @@ jobs:
             # These are new required supplementary properties. Unknown is not
             # sufficient here; only timeout D8-prime may remain unknown.
             python3 TESTS/formal/reproduce_local_state.py --verify-log "out/smtchecker/$CONTRACT.log" --contract "$CONTRACT"
+          fi
+          if [ "$CONTRACT" = SpecContractorAssignment ] || [ "$CONTRACT" = SpecLedgerSetContractor ]; then
+            # Newly required assignment guarantees must actually be proved; a warning is not enough.
+            test "$code" -eq 0
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

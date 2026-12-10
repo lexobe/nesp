@@ -1,4 +1,4 @@
-# Base Sepolia 测试网 CI/CD（issue #13）
+# Base Sepolia 测试网 CI/CD（issues #13 / #20）
 
 本目录是 GitHub Actions 把 NESP 部署到 Base Sepolia（链 84532）并做公网验收的驱动。只用于公共测试网，没有主网入口，也不处理真实资金。
 
@@ -14,8 +14,8 @@
 
 testnet.yml 的作业：
 
-1. `gate`（`contents: read`、`actions: read`，无密钥）。候选是 main 的当前提交，且必须有该提交 push 触发的成功 CI 运行；从该运行下载字节码清单。读取状态分支，决定继续进行中的运行、为新的 NESPCore 字节码开新运行，或什么都不做。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟（私有仓库按分钟计费），代价是时间锁到期后最多再等约 2 小时，由下一次定时作业继续。
-   gate 同时决定签名作业检出哪份代码。main 当前提交的 CI 已通过时用它；否则用该运行自己的提交，前提是 `trusted_commit.sh` 确认这个提交在 main 上、且它推送到 main 时 CI 通过（状态分支没有保护，它记的提交不能直接信）。不满足时 gate 失败，并把原因写到 #13。
+1. `gate`（`contents: read`、`actions: read`，无密钥）。所有新部署使用同一非秘密仓库变量 `TESTNET_CANDIDATE_COMMIT` 固定候选，且必须有该提交 push 到 main 时成功的 CI；从该运行下载字节码清单。未登记有效 pin 或显式候选不匹配时跳过新部署；活动运行恢复优先，不依赖新版 pin。读取状态分支后决定继续活动运行、部署已固定的新字节码，或不做操作。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟，时间锁到期后由下一次定时作业继续。
+   `workflow_gate.py` 是工作流实际执行的完整只读顺序：先读取固定的 testnet-state/current 快照，再决定恢复或新部署。活动/限定恢复路径不解析或校验任何新 pin；需要签名时仅验证该 run 原提交在 main、记录的 CI 为同提交成功 main push，下载它的真实 CI 清单并与运行清单/运行码匹配，精确检出原提交。没有恢复任务时才检查共同 pin、新提交 main 祖先/成功 push CI 及其真实清单。两种路径任一不满足自身来源验证均不签名，坏新候选不会卡住旧恢复。状态分支没有保护，记录本身不构成信任来源。
 2. `deploy` 与 `run`（环境 `base-sepolia`，`contents: write` 只为推送状态分支，`actions: read` 只为下载清单）。只有这两个作业读得到环境密钥。`deploy` 部署、校验、给角色拨款后停止；`run` 继续 journey，直到完成或遇到时间锁。
 3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到 #13。
 
@@ -46,7 +46,7 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 - `watchdog.py --run-id ID --state-dir DIR --until ISO_UTC` 可由现有电脑的用户 cron 每小时执行。它只读公开状态、链 ID 和链上 ETA，在距离 ETA 不超过 900 秒且没有活跃工作流时，从 main 调用上述限定恢复入口；遇 failed/blocked、活动 run 改变、结束或截止时间即停止调度。签名始终留在既有 GitHub 环境中。`--dry-run` 只记录决策。它是 GitHub schedule 缺席时的有限期后备，不能保证该电脑离线时触发。
 - `audit_public.py --run-id ID --out FILE` 从 Git 的 `origin/testnet-state` 只读公开证据，逐笔复核回执、交易 calldata/金额/日志、规范区块与时间、五笔角色拨款及部署字节码与 CI 清单。预期回滚计入回滚数；错误数据和历史 view 返回值另由逐步回放验证。使用 `--ref` 可指定固定快照。
 - `reconcile_public.py --run-id ID --out FILE` 在固定公共区块读所有订单和当事方可提余额，核对 ETH 与订单/已知测试币的资产是否覆盖 escrow、可提余额、捐赠池、锁定池。它依赖当前固定合约的 14 字段 Order ABI 和“只给订单当事方记账”的收款人集合；不会扫描任意外部代币。资产盈余单独报告，不当作订单充值或负债。可用 `--block` 与回执审计对齐。`direct-eth-to-core` 的 1 wei 直接转入不进入负债，不能声称合约资金已清零。
-- `TESTS/onchain/runs/base-sepolia-bs-202612091955-8a368eb-part-a.json` 保存已验证的公共 part-a 序列：261 步、223 笔协议交易、89 次预期回滚，默认 forge 回放测试会核验它。五笔角色拨款另由回执审计核对。它尚未覆盖两次暂停执行，不能替代最终四项 100% 验收。
+- `TESTS/onchain/archive/7563208/` 原样保存改选功能之前的回放（含旧版公共 part-a 的 261 步、223 笔协议交易、89 次预期回滚）。按目录内指纹核对，用旧源 7563208 回放；新版默认回归只读 `runs/` 中独立生成的新证据。旧 part-a 尚未覆盖两次暂停执行，不能替代最终验收。旧 #13 的 `testnet-state`、地址、时间锁与续跑不因归档而改变。
 
 - runner 丢失：下一个作业从状态分支恢复，`nespv recover` 按各角色 nonce 找出已上链但未记录的交易，由原来的步骤认领，不重签；已有证据的步骤直接回放证据。
 - 重复触发：同一 NESPCore 字节码已有结束的运行时，无论验收通过还是失败，gate 都不再自动部署，只有 workflow_dispatch 的 `force_new` 能重新部署；进行中的运行只会被继续。
@@ -63,8 +63,54 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 
 `TESTS/onchain/budget.json` 是全流程预演实测的 gas、交易数、最大 gas 上限和转出 ETH（`measure_budget.py` 生成）。`nespv budget base-sepolia` 按费率上限 0.05 gwei、1.3 倍 gas 余量、每笔 L1 费用（预言机上界，不低于 1e12 wei）乘 1.5 算出 gov 需要的总额。
 
+## #20 串行候选与持久队列
+
+全局锁、单个 `active` 和六个共享签名账户保持不变。`release.json` 要求
+`bs-202612091955-8a368eb` 的 stage/status 为 done，且最后一次工作流（含回执审计和报告）成功，
+才可部署不同字节码；`force_new` 不能跳过旧运行优先门禁。旧运行恢复若与 main 构建不同，
+仍回退其受信任原提交 8a368eb，不用新版 ABI/旅程驱动旧地址。
+
+审核合入并且 main push CI 成功后，才把最终完整 SHA 登记到非秘密仓库变量
+`TESTNET_CANDIDATE_COMMIT`，同时核对本机队列中的相同 SHA。schedule、workflow_run 及
+无显式输入的 workflow_dispatch 全部选择这个 pin；main 从 A 前移到 B 也仍选择 A，
+包括 A/B 字节码相同的情况。显式 `candidate_commit=B` 不会默默改成 A；gate 拒绝新部署，
+已有活动运行仍按原 run 恢复。无 pin 时仅允许活动恢复，不按当前 main 补开新部署。
+gate 和签名驱动在创建新 run 前都要求候选精确等于 pin；Runner 在读取签名配置前还核对本地 Git HEAD 等于请求提交。本机队列也读取同一仓库变量，
+不匹配即停派。`test_candidate_pin.py` 检查跨入口选择，`test_workflow_gate.py` 执行真实编排器和 trusted_commit.sh，使用模拟 git/gh 与只读本机假 RPC 检查完整顺序、旧可信清单及拒签路径，不改生产 pin 或广播。
+
+候选必须已在 main 上、拥有成功 push CI。gate 从该提交读取发布策略和 CI 清单；
+新部署精确检出该版本。所有签名仍只在已有
+`base-sepolia` 环境内进行，不向托管 runner 复制本机终端访问配置。
+
+本机 `release_watch.py` 使用原 :21 续接调度，配置保存在仓库外持久目录。
+preparing 不读取公网或派发；审核合入后记录版本、runtime SHA-256、CI 和非作者链接才启用。
+PR 提交后 review_pending 仅订阅固定 HEAD 的三类 CI 结果与新评论/复核，关键结果
+留证并唤醒原线程；收到评论不是复核通过，且该状态绝不进入部署选择。
+它在旧 run 成功后重新检查公共 gas/预算和六个角色 latest/pending nonce，向已有工作流请求新版；
+每次请求及通知先保存意图，同键不盲目重复。新 run 的 issue=20、独立地址及
+`audit_start_block` 隔离旧回执，绝不重置共享钱包 nonce。审计以锚点 nonce 到最终区块 nonce
+为完整区间；已结束运行固定 final.block，后续新版交易不会污染旧验收。
+
+阶段变化先留 #20 链接再通知 mac/t1，并校验原 Tony 终端身份后唤醒同一线程。
+送达不代表执行完成，stage done 也不代表非作者终验完成。拒绝/不确定不强制重试。
+此队列及 mainnet-test-ready 独立待办不随旧 #13 关闭或原看护截止移除；新版就绪必须使用
+#20 同版公网 b/c、真实时间锁、回放、资金/治理、CI、非作者及形式化剩余项门槛。
+若需要协调，记录具体阻碍；旧运行通过不能报新版可准备正式链测试。
+
+固定候选是发布元数据，不能写入助记词、RPC 凭据或私钥。登记属于既有 CI/CD 配置，
+不增加外部系统或 runner 权限；仓库写权限持有者可改 pin，与既有 main 的信任边界一致。
+
 ## 本地预演
 
 ```bash
 TESTS/onchain/ci/rehearse.sh /path/to/scratch     # anvil 链 84532，公开测试助记词，不推送
 ```
+
+新本地节点没有旧公网运行。rehearse 显式设置 TESTNET_REHEARSAL=1，其空前驱策略仅在
+loopback RPC 且 TESTNET_STATE_PUSH=0 时生效，否则拒绝。公共前驱优先、失败、审计工作流
+门禁由 test_resume_guards.py 和 test_release_queue.py 独立检查；本地 warp 不计真实时间锁。
+预演结束前输出完整部署与旅程测量到 scratch/budget.json，供核对后更新预算基线。
+
+### Runner 的保证边界
+
+独立CLI的HEAD/pin及调用者提供的本地/CI清单一致性检查，不等于远端来源授权，不能拿自行构造的清单证明受信任。只有受保护Actions通道先验证main祖先、成功main push CI、从该运行下载的真实清单及精确checkout，才提供这里描述的签名来源绑定。旧恢复与新部署分别验证，且旧恢复不依赖新pin有效。
