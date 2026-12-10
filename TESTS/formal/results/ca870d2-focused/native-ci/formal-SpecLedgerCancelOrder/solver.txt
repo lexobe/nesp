@@ -1,0 +1,65 @@
+Warning: Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:379:9:
+    |
+379 |         bytes calldata proposerSig,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:380:9:
+    |
+380 |         bytes calldata acceptorSig
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: CHC: Assertion violation might happen here.
+   --> TESTS/formal/EscrowLedgerSpec.sol:414:9:
+    |
+414 |         assert(donationBalance[probe] == donBefore);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: CHC: Assertion violation might happen here.
+   --> TESTS/formal/EscrowLedgerSpec.sol:415:9:
+    |
+415 |         assert(lockedForfeitBalance[probe] == lockBefore);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:409:9:
+    |
+409 |         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:410:9:
+    |
+410 |         assert(!_closed() || _order.escrow == 0);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:411:9:
+    |
+411 |         assert(_unissuedIsEmpty());
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:412:9:
+    |
+412 |         assert(!expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:413:9:
+    |
+413 |         assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:416:9:
+    |
+416 |         assert(_order.forfeitPolicy == policyBefore);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/EscrowLedgerSpec.sol:417:9:
+    |
+417 |         assert(_issuedHasPolicy());
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^

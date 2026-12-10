@@ -1,0 +1,71 @@
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:113:9:
+    |
+113 |         assert(amount > 0);
+    |         ^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:114:9:
+    |
+114 |         assert(msg.value == amount);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:115:9:
+    |
+115 |         assert(_orders[orderId].escrow == amount);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:116:9:
+    |
+116 |         assert(_orders[orderId].client == msg.sender);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:117:9:
+    |
+117 |         assert(_orders[orderId].state == OrderState.Initialized);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:118:9:
+    |
+118 |         assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:127:9:
+    |
+127 |         assert(modelDebitCount == 1);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:128:9:
+    |
+128 |         assert(modelLastDebitFrom == msg.sender);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:129:9:
+    |
+129 |         assert(modelLastDebitAmount == amount);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:130:9:
+    |
+130 |         assert(_orders[orderId].escrow == amount);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:131:9:
+    |
+131 |         assert(_orders[orderId].client == msg.sender);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:132:9:
+    |
+132 |         assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

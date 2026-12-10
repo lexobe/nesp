@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+
+import {NESPCoreModel} from "./generated/NESPCoreModel.sol";
+import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+abstract contract AnyStateHarness is NESPCoreModel {
+    function envSetParties(uint256 id, address client, address contractor, address tokenAddr, address fr, uint16 fb)
+        external
+    {
+        _orders[id].client = client;
+        _orders[id].contractor = contractor;
+        _orders[id].tokenAddr = tokenAddr;
+        _orders[id].feeRecipient = fr;
+        _orders[id].feeBps = fb;
+    }
+
+    function envSetProgress(
+        uint256 id,
+        uint8 state,
+        uint256 escrow,
+        uint48 dueSec,
+        uint48 revSec,
+        uint48 disSec,
+        uint48 startTime,
+        uint48 readyAt,
+        uint48 disputeStart
+    ) external {
+        require(state <= uint8(OrderState.Cancelled));
+        _orders[id].state = OrderState(state);
+        _orders[id].escrow = escrow;
+        _orders[id].dueSec = dueSec;
+        _orders[id].revSec = revSec;
+        _orders[id].disSec = disSec;
+        _orders[id].startTime = startTime;
+        _orders[id].readyAt = readyAt;
+        _orders[id].disputeStart = disputeStart;
+    }
+
+    function envSetPolicy(uint256 id, uint8 policy) external {
+        require(policy <= uint8(ForfeitPolicy.Lock));
+        _orders[id].forfeitPolicy = ForfeitPolicy(policy);
+    }
+
+    function envSetNextOrderId(uint256 n) external {
+        nextOrderId = n;
+    }
+
+    function envSetBalance(address token, address who, uint256 a) external {
+        _balances[token][who] = a;
+    }
+
+    function envSetPaused(bool p) external {
+        paused = p;
+    }
+
+    function envSetFeeValidator(address v) external {
+        feeValidator = v;
+    }
+
+    function envSetFeeVerdict(address v, address fr, uint16 fb, bool ok) external {
+        modelFeeVerdict[v][fr][fb] = ok;
+    }
+
+    function _resetGhosts() internal {
+        modelDebitCount = 0;
+        modelLastDebitFrom = address(0);
+        modelLastDebitAmount = 0;
+        modelCreditCount = 0;
+        modelLastCreditTo = address(0);
+        modelLastCreditAmount = 0;
+        modelCreditsOutsideParties = 0;
+    }
+}
+
+// Issue #9 retired createOrderFor/createAndDepositFor. This file was CreateOrderForSpec.sol (last at 9a77b32);
+// its proofs that only concern the on-behalf entries (proveForStoresDesignatedClient, the zero-client half of
+// proveForRejectsInvalidParties, proveForETHFundedByCaller and proveForERC20FundedByCaller with a designated client)
+// are retired with them. The properties that still apply are proved below on the two direct entries: the client
+// is msg.sender, the payer is msg.sender, invalid parties revert, and (issue #11) the stored policy is Donate.
+contract SpecDirectCreate is AnyStateHarness {
+    function proveCreateStoresCallerAsClient(
+        address tokenAddr,
+        address contractor,
+        uint48 dueSec,
+        uint48 revSec,
+        uint48 disSec
+    ) external {
+        uint256 expectedId = nextOrderId;
+        uint256 orderId = createOrder(tokenAddr, contractor, dueSec, revSec, disSec, address(0), 0);
+        assert(orderId == expectedId);
+        assert(nextOrderId == expectedId + 1);
+        assert(_orders[orderId].client == msg.sender);
+        assert(_orders[orderId].contractor == contractor);
+        assert(_orders[orderId].tokenAddr == tokenAddr);
+        assert(_orders[orderId].state == OrderState.Initialized);
+        assert(_orders[orderId].escrow == 0);
+        assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
+    }
+
+    function proveCreateRejectsInvalidParties(address contractor) external {
+        createOrder(address(0), contractor, 0, 0, 0, address(0), 0);
+        assert(contractor != msg.sender);
+    }
+}
+
+contract SpecDirectFunding is AnyStateHarness {
+    function proveCreateAndDepositETHFundedByCaller(address contractor, uint256 amount)
+        external
+        payable
+    {
+        uint256 orderId = createAndDeposit(address(0), contractor, 0, 0, 0, address(0), 0, amount);
+        assert(amount > 0);
+        assert(msg.value == amount);
+        assert(_orders[orderId].escrow == amount);
+        assert(_orders[orderId].client == msg.sender);
+        assert(_orders[orderId].state == OrderState.Initialized);
+        assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
+    }
+
+    function proveCreateAndDepositERC20FundedByCaller(address token, address contractor, uint256 amount)
+        external
+    {
+        require(token != address(0));
+        _resetGhosts();
+        uint256 orderId = createAndDeposit(token, contractor, 0, 0, 0, address(0), 0, amount);
+        assert(modelDebitCount == 1);
+        assert(modelLastDebitFrom == msg.sender);
+        assert(modelLastDebitAmount == amount);
+        assert(_orders[orderId].escrow == amount);
+        assert(_orders[orderId].client == msg.sender);
+        assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
+    }
+}
+
+contract SpecPartyPermissionsFocused is AnyStateHarness {
+    function proveAcceptOnlyContractor(uint256 orderId) external {
+        address contractor = _orders[orderId].contractor;
+        acceptOrder(orderId);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+
+    function proveMarkReadyOnlyContractor(uint256 orderId) external {
+        address contractor = _orders[orderId].contractor;
+        markReady(orderId);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+
+    function proveApproveOnlyClient(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        approveReceipt(orderId);
+        assert(msg.sender == client);
+    }
+
+    function proveExtendDueOnlyClient(uint256 orderId, uint48 newDueSec) external {
+        address client = _orders[orderId].client;
+        extendDue(orderId, newDueSec);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+
+    function proveExtendReviewOnlyContractor(uint256 orderId, uint48 newRevSec) external {
+        address contractor = _orders[orderId].contractor;
+        extendReview(orderId, newRevSec);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+
+    function proveDisputeOnlyParties(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        address contractor = _orders[orderId].contractor;
+        raiseDispute(orderId);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+
+    function proveCancelOnlyParties(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        address contractor = _orders[orderId].contractor;
+        cancelOrder(orderId);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+
+    // WP §3.2 SIA4 (issue #11): the setter succeeds only for the client of an Initialized order and an input other
+    // than Default; it stores the input and leaves the order's other fields as they were.
+    function proveSetForfeitPolicyOnlyClientWhileInitialized(uint256 orderId, ForfeitPolicy policy) external {
+        OrderState stateBefore = _orders[orderId].state;
+        address client = _orders[orderId].client;
+        address contractor = _orders[orderId].contractor;
+        uint256 escrowBefore = _orders[orderId].escrow;
+        setForfeitPolicy(orderId, policy);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+}
+
+// The payout proofs, one entry point per contract. They hold for any order, however it was created. Before issue
+// #8 they were one contract, SpecForPayouts, whose
+// proveSettleCreditsOnlyParties(orderId, viaTimeout) ran timeoutSettle when viaTimeout and approveReceipt
+// otherwise. Each function below keeps that function's reset, call and assertions verbatim and adds no
+// precondition; the two settle functions take viaTimeout == false and viaTimeout == true, so together they cover
+// exactly the original inputs. TESTS/formal/check_payouts_split.py checks this mapping against the pre-split
+// text. Splitting changes no reachable start state: every storage field these functions read can be set by the
+// AnyStateHarness env* setters, which every Spec contract here inherits.
+contract SpecCancelPayouts is AnyStateHarness {
+    function proveCancelRefundsClient(uint256 orderId) external {
+        address client = _orders[orderId].client;
+        uint256 escrow = _orders[orderId].escrow;
+        _resetGhosts();
+        cancelOrder(orderId);
+        assert(_orders[orderId].state == OrderState.Cancelled);
+        assert(_orders[orderId].escrow == 0);
+        if (escrow == 0) {
+            assert(modelCreditCount == 0);
+        } else {
+            assert(modelCreditCount == 1);
+            assert(modelLastCreditTo == client);
+            assert(modelLastCreditAmount == escrow);
+        }
+    }
+}
+
+contract SpecApprovePayouts is AnyStateHarness {
+    // proveSettleCreditsOnlyParties(orderId, viaTimeout = false)
+    function proveSettleCreditsOnlyPartiesViaApprove(uint256 orderId) external {
+        _resetGhosts();
+        approveReceipt(orderId);
+        assert(modelCreditsOutsideParties == 0);
+        assert(_orders[orderId].escrow == 0);
+    }
+}
+
+contract SpecTimeoutPayouts is AnyStateHarness {
+    // proveSettleCreditsOnlyParties(orderId, viaTimeout = true)
+    function proveSettleCreditsOnlyPartiesViaTimeout(uint256 orderId) external {
+        _resetGhosts();
+        timeoutSettle(orderId);
+        assert(modelCreditsOutsideParties == 0);
+        assert(_orders[orderId].escrow == 0);
+    }
+}

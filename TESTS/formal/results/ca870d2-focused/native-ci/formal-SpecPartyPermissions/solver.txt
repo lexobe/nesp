@@ -1,0 +1,89 @@
+Warning: CHC: Assertion violation might happen here.
+   --> TESTS/formal/DirectCreateSpec.sol:153:9:
+    |
+153 |         assert(msg.sender == client);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:140:9:
+    |
+140 |         assert(msg.sender == contractor);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:141:9:
+    |
+141 |         assert(contractor != address(0));
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:147:9:
+    |
+147 |         assert(msg.sender == contractor);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:159:9:
+    |
+159 |         assert(msg.sender == client);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:165:9:
+    |
+165 |         assert(msg.sender == contractor);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:172:9:
+    |
+172 |         assert(msg.sender == client || msg.sender == contractor);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:179:9:
+    |
+179 |         assert(msg.sender == client || msg.sender == contractor);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:190:9:
+    |
+190 |         assert(stateBefore == OrderState.Initialized);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:191:9:
+    |
+191 |         assert(msg.sender == client);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:192:9:
+    |
+192 |         assert(policy != ForfeitPolicy.Default);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:193:9:
+    |
+193 |         assert(_orders[orderId].forfeitPolicy == policy);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:194:9:
+    |
+194 |         assert(_orders[orderId].state == stateBefore);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:195:9:
+    |
+195 |         assert(_orders[orderId].client == client && _orders[orderId].contractor == contractor);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:196:9:
+    |
+196 |         assert(_orders[orderId].escrow == escrowBefore);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

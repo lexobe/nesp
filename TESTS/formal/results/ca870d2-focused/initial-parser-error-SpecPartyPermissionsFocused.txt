@@ -1,0 +1,5 @@
+Error: Expected primary expression.
+   --> TESTS/formal/FocusPartyPermissionsSpec.sol:140:65:
+    |
+140 |         /* FOCUS: assertion omitted, widening admitted paths. */;
+    |                                                                 ^

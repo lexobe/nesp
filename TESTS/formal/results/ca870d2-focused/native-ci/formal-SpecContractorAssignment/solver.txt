@@ -1,0 +1,89 @@
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:13:9:
+   |
+13 |         assert(beforeOrder.client != address(0) && msg.sender == beforeOrder.client);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:14:9:
+   |
+14 |         assert(beforeOrder.state == OrderState.Initialized);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:15:9:
+   |
+15 |         assert(selected != beforeOrder.client);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:16:9:
+   |
+16 |         assert(_orders[orderId].contractor == selected);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:17:9:
+   |
+17 |         assert(_orders[orderId].client == beforeOrder.client && _orders[orderId].state == beforeOrder.state);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:18:9:
+   |
+18 |         assert(_orders[orderId].tokenAddr == beforeOrder.tokenAddr && _orders[orderId].escrow == beforeOrder.escrow);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:19:9:
+   |
+19 |         assert(_orders[orderId].dueSec == beforeOrder.dueSec && _orders[orderId].revSec == beforeOrder.revSec);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:20:9:
+   |
+20 |         assert(_orders[orderId].disSec == beforeOrder.disSec && _orders[orderId].startTime == beforeOrder.startTime);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:21:9:
+   |
+21 |         assert(_orders[orderId].readyAt == beforeOrder.readyAt && _orders[orderId].disputeStart == beforeOrder.disputeStart);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:22:9:
+   |
+22 |         assert(_orders[orderId].feeRecipient == beforeOrder.feeRecipient && _orders[orderId].feeBps == beforeOrder.feeBps);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:23:9:
+   |
+23 |         assert(_orders[orderId].forfeitPolicy == beforeOrder.forfeitPolicy && nextOrderId == nextBefore);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:24:9:
+   |
+24 |         assert(modelDebitCount == 0 && modelCreditCount == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:29:9:
+   |
+29 |         assert(_orders[id].client == msg.sender && msg.sender != address(0));
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:30:9:
+   |
+30 |         assert(_orders[id].contractor == address(0));
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/ContractorAssignmentSpec.sol:31:9:
+   |
+31 |         assert(_orders[id].state == OrderState.Initialized);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

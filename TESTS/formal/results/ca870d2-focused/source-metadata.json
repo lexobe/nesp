@@ -1,0 +1,17 @@
+{
+  "candidate": "ca870d2225765e97dea0ba8f793d43c30c1e8b4c",
+  "generation": "all original params, calls, helper/env bodies retained; only other assertion statements replaced by empty blocks, no new require/input bounds",
+  "removed_asserts": {
+    "party": 14,
+    "ledger": 8
+  },
+  "sha256": {
+    "TESTS/formal/DirectCreateSpec.sol": "d1c8f42b4a0b27474dba1f4abe469a3f9ac81c13a18a6b742f6876f96cd195c2",
+    "TESTS/formal/EscrowLedgerSpec.sol": "2e5c7b286ea2a1276939fb808af631088266cffcc9aae3d26025a9c33c0e6b9a",
+    "TESTS/formal/generated/NESPCoreModel.sol": "c605f6aeb0c73dc99af965e8c51589f23be3cfb3022333f302379d9545fc4806",
+    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "ad1b74944befbd0f410115eabe0510b32a4b8bbbea7c198fe8ce6d7e41a6ad0a",
+    "TESTS/formal/FocusPartyPermissionsSpec.sol": "323c379e083358621991432c446cfcde1f73098d81486c609c0dc04bb8a97744",
+    "TESTS/formal/FocusTimeoutConservationSpec.sol": "f7408015bf43f53957d85a3627c8771b2e759ee37c22612eeab40439ff3a8ba2"
+  },
+  "parser_note": "First copies used an unsupported empty statement; compilation failed before solving. Replaced only with empty blocks; original files unchanged."
+}

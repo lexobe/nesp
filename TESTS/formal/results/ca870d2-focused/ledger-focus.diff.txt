@@ -1,0 +1,35 @@
+--- ca870d2/SpecLedgerTimeoutSettle
++++ FocusTimeoutConservationSpec.sol
+@@ -1,4 +1,9 @@
+-contract SpecLedgerTimeoutSettle is EscrowLedgerHarness {
++// SPDX-License-Identifier: CC0-1.0
++pragma solidity ^0.8.24;
++import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
++import {ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
++
++contract SpecLedgerTimeoutConservationFocused is EscrowLedgerHarness {
+     function proveTimeoutSettle(uint256 feeChoice, address probe) external {
+         (uint256 escrowBefore, bool expired) = _begin();
+         uint256 donBefore = donationBalance[probe];
+@@ -7,13 +12,13 @@
+         modelFeeChoice = feeChoice;
+         timeoutSettle(ID);
+         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+-        assert(!_closed() || _order.escrow == 0);
+-        assert(_unissuedIsEmpty());
+-        assert(!expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+-        assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
+-        assert(donationBalance[probe] == donBefore);
+-        assert(lockedForfeitBalance[probe] == lockBefore);
+-        assert(_order.forfeitPolicy == policyBefore);
+-        assert(_issuedHasPolicy());
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
++        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+     }
+ }

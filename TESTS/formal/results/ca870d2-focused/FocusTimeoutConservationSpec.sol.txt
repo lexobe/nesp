@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {EscrowLedgerHarness} from "./EscrowLedgerSpec.sol";
+import {ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+
+contract SpecLedgerTimeoutConservationFocused is EscrowLedgerHarness {
+    function proveTimeoutSettle(uint256 feeChoice, address probe) external {
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        modelFeeChoice = feeChoice;
+        timeoutSettle(ID);
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+        { /* FOCUS: assertion omitted, widening admitted paths. */ }
+    }
+}

@@ -1,0 +1,1 @@
+{"contract": "SpecLedgerCreateOrder", "exit": 3, "counts": "proved=6 unproved=2 counterexamples=0 errors=0", "at": "EscrowLedgerSpec.sol:152 EscrowLedgerSpec.sol:153", "timeout_ms": 120000, "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"}

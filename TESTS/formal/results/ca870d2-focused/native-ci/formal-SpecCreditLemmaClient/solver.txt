@@ -1,0 +1,5 @@
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/SettlePartiesSpec.sol:31:9:
+   |
+31 |         assert(modelCreditsOutsideParties == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

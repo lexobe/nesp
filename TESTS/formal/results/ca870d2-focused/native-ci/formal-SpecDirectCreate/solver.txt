@@ -1,0 +1,53 @@
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:91:9:
+   |
+91 |         assert(orderId == expectedId);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:92:9:
+   |
+92 |         assert(nextOrderId == expectedId + 1);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:93:9:
+   |
+93 |         assert(_orders[orderId].client == msg.sender);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:94:9:
+   |
+94 |         assert(_orders[orderId].contractor == contractor);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:95:9:
+   |
+95 |         assert(_orders[orderId].tokenAddr == tokenAddr);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:96:9:
+   |
+96 |         assert(_orders[orderId].state == OrderState.Initialized);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:97:9:
+   |
+97 |         assert(_orders[orderId].escrow == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/DirectCreateSpec.sol:98:9:
+   |
+98 |         assert(_orders[orderId].forfeitPolicy == ForfeitPolicy.Donate);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:103:9:
+    |
+103 |         assert(contractor != msg.sender);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

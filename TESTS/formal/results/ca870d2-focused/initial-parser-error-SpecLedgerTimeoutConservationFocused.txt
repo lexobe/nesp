@@ -1,0 +1,5 @@
+Error: Expected primary expression.
+  --> TESTS/formal/FocusTimeoutConservationSpec.sol:15:65:
+   |
+15 |         /* FOCUS: assertion omitted, widening admitted paths. */;
+   |                                                                 ^

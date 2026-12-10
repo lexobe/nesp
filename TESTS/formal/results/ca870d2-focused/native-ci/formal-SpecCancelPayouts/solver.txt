@@ -1,0 +1,35 @@
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:214:9:
+    |
+214 |         assert(_orders[orderId].state == OrderState.Cancelled);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:215:9:
+    |
+215 |         assert(_orders[orderId].escrow == 0);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:217:13:
+    |
+217 |             assert(modelCreditCount == 0);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:219:13:
+    |
+219 |             assert(modelCreditCount == 1);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:220:13:
+    |
+220 |             assert(modelLastCreditTo == client);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+   --> TESTS/formal/DirectCreateSpec.sol:221:13:
+    |
+221 |             assert(modelLastCreditAmount == escrow);
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

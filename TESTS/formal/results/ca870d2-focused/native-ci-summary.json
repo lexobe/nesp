@@ -1,0 +1,233 @@
+{
+  "count": 28,
+  "safe": 218,
+  "unknown": 24,
+  "counterexamples": 0,
+  "errors": 0,
+  "rows": [
+    {
+      "contract": "SpecApprovePayouts",
+      "exit": 3,
+      "counts": "proved=0 unproved=2 counterexamples=0 errors=0",
+      "at": "DirectCreateSpec.sol:231 DirectCreateSpec.sol:232",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecCancelPayouts",
+      "exit": 0,
+      "counts": "proved=6 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecContractorAssignment",
+      "exit": 0,
+      "counts": "proved=15 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 600000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecCreditLemmaClient",
+      "exit": 0,
+      "counts": "proved=1 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecCreditLemmaContractor",
+      "exit": 0,
+      "counts": "proved=1 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecCreditLemmaFeeRecipient",
+      "exit": 0,
+      "counts": "proved=1 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecDirectCreate",
+      "exit": 0,
+      "counts": "proved=9 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecDirectFunding",
+      "exit": 0,
+      "counts": "proved=12 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerAcceptOrder",
+      "exit": 0,
+      "counts": "proved=8 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerApproveReceipt",
+      "exit": 3,
+      "counts": "proved=23 unproved=4 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:303 EscrowLedgerSpec.sol:304 EscrowLedgerSpec.sol:322 EscrowLedgerSpec.sol:323",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerCancelOrder",
+      "exit": 3,
+      "counts": "proved=7 unproved=2 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:414 EscrowLedgerSpec.sol:415",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerCreateAndDeposit",
+      "exit": 3,
+      "counts": "proved=6 unproved=2 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:173 EscrowLedgerSpec.sol:174",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerCreateOrder",
+      "exit": 3,
+      "counts": "proved=6 unproved=2 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:152 EscrowLedgerSpec.sol:153",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerDepositEscrow",
+      "exit": 3,
+      "counts": "proved=6 unproved=2 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:191 EscrowLedgerSpec.sol:192",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerExtendDue",
+      "exit": 0,
+      "counts": "proved=8 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerExtendReview",
+      "exit": 0,
+      "counts": "proved=8 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerMarkReady",
+      "exit": 0,
+      "counts": "proved=8 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerRaiseDispute",
+      "exit": 0,
+      "counts": "proved=8 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerSetContractor",
+      "exit": 0,
+      "counts": "proved=15 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 600000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerSetForfeitPolicy",
+      "exit": 0,
+      "counts": "proved=14 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerSettleWithSigs",
+      "exit": 3,
+      "counts": "proved=7 unproved=2 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:395 EscrowLedgerSpec.sol:396",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerTimeoutForfeit",
+      "exit": 3,
+      "counts": "proved=7 unproved=2 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:433 EscrowLedgerSpec.sol:434",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerTimeoutSettle",
+      "exit": 3,
+      "counts": "proved=6 unproved=3 counterexamples=0 errors=0",
+      "at": "EscrowLedgerSpec.sol:356 EscrowLedgerSpec.sol:361 EscrowLedgerSpec.sol:362",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLedgerWithdrawDonation",
+      "exit": 0,
+      "counts": "proved=11 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLocalForfeit",
+      "exit": 0,
+      "counts": "proved=9 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 600000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecLocalTimeout",
+      "exit": 0,
+      "counts": "proved=2 unproved=0 counterexamples=0 errors=0",
+      "at": "",
+      "timeout_ms": 600000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecPartyPermissions",
+      "exit": 3,
+      "counts": "proved=14 unproved=1 counterexamples=0 errors=0",
+      "at": "DirectCreateSpec.sol:153",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    },
+    {
+      "contract": "SpecTimeoutPayouts",
+      "exit": 3,
+      "counts": "proved=0 unproved=2 counterexamples=0 errors=0",
+      "at": "DirectCreateSpec.sol:241 DirectCreateSpec.sol:242",
+      "timeout_ms": 120000,
+      "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"
+    }
+  ]
+}

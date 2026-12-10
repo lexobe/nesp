@@ -1,0 +1,41 @@
+Warning: Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:379:9:
+    |
+379 |         bytes calldata proposerSig,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:380:9:
+    |
+380 |         bytes calldata acceptorSig
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: Unused local variable.
+ --> TESTS/formal/FocusTimeoutConservationSpec.sol:8:32:
+  |
+8 |         (uint256 escrowBefore, bool expired) = _begin();
+  |                                ^^^^^^^^^^^^
+
+Warning: Unused local variable.
+ --> TESTS/formal/FocusTimeoutConservationSpec.sol:9:9:
+  |
+9 |         uint256 donBefore = donationBalance[probe];
+  |         ^^^^^^^^^^^^^^^^^
+
+Warning: Unused local variable.
+  --> TESTS/formal/FocusTimeoutConservationSpec.sol:10:9:
+   |
+10 |         uint256 lockBefore = lockedForfeitBalance[probe];
+   |         ^^^^^^^^^^^^^^^^^^
+
+Warning: Unused local variable.
+  --> TESTS/formal/FocusTimeoutConservationSpec.sol:11:9:
+   |
+11 |         ForfeitPolicy policyBefore = _order.forfeitPolicy;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/FocusTimeoutConservationSpec.sol:14:9:
+   |
+14 |         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

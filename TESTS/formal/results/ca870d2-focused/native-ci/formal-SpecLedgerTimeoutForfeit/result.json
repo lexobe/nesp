@@ -1,0 +1,1 @@
+{"contract": "SpecLedgerTimeoutForfeit", "exit": 3, "counts": "proved=7 unproved=2 counterexamples=0 errors=0", "at": "EscrowLedgerSpec.sol:433 EscrowLedgerSpec.sol:434", "timeout_ms": 120000, "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"}

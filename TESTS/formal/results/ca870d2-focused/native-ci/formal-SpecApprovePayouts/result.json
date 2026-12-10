@@ -1,0 +1,1 @@
+{"contract": "SpecApprovePayouts", "exit": 3, "counts": "proved=0 unproved=2 counterexamples=0 errors=0", "at": "DirectCreateSpec.sol:231 DirectCreateSpec.sol:232", "timeout_ms": 120000, "commit": "41ed3e7c33130bf31e7505bfbca3c7cfe44f570e"}

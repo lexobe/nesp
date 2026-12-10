@@ -1,0 +1,11 @@
+Warning: CHC: Assertion violation might happen here.
+   --> TESTS/formal/DirectCreateSpec.sol:241:9:
+    |
+241 |         assert(modelCreditsOutsideParties == 0);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: CHC: Assertion violation might happen here.
+   --> TESTS/formal/DirectCreateSpec.sol:242:9:
+    |
+242 |         assert(_orders[orderId].escrow == 0);
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
