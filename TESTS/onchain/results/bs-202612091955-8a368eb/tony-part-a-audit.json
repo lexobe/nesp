@@ -1,0 +1,1663 @@
+{
+  "run_id": "bs-202612091955-8a368eb",
+  "chain_id": 84532,
+  "state_commit": "845ab959a65f9c6d06b85b669b7bd551dc4b20ad",
+  "audited_at": "2026-12-10T01:38:33.514903+00:00",
+  "snapshot_block": 69724053,
+  "snapshot_timestamp": 1796866679,
+  "run_stage": "part-a",
+  "run_status": "waiting",
+  "transactions": [
+    {
+      "tx": "0x0084e74bffdc9e9174f4bfa8916d0c0b406bdf205832864be6e2acfe29838e62",
+      "block": 69623466,
+      "block_hash": "0xe64ae70b74196af34a432f6b92ce7d8bea9401b5d00c17e5b572df9471822bad",
+      "status": 1,
+      "label": "d2-accept"
+    },
+    {
+      "tx": "0x01c1230a13cefc6695179183280cfb4ae2345065a0f29f09e084a30c668fbea8",
+      "block": 69621441,
+      "block_hash": "0x3393611d7353fd4eac9b9c06df1f2267af53dd3e055d3c35a75558db9d877aa4",
+      "status": 1,
+      "label": null
+    },
+    {
+      "tx": "0x05be30d428958923a880b7132f647556de47dcfc062d5cbe605befb311e24b52",
+      "block": 69623702,
+      "block_hash": "0xd31825b114319d0cec45a7cc2d6f4e0a60aff69a7bdf3d70c560f0e3747c6553",
+      "status": 1,
+      "label": "w1-settle"
+    },
+    {
+      "tx": "0x05fbfc30e8c74fb67ccc368dafd6f1d38cd51cceba7f1410ab9826301276f6c5",
+      "block": 69623453,
+      "block_hash": "0x5bff45d4c08db912fa54ef3e2914dec781d72fb6b077d92519a676f56e50996f",
+      "status": 1,
+      "label": "d2-create"
+    },
+    {
+      "tx": "0x0619d1b721379f94879733e0c48666b01aac28bf23dd4703cb8ce909c8fdc559",
+      "block": 69622995,
+      "block_hash": "0x73b7e29c4f991ec8cd416c8437a447f947e7723721dc94774b3c2e41b51a1c4a",
+      "status": 0,
+      "label": "u3-cancel-cancelled"
+    },
+    {
+      "tx": "0x088f670dd2a7989d98e9a611570c1d30d716d32e3f5fb63a85a7eecc19101efa",
+      "block": 69622659,
+      "block_hash": "0x4655336ef5b96d72972e0322f3b54185a3b00a8875a0d93e8dc3512389ab751c",
+      "status": 0,
+      "label": "u1-outsider-approve"
+    },
+    {
+      "tx": "0x08b574185a00e49fdc5fe27306ccb2adee5890e08f87b243feb3e701f9f70ade",
+      "block": 69623678,
+      "block_hash": "0x3069f3d5027008d3c16b9bb27a1a722c58505d97e4053283032c63ec4ffc95e8",
+      "status": 0,
+      "label": "w1-mode-3-refuses"
+    },
+    {
+      "tx": "0x0a52f7e0d774690f37cc4e20d6459bbc963fbac7140ab3ca097b24e40a6da6f9",
+      "block": 69624315,
+      "block_hash": "0xf063faafd26b4216735a1f45d33ee16c027133cd3dfa760e69882733474db1d1",
+      "status": 1,
+      "label": "t1-client-cancel-after-due"
+    },
+    {
+      "tx": "0x0a5680e887fd4e9d5141bf68e5eb457c749a9d7b293d5fbb5fea3a04f41aa3a1",
+      "block": 69622933,
+      "block_hash": "0x68f92cadf15039ea2e88ee451d9b34614326d08883c6ab934223464fbdce09e5",
+      "status": 0,
+      "label": "u3-client-extend-review"
+    },
+    {
+      "tx": "0x0b2cc2c15e0dda2b85ef22746beedc3bc84f2d6f52984a8f0d25abac226dc358",
+      "block": 69622237,
+      "block_hash": "0x6e63d6a9357145c4a554e3e865d72572c9a2d097d08bf8125a63ff27756cad09",
+      "status": 1,
+      "label": "k1-accept"
+    },
+    {
+      "tx": "0x0dc44a224675ce19e475184eacbb54f16ff7c0381621cb64b4b239502b79c5bc",
+      "block": 69623217,
+      "block_hash": "0xa6c68543310bb7a091e2ec7ef0d32a1d7e79a51b31a09b0524521b2ebd2b9375",
+      "status": 1,
+      "label": "u6-ready"
+    },
+    {
+      "tx": "0x0e9139e55bf5e842ee47c66bc1e77fe1daa4904a71ec7d78905c786a3a58a5b6",
+      "block": 69623765,
+      "block_hash": "0x1c89c6aa661d64a4b1f5f8eddb8a04c2989249e939955b82b7037193a1017d17",
+      "status": 1,
+      "label": "p-deposit-reenters"
+    },
+    {
+      "tx": "0x0eda988600d879e3364367376e8691227630fd1d74efca3001c6b94d1036aba1",
+      "block": 69621381,
+      "block_hash": "0x5b6161418a2d248e5974c0f7647f46da2af471aa8324db95339ce8c1dc02121f",
+      "status": 1,
+      "label": "deploy script NESPCore"
+    },
+    {
+      "tx": "0x0f97e23aac7e90eeda6cbfdaba3da67cc800b6df6bd4b1ea5b3ff73220040941",
+      "block": 69622249,
+      "block_hash": "0xbdfa307adc10ef52c463ccd8f503cad0b315da10d8441e54bffaf003645bfce0",
+      "status": 0,
+      "label": "k1-set-after-accept"
+    },
+    {
+      "tx": "0x1555560fca452ff05eef61e64675b1364c7c57de2699a2d7641ace5e3d40f673",
+      "block": 69624193,
+      "block_hash": "0x7899e239b01200ed1e0cd7d1f43fcf50809e81c58d42fa900a9be85068699020",
+      "status": 1,
+      "label": "core2-set-governance"
+    },
+    {
+      "tx": "0x15efc083ff8403e3c609cac9c5337e006341366ed0d975ad0d323163c83714ac",
+      "block": 69621986,
+      "block_hash": "0xf8087076dc85362efdbbc7e4569e984a5819713f08ebdb01c7f2c62138718be5",
+      "status": 1,
+      "label": "t1-create"
+    },
+    {
+      "tx": "0x16135e8bf200b19fb2935e9f6ce58c513b7999e070fdb156cf5a348311419020",
+      "block": 69622419,
+      "block_hash": "0x7c1c3edd898f84b8758c047b1e9e6f18f88164acd273c337e34d9d69c82da90d",
+      "status": 0,
+      "label": "k3-governance-sets"
+    },
+    {
+      "tx": "0x16435a030bf93fcf159b73bee294d688f00a0a32fe8ed5d712d4da171f99d19f",
+      "block": 69624351,
+      "block_hash": "0xfe9bc587af87b5e06a5ff5285bb960d61eb4e1831dd87bf698027523db93a108",
+      "status": 0,
+      "label": "t3-cancel-after-review"
+    },
+    {
+      "tx": "0x16ad1dac761d3bfebf66769866f1799f4eb2739504404783cee91b58e0c4ed3b",
+      "block": 69624506,
+      "block_hash": "0x372ace7ebdc8efb9ea6cba72499ce51ecb6ec2268bd2127a35a8c82b9ba66923",
+      "status": 0,
+      "label": "outsider-withdraw-donation"
+    },
+    {
+      "tx": "0x1a07c6c99aa144a3e2d220f12238062d3407bfba8debc59cdf0d13de0e62ab86",
+      "block": 69623302,
+      "block_hash": "0x0bc870c28b44e76dcbec6240c0b350c1591c0581a908c2ba28e386eb89f0539e",
+      "status": 1,
+      "label": "d1-dispute"
+    },
+    {
+      "tx": "0x1a845b0147b9621a7750d7756ee3926be9528422be3fc20e78655a01cd19ed5d",
+      "block": 69623618,
+      "block_hash": "0xdf1c0b6306cfd7f4ffea09ccbaf868bae752d462683b9d47ca43db7d7062eea8",
+      "status": 1,
+      "label": "w1-mode-1"
+    },
+    {
+      "tx": "0x1c67006bf4cadb7c4e80205b0c3aee4cd4ce22235a9a64add80a8f75e0dba445",
+      "block": 69624661,
+      "block_hash": "0x77d4daad43aae32e265615dabf3d09ef968c2c991964a9a3fbc06bbd5ee59b7f",
+      "status": 1,
+      "label": "contractor-withdraw-eth"
+    },
+    {
+      "tx": "0x1e40b968b86f1707ef336074b08c4d8d17e4c29e9221afc36b8c3a851f2724b0",
+      "block": 69624436,
+      "block_hash": "0x9a369c5050cb3d56af140af98cac3617c589610239fdf4c0c280c9d7f9d0d548",
+      "status": 1,
+      "label": "t5-forfeit-empty"
+    },
+    {
+      "tx": "0x1f0f6e8edde28e6cca0ca1bb718ddbac2eab06091cfa3fcccb6bfe10ff155dd3",
+      "block": 69622921,
+      "block_hash": "0x1051e73c7f575fb1fa802c28f45d222b928d4eb3f547886dc1808015c9435d98",
+      "status": 1,
+      "label": "u3-extend-due"
+    },
+    {
+      "tx": "0x1f2457177d8e22273dc91e6b91b674068cd4f4633903a03c5ac9cff09abe7dc2",
+      "block": 69623554,
+      "block_hash": "0x42b86134a0aeb214f876052d3fb33c5a94b57362ed6542a34e1724fd3b3b8e00",
+      "status": 1,
+      "label": "w1-dispute"
+    },
+    {
+      "tx": "0x1fe25ce7bd3830f9eae4d02874f40ed4f96dc3d551f3404d7d6ffe0b88108208",
+      "block": 69622035,
+      "block_hash": "0x08f93ac47cf76038fb2cb597b06aad2329e8f214be91b8f25b83039d615dcf11",
+      "status": 1,
+      "label": "t2-create"
+    },
+    {
+      "tx": "0x215eac334ff7e268ce79d6f1e9973818d23661c96989042a107c205fde7147ec",
+      "block": 69624047,
+      "block_hash": "0x0c7f6b48d435f28a4bf46503ea55251ecef8c6f1b7bb9f6fda862f95280fea73",
+      "status": 1,
+      "label": "skim-in"
+    },
+    {
+      "tx": "0x22c3274ddd446ab354abf097da34e2d13ffa543594cb2ccd0cfa9bf40f36ac6f",
+      "block": 69624278,
+      "block_hash": "0x257992c11f4d97f0cf1cba4371b354277bbe71fcf63eb353ae945fbb0ff96501",
+      "status": 0,
+      "label": "core2-outsider-cancel-pause"
+    },
+    {
+      "tx": "0x252f49716bc8a65ecb9212ab13ce95863adc4876243a719e799f57fd5c6d9e47",
+      "block": 69623229,
+      "block_hash": "0xc9eca1551c2e11e8e9a5cce8042c95e6ad5b5e5e9474b52a0ed2dc20abb02e29",
+      "status": 1,
+      "label": "u6-extend-review-reviewing"
+    },
+    {
+      "tx": "0x2637e9df2f3d108f365e6a8b720ca42d93ba1566eb5f95793e73dd28674f80cd",
+      "block": 69622723,
+      "block_hash": "0x09a1d27c6fd582dcc428f5dc4590a18049735b5101f6bae6d4094adc0c30534f",
+      "status": 0,
+      "label": "u2-eth-into-token-order"
+    },
+    {
+      "tx": "0x27c4964b28911c896599209b41cd1f8f6ad12d7c2c0655979bb42773e216ba81",
+      "block": 69622809,
+      "block_hash": "0x718b1edfe876d4fdad446ae4baaa577f5e242f29d04f867b9dab547414f04963",
+      "status": 0,
+      "label": "u3-eth-mismatch"
+    },
+    {
+      "tx": "0x28a23dae2e86d2b44eec3bd79b63f98cc69ef13fa42a7ed07a0b03fc3061d08e",
+      "block": 69622371,
+      "block_hash": "0xf31638546fcea1fa927de1f75af07f9668d62bb6096c33777eda7b567fded17c",
+      "status": 1,
+      "label": "k3-set-lock-again"
+    },
+    {
+      "tx": "0x28b27877cfae0c2b0462bbe6517cb9b179a339f87126b8ba83c503c2ce0061a2",
+      "block": 69623056,
+      "block_hash": "0xd2b11bd2908f444ed7c88a8bc9e249dda0a4427ee13b51822c8d920eef47b2e5",
+      "status": 0,
+      "label": "u4-extend-due-initialized"
+    },
+    {
+      "tx": "0x29797924396690bee4f1eeb826d53d4e08d317a5afcab75293d4df12279a5687",
+      "block": 69622097,
+      "block_hash": "0xb774502a89d3489a48ab37e0a28202ca482a6c121ba66976f02faac506b641cc",
+      "status": 0,
+      "label": "t3-client-cancel-reviewing"
+    },
+    {
+      "tx": "0x2a4586d8e6ae02ad5f2513fe665a23d93b4cbb4ff6fc3b266a2f9585dd84f721",
+      "block": 69621998,
+      "block_hash": "0x81959ac09980e4c25a9ba1fc7685590484421bb11a51115d0b9f4e7540cd4f8a",
+      "status": 1,
+      "label": "t1-accept"
+    },
+    {
+      "tx": "0x2bdfddd3277173ded55aac5ecb946e34d839e729cf1f981c5c5bff842d4e989b",
+      "block": 69621521,
+      "block_hash": "0xb73c99025f775938a9fa2f88caba16bd9b671138c685b20cf26be5493c4d107a",
+      "status": 1,
+      "label": "setup mint-outsider"
+    },
+    {
+      "tx": "0x2c12a1cad435fa5d078e9d7b12d27eb1638b5fb40aa48d3fde9fef496228b5d3",
+      "block": 69621937,
+      "block_hash": "0xcfbb690b55b96428f5444128f16bbaf6c693657248edd4f0e40bb48403b5a2e9",
+      "status": 1,
+      "label": "skim-approve"
+    },
+    {
+      "tx": "0x2c50a1ab2a3dddc1f4d40aec078050c31264b80a398e575ad44f16b4c0e44c66",
+      "block": 69624011,
+      "block_hash": "0x2b553de24abcd6b766c1efd51a4a1052bc0836017ab12a9df84f1679422a2c3c",
+      "status": 1,
+      "label": "s2-contractor-cancel"
+    },
+    {
+      "tx": "0x2d77c4dc4d250b63a0030505c7aaccaa691045be874f9d3a68a04abf6080a4f0",
+      "block": 69621925,
+      "block_hash": "0xfdbe5e21f4a07ff768a777aa1a090cd417d232c0deec6f5e63d8ad7e7201344a",
+      "status": 1,
+      "label": "skim-mint"
+    },
+    {
+      "tx": "0x2dd6c59a7d2123e6745bb9090e09d561d432fbf564d2a9322a0764ded3a798f0",
+      "block": 69624555,
+      "block_hash": "0xf238a09d357d33369ef406c844ec32795bf54e5efe53a3e329ac5b5727af1e75",
+      "status": 1,
+      "label": "withdraw-donation-eth"
+    },
+    {
+      "tx": "0x2f8a76fef0ce3aabb009b94238126d465b43599b0700bb384c0774695f1b71f6",
+      "block": 69622884,
+      "block_hash": "0x5cbca8d6d0afa4804da2318d255ace129e8ed5ee8a65e5dce9432db1a52ac48c",
+      "status": 1,
+      "label": "u3-top-up"
+    },
+    {
+      "tx": "0x303394671db81048a7eeedf9697bb89ba9f9622fb46d9206f8dafa49df609e56",
+      "block": 69624619,
+      "block_hash": "0x7db69bc3d08ce6271caca048c4e015cd6db54400b00e8d4c64c1f265b21edf8d",
+      "status": 1,
+      "label": "skim-plain-last"
+    },
+    {
+      "tx": "0x303b3ee2d64f3e18a32dc63448f32d84ec1174ebbe2c689ca1033fff814186bd",
+      "block": 69623478,
+      "block_hash": "0x2e4127c06bb275f38e0fc9952821e19808892c1a007ceff339e5459361e914ac",
+      "status": 1,
+      "label": "d2-ready"
+    },
+    {
+      "tx": "0x31230de7297a25ec2fcb8cf7cefc0c4cfca3ed4718a922a3492751d280275884",
+      "block": 69621962,
+      "block_hash": "0x3d961e24acb73aa91726a5f82f1af994e9c0ad850d5af3ff699b312aef08c70a",
+      "status": 1,
+      "label": "probe-mint"
+    },
+    {
+      "tx": "0x3287dfb817ca35572fbcb3164f7167c34c22a7918c453b17b61a297a35a15987",
+      "block": 69624084,
+      "block_hash": "0x4c50d6d2168f1ca07c287bac3ec52237312a2f628c9544cad23a887f557ff9aa",
+      "status": 1,
+      "label": "skim-plain-again"
+    },
+    {
+      "tx": "0x329cd0d53571404d43cfd4c3b7254c8449d1697333a3c6c4d7d91cfcb35164ea",
+      "block": 69622060,
+      "block_hash": "0x85aedf0d54ef63a40355677da0e0d4a5821a8f82e40ffec28c92890294e0ce9e",
+      "status": 1,
+      "label": "t3-create"
+    },
+    {
+      "tx": "0x34c5816171655bb343f78f54688964c426d933d32dd901fa53a896a721ac6042",
+      "block": 69623630,
+      "block_hash": "0x486ffc5c110cef58bd89c85165a598d7033d3d912b7c7a8933d06646cd2b8ae8",
+      "status": 0,
+      "label": "w1-mode-1-refuses"
+    },
+    {
+      "tx": "0x35853de0eeea1f11f6daeff11422f9c6138aa10ed38eeff8be601e500f84b0f0",
+      "block": 69623192,
+      "block_hash": "0xaba3433eafbd68d49d883413f3778fe009a0eb769098711a946f26bbd0d458a5",
+      "status": 1,
+      "label": "u6-create"
+    },
+    {
+      "tx": "0x37f56e6b6d804c8b01dd2a03e7d22587c8641624a5eb31ff7632f548c1efe80c",
+      "block": 69622711,
+      "block_hash": "0x07b6ca6eeb3ee982e85b124eb313bf7c4435407f4bdd49946f3e9b878b867c89",
+      "status": 1,
+      "label": "u2-create"
+    },
+    {
+      "tx": "0x395953ec5614c3a76ad486bb0693b3288c90b2f63aedfdca395052adf7712579",
+      "block": 69624531,
+      "block_hash": "0xd3bc96c382718c9d8f1e044559adc293a03b39b78a671948dc41778a1e7bdf8f",
+      "status": 0,
+      "label": "withdraw-donation-too-much"
+    },
+    {
+      "tx": "0x3bf962c8a2e3b63c0c880e363c1decb7c02b95e9b17344683f96b2031ee11451",
+      "block": 69624266,
+      "block_hash": "0x00673f7623db4a640c0c0fc7058ac43e5b5a00e2bdd3b940f78b15dba591c77e",
+      "status": 0,
+      "label": "core2-execute-before-eta"
+    },
+    {
+      "tx": "0x3d95a52cb91d3b93829f02cf38dc5430090e44d4283928eda4707aac4c1c88ca",
+      "block": 69624424,
+      "block_hash": "0x0e5526af28baf8c887d5b86499b0a8ba77a4a06e0645c1fe91605e54e89fc7bb",
+      "status": 0,
+      "label": "t4-deposit-forfeited"
+    },
+    {
+      "tx": "0x3ddc09ea8ff9387e872628c84d91b2f42af87a6be62e165e0c6b7db19cf08b36",
+      "block": 69623117,
+      "block_hash": "0x4a5db4ef179cac9f5dad62c5ab190c6098a10b78dbaa07e89e697eb3389ad95c",
+      "status": 0,
+      "label": "u4-outsider-cancel-initialized"
+    },
+    {
+      "tx": "0x41db5a7ab1663fa8f39245e12eeef5c97243f9d23d41f4a635815f1f6d81dd3f",
+      "block": 69622622,
+      "block_hash": "0xc370523e83ac77cdb16c1c0a7b2d1e2d7547a85c125b182590fe7a097fb8cb2d",
+      "status": 1,
+      "label": "direct-eth-to-core"
+    },
+    {
+      "tx": "0x423544d0040187a40d9b7b854d992a6030c880f8a599ac1c4e84dfeb0cb0252b",
+      "block": 69624327,
+      "block_hash": "0x654e6fbd9dc6ce3e5ed19726fababc14794abb230e1f457ff9adea797da166b2",
+      "status": 0,
+      "label": "t2-ready-after-due"
+    },
+    {
+      "tx": "0x4251b046a585cbd63eebc65c7bfdc172fe6de5c59d9190cc7a16f479424506d3",
+      "block": 69621393,
+      "block_hash": "0x1dd41c9451b3a5cff4cca9ee8eff6a76c8853a978a902b56282c566e120a976c",
+      "status": 1,
+      "label": "deploy script MockERC20"
+    },
+    {
+      "tx": "0x430445ecaf4b812b6476cb6defc6716a4ea87e0a90780bb953c40eda090808f9",
+      "block": 69622946,
+      "block_hash": "0x9f73d114a961887686348c5a9f94ce18b67b62efea8e22c2f6c0a38eef401433",
+      "status": 0,
+      "label": "u3-extend-review-not-later"
+    },
+    {
+      "tx": "0x43165a6ddd8e5f3d6df252e2c1bb9a845d27981bf76c4999d0f8f861c2df01b2",
+      "block": 69623753,
+      "block_hash": "0x2e3665edf5bb284b5a3c6b2981953f7659bbe489baf22ee706514d44a09d0e8f",
+      "status": 1,
+      "label": "p-arm"
+    },
+    {
+      "tx": "0x44dc3e03106b216204c4a3bd251c50ea2838c7a87ef8f84aaacdf92c55128f9d",
+      "block": 69623253,
+      "block_hash": "0x1c84fc95142a2d78f472c21611dea03efdf7c4187e229668c99104510d2b9a04",
+      "status": 1,
+      "label": "d1-create"
+    },
+    {
+      "tx": "0x458bc83ec6b8284374aee789f2b879bad63c6f9bb4ae8302407af16ca48f9f3a",
+      "block": 69622772,
+      "block_hash": "0xe03a3963aeb45f359e80dade861f62f57f7c26015272510d8bac02963d054021",
+      "status": 1,
+      "label": "u2-approve-reviewing"
+    },
+    {
+      "tx": "0x4599af7e78acf9d9a0257c5003f33dbe64abf4bcc67c7753627e8f5ce3ac2a5d",
+      "block": 69622047,
+      "block_hash": "0x4fa9f98ca5fe70165ffebdaa6ea3dd0ee4f03fb63bc5dd8d28c53c4f349f7065",
+      "status": 1,
+      "label": "t2-accept"
+    },
+    {
+      "tx": "0x47cd58969ea0f9d41ea573e193dd619678c88b67e146b46824e8ee4427a9f496",
+      "block": 69624120,
+      "block_hash": "0x70f59f6923b8fca62429340cbfcc652a153648dd0ae682dae99cd43172efb971",
+      "status": 0,
+      "label": "core2-outsider-set-validator"
+    },
+    {
+      "tx": "0x47e8e829a1f1ece75b10f321e5663a827f77b3a302b8d1982ac77b388b2b5d34",
+      "block": 69623441,
+      "block_hash": "0x5be4843a9d39367f9b0249e9722f797dbf8050e36dfb8b7e88f51e1a8a3707d2",
+      "status": 0,
+      "label": "d1-cancel-settled"
+    },
+    {
+      "tx": "0x49988930eb8ceb9f4e9f82162d01af314fff313d5533edf92f1927b4875819bb",
+      "block": 69623166,
+      "block_hash": "0xc40e3319e10b3a550b7bc4ce9aca23f5fa37630908e6c479a7df19ecb24000e1",
+      "status": 0,
+      "label": "u5-gifter-cancel"
+    },
+    {
+      "tx": "0x49c5a60f7ca26467e0b69db70da02f21d4af116eb6bd0c3e835d891ac4745ac2",
+      "block": 69621901,
+      "block_hash": "0x81ab4b831e69582bf711cfac44e10a3e960fbe9294211ebeddce33e122392f72",
+      "status": 0,
+      "label": "ctor-zero-governance"
+    },
+    {
+      "tx": "0x4a6c835148858777bfdc7f956b27e7f59e47ce8b15e728baebdfb45e4517691a",
+      "block": 69623032,
+      "block_hash": "0xeb941a425f238a36fe454e86887573d0c62ef8c8afdcabf33d5fc40787aff8dc",
+      "status": 0,
+      "label": "u4-approve-initialized"
+    },
+    {
+      "tx": "0x4af15d4a75ad7cf19483bbf75749cf7aaf6e8622d20dfd512c978389533b9239",
+      "block": 69622285,
+      "block_hash": "0x5f9a91f74d90e012a430dd42b66ed3e659943ec31bbb7c514607220ff6db8a42",
+      "status": 1,
+      "label": "k2-create"
+    },
+    {
+      "tx": "0x4b841d935caba884ef8db2d1bd55efe8276783c0639c275e5e8020dce8c00edd",
+      "block": 69622610,
+      "block_hash": "0x454abb65cfa8869a68fb8e0a0a7674cb5b3d3d827810aa3d9ea4c193e59d8cae",
+      "status": 0,
+      "label": "create-fee-over-100pct"
+    },
+    {
+      "tx": "0x4d63c178c20ca253a66e9287a274ca671d80144f2f5d46f97bc0bc75b87f598e",
+      "block": 69623417,
+      "block_hash": "0x2fc9fdbaea1903aa4b16d4d5921e3851d174440b569d147faa704694ae95ed8d",
+      "status": 0,
+      "label": "d1-replay"
+    },
+    {
+      "tx": "0x4e010815452f93a997eb95772f59f30fb5b2ce47441432abca3150ca6236ef1e",
+      "block": 69623044,
+      "block_hash": "0x5f5b106483f625393915c2c2d0e07c5a1554a893eb950be16734c05ca6c0d9c3",
+      "status": 0,
+      "label": "u4-dispute-initialized"
+    },
+    {
+      "tx": "0x4eed3135f040baa3c881c9c1393f735cf5ac818ef77f0cb1a4552e16f54f0cfa",
+      "block": 69624387,
+      "block_hash": "0xb8d59e23be50ffbef2427c442219060f9f6ec10cb7e22d750ae94ec3bf61b878",
+      "status": 1,
+      "label": "t3-timeout-settle"
+    },
+    {
+      "tx": "0x4f762db5343c23bcf0cdce0b58c559d67aa779ecdaf4bc26157e8b05e4533a2f",
+      "block": 69624290,
+      "block_hash": "0x64bffb5b766823a3506f93834fceaed59a89ac05ee4696cd4abfb41d253b14ad",
+      "status": 1,
+      "label": "core2-cancel-pause"
+    },
+    {
+      "tx": "0x4f774bc96280fa9f870b485f335e6446e977ce0e736d1605736ecdde8c911e00",
+      "block": 69622497,
+      "block_hash": "0xe6d1258b34ec5748faffae5bc61b0db5b32ce4039f84e014c780226a67a3272c",
+      "status": 1,
+      "label": "k5-set-lock"
+    },
+    {
+      "tx": "0x50a0d1136bbfb38e4e7f60380e84f177d15f4fc2bfbe135eb8db3b4f2adf49b0",
+      "block": 69623715,
+      "block_hash": "0xe40c459c67279740a7d63c5efd69e2f0c7c127b25f9ba082cb6d3daa0f4422be",
+      "status": 1,
+      "label": "w1-wallet-withdraw"
+    },
+    {
+      "tx": "0x52c9dbfcdf744d7c25ab7825be351f68fe01f38086e115c528103a0237e91d89",
+      "block": 69622896,
+      "block_hash": "0x684eb4c749992923bc9b4e28eba71218543af999f715b217992125214723d0d2",
+      "status": 0,
+      "label": "u3-outsider-extend-due"
+    },
+    {
+      "tx": "0x5311a1368a520a6d3b03684af55d0d145fe50e130050d74975662579231de1b1",
+      "block": 69622785,
+      "block_hash": "0x408474aa73047ad2ee1cbebb57e288196afb60749de7cde8e9238f4b2b6869f7",
+      "status": 1,
+      "label": "u2-contractor-withdraw-token"
+    },
+    {
+      "tx": "0x55479285ed3e1ed17f2992e9dbee3c1db41e297437d131aa7e496e148fe80ebe",
+      "block": 69622598,
+      "block_hash": "0x5842721861f338e7211273c2fe2c085d2db096d451818a29a14ccdbd39537055",
+      "status": 0,
+      "label": "create-self-dealing"
+    },
+    {
+      "tx": "0x55a0de58964d81c6a193fec5e4366a4a89567d80148ce2523753e382a044332a",
+      "block": 69622457,
+      "block_hash": "0x2ce69fe7434fcc9811ea98057e788e18381f781cc3fd15c13f41903b9a54de69",
+      "status": 1,
+      "label": "k3-client-cancel"
+    },
+    {
+      "tx": "0x56ce992636c2af68e9f138d9286befcf3b373a4079b1f8cae36bf7997bfa550c",
+      "block": 69622549,
+      "block_hash": "0xa371b8a19861b8dabd4424c8b503053a1c321420b34fd6dd25899288187f90c5",
+      "status": 1,
+      "label": "s1-create"
+    },
+    {
+      "tx": "0x57beb45482cd7d71dbc1b9b92107aed7e7308a03ac67cb1d5245d822ac6a5aa5",
+      "block": 69621475,
+      "block_hash": "0x3dfdfd6c21aa66035e7eb11f9d5ccf6036e0f35f21382adea36ce83994709536",
+      "status": 1,
+      "label": null
+    },
+    {
+      "tx": "0x586ab97a52a7a288ebae707ed826f42b57dc02e42e6861df3436b644d8215d7b",
+      "block": 69624242,
+      "block_hash": "0x2d9b03ef544caedfe2ed286b1f10b3af3781f9303e3532e2dbf16e983581e617",
+      "status": 0,
+      "label": "core2-execute-unscheduled"
+    },
+    {
+      "tx": "0x59f3fd36e459d0119ced3e645cee7859ca0d1fa7855294be4219d6556bdd92c7",
+      "block": 69624569,
+      "block_hash": "0x29e9a5da714f0f3a57207556f644b4dc2f485b4a2cd19e4b81bf427b8fe31cc0",
+      "status": 0,
+      "label": "withdraw-donation-locked-eth"
+    },
+    {
+      "tx": "0x5a30247ee835feb5e418dffeb24f9c4551e8970f2dc8a940fe76b4996bab55c9",
+      "block": 69621428,
+      "block_hash": "0x3e9ce49b52ff089b6b5719e71669deb521f98ce5ca21698489c49fd90a6fc527",
+      "status": 1,
+      "label": "deploy script setFeeValidator(address)"
+    },
+    {
+      "tx": "0x5b6b09561451f9af8da5d22a67e0c70502c71d999ff1bae3c266a59fa88f9740",
+      "block": 69622185,
+      "block_hash": "0xd8f152e7a014796c0440030566e5d3f3966189b2d51e57a7d528e6fbcbfa0ddd",
+      "status": 1,
+      "label": "t5-accept-unfunded"
+    },
+    {
+      "tx": "0x5f72f71a0a71cc99a913b2ca88566da482d139e73da2866f789977c87e30186a",
+      "block": 69624632,
+      "block_hash": "0xd915c05653d5e3e39dbeae1eaa9086a264d68e1e1d7f95d884b7017f3cd5dd4c",
+      "status": 1,
+      "label": "withdraw-donation-skim"
+    },
+    {
+      "tx": "0x60d34e0ce4156b75cbfde1efd69f1d629f30631f48cb7a8cc08f99c56a05c882",
+      "block": 69621416,
+      "block_hash": "0x1deb21a0b50a15ed05c0a4308a44d6ea23308901f9cf5379daca3ab09606f01f",
+      "status": 1,
+      "label": "deploy script AlwaysYesValidator"
+    },
+    {
+      "tx": "0x60d8ec43d6a8a9dc8cfad94b0130932d4123bf94a129ef7c4e1672974477b63c",
+      "block": 69622297,
+      "block_hash": "0x63961ffa1a7e984865146d36825f819914a70dd995dcdd338ee0599cc0927153",
+      "status": 1,
+      "label": "k2-set-lock"
+    },
+    {
+      "tx": "0x60e18909429162e60d61113263dd554b7b1c7e7521eb3606a7246380a9f3951a",
+      "block": 69622971,
+      "block_hash": "0x01639e4cf26545312ec1a9e1aeaa7ca72eb959021b61c22c8657ccb03f2e9336",
+      "status": 1,
+      "label": "u3-contractor-cancel-executing"
+    },
+    {
+      "tx": "0x60f6537e42162ede4cec859fc30e1f89b1b6b8853b82e77fae8d7b45c4bef6b8",
+      "block": 69621974,
+      "block_hash": "0xdc384ca3fcb5c12d4b8c565a4c9789a5bb954acabe4c9e64319df292ea007f6e",
+      "status": 1,
+      "label": "probe-approve"
+    },
+    {
+      "tx": "0x61de5e6104108df88d9e987e6f415c9363500861394434e0fc23185b99225ca3",
+      "block": 69621863,
+      "block_hash": "0x994a2333764b57405e2a04baee9d6327da05dba263d0a2f78a786c581f4272a0",
+      "status": 1,
+      "label": "rejectv"
+    },
+    {
+      "tx": "0x6221bfe0603cb845a0eb781209a205ef55027db13618cd871ebdf41a9d684f4b",
+      "block": 69621487,
+      "block_hash": "0xb3f4827a4d4e217571923fa171a1f0ec1b0bd5233c5665869b92bc00ba7f391b",
+      "status": 1,
+      "label": null
+    },
+    {
+      "tx": "0x631ccc506f02b04c7d0caeef46edf7fa4dc244ca59b2bf97cf15269970367f7a",
+      "block": 69624543,
+      "block_hash": "0x828c6f6faf44d80a57f2d138fc35bce3ec6edf54d1264a44fabf06bb1e6c1f7f",
+      "status": 0,
+      "label": "withdraw-donation-to-rejector"
+    },
+    {
+      "tx": "0x652e6c9e8a173121e3a0ecc935cae2c8c2820c61a542efb5eddfce0b6c62f41f",
+      "block": 69623740,
+      "block_hash": "0x171268417183b5eb292247e3ab1114c7d363532d96d487b25594d855cf57bf82",
+      "status": 1,
+      "label": "p-create"
+    },
+    {
+      "tx": "0x65a63466aadddd6aea731e29de4c8285e308a020bb3e5c979aff70d7d9c4ce73",
+      "block": 69622261,
+      "block_hash": "0x45b22c83b9358f6122f13c5146c4cb2927ce94aff4ad464d87e5b5cc9fb3bb09",
+      "status": 1,
+      "label": "k1-dispute"
+    },
+    {
+      "tx": "0x66476aa293a87ee660f044810453f71233b8b65b5c7dcd590add2e2ff02a0e95",
+      "block": 69623367,
+      "block_hash": "0xa6ef494b7f769e0f5337707a2f9facc1bcbed3c47bc839770ce64e90dd3386c7",
+      "status": 0,
+      "label": "d1-wrong-nonce"
+    },
+    {
+      "tx": "0x667c237bada4e93e5afd60fda9275bdbb391978b6e9738f871ffb0f3d339706e",
+      "block": 69622536,
+      "block_hash": "0x7d8d074014ed4cb21abeaa332cb359558e92203ba231987b4663e831eb667b2e",
+      "status": 1,
+      "label": "k5-dispute"
+    },
+    {
+      "tx": "0x677a5704cd4ef3965abdf7695b86d4315d813576758df7782bfdf5c8bdbbec5e",
+      "block": 69622173,
+      "block_hash": "0xa2393adbb90b21dc99ccd990d3b238d720f42bd695dd659533134fd5e794c5bc",
+      "status": 1,
+      "label": "t5-create"
+    },
+    {
+      "tx": "0x691aa041d67a6146bab3df4b1c99f8ea074547f9c7bbcdf514712eccec1390f5",
+      "block": 69624156,
+      "block_hash": "0xff72e6412ff649c21933efead738ef31580fe1425c04d5a06539ee26be971787",
+      "status": 1,
+      "label": "core2-order"
+    },
+    {
+      "tx": "0x691b3116bed70ce10c8c2f3f2f42d6f874a66b0e6e237758346981c894113ccb",
+      "block": 69622146,
+      "block_hash": "0x4b3e6e46e357ab5867da7525dad4831ca73c111e5b284a0e3e3112802b0bd086",
+      "status": 1,
+      "label": "t4-dispute"
+    },
+    {
+      "tx": "0x69c01f0e53170ddc52b2606def0ab871dd23c77ceccabd4d4d84d48c6ff51bbe",
+      "block": 69624399,
+      "block_hash": "0xfabddbf6b6240074ca89c402f2e88c7dce312fe5ddb634b8ea6049c036a6c81b",
+      "status": 0,
+      "label": "t4-settle-after-window"
+    },
+    {
+      "tx": "0x6b199e6e4b6302c7fa6c180e4cc3b8a84fd55c92aab79c097de75bee59829f79",
+      "block": 69624059,
+      "block_hash": "0xa61d362d38a8f51f19ceca40e46ee8e91ee4730272cc71fe3309a7c2ee05952e",
+      "status": 1,
+      "label": "s3-create"
+    },
+    {
+      "tx": "0x6d47fd481b5a5f507c0c88c2219d2d42dfb506358a831560d4351f7b4e9aba1a",
+      "block": 69622395,
+      "block_hash": "0xcd39c054e28e22f4d0526e6ae117b69dcf3683340a826e9bb6b5db29f7a4dcb7",
+      "status": 0,
+      "label": "k3-contractor-sets"
+    },
+    {
+      "tx": "0x6dc38747c87c555e7ec13ff86137b54347d705385a9d74449161132593f36676",
+      "block": 69624096,
+      "block_hash": "0x08b7919e74c05d41c4779395aab48da80606b583f06d45fafb89b9f8eedf799b",
+      "status": 1,
+      "label": "s2-withdraw"
+    },
+    {
+      "tx": "0x6f45d0d202abac8112411bcc1f2845b80300a85ee719d1f54105e6a1ed67c7dd",
+      "block": 69624339,
+      "block_hash": "0xf1a9c145818c91ed92e0069d64449bfb53f5c4d7a4707814058d8ac807247527",
+      "status": 0,
+      "label": "t2-dispute-after-due"
+    },
+    {
+      "tx": "0x6fc3e0a27779773e56c08507fbded3e30097aa17b280ab0c342bda6cb4e291f8",
+      "block": 69621404,
+      "block_hash": "0x9db086a8b1cb74f0e5696998ffd5487c4e412335a996560735d6a5a11af5e00a",
+      "status": 1,
+      "label": "deploy script mint(address,uint256)"
+    },
+    {
+      "tx": "0x700ebafe549806464d6689d38e61a1b96273688039905f60600b7e3ae371cbc7",
+      "block": 69624595,
+      "block_hash": "0x2d606597bf876e62fe50da7b70111657c7c76ac365c45a14256d282cc6402245",
+      "status": 1,
+      "label": "skim-extra-out-again"
+    },
+    {
+      "tx": "0x73bbc3324d2c776900ca941511ba4916602989b8be64cf74060f6a1747f7cb1d",
+      "block": 69622469,
+      "block_hash": "0xb34833a0a7a2b3101b06e859b0a9f94f2e95b6c89bd57d338b1cccbc3ee2ded5",
+      "status": 0,
+      "label": "k3-set-after-cancel"
+    },
+    {
+      "tx": "0x7584984abed6ef8a8129f15efb75d1b29dd69a8042ffcd0ae07cb2fde42c771a",
+      "block": 69623606,
+      "block_hash": "0x3fea5bd0fc8236ad64a302306d8c2026fa2aa3eaac4f4cad9f2117be4ee84392",
+      "status": 0,
+      "label": "w1-malformed-signature"
+    },
+    {
+      "tx": "0x76475dd8070b081614e5903b2fe0940e2d90feeadcb47d5fde0e77bae1ffc330",
+      "block": 69624412,
+      "block_hash": "0xf1b32165d47360687b99aa7f06b2994fa3e4e2726009e4fefd430ac59ee6d5bf",
+      "status": 1,
+      "label": "t4-forfeit"
+    },
+    {
+      "tx": "0x7999f33e0f7aba7044f0f4e4572cbe701939ce8d35a6cd1e28896fd9475a1c6c",
+      "block": 69623342,
+      "block_hash": "0xc643cbc2b25c11f3990b2a2c71ca596aecbb003bfe004841431c30a8b44ece43",
+      "status": 0,
+      "label": "d1-over-escrow"
+    },
+    {
+      "tx": "0x7a608520aa652685d99eec7067865934150a4ad807732b68246eb6005be813d5",
+      "block": 69622859,
+      "block_hash": "0xfab3850bcbce121e97ec1afd7ce975c16220e93c2a4548d18bd16bc4d8bf1188",
+      "status": 1,
+      "label": "u3-accept"
+    },
+    {
+      "tx": "0x7b45911e0b5bce5c9a9617c41d5d4d51483d9e836b8a49f7e392f523b6c28a28",
+      "block": 69623130,
+      "block_hash": "0xe55d956ad4e39b744d4f06487df63944ec6e8af81f6194acd616cb9f31f62aa7",
+      "status": 1,
+      "label": "u4-contractor-cancel-unfunded"
+    },
+    {
+      "tx": "0x7cd3adb44d3cf144c0ce3ca9609cbe31cfee708ae1d3ed03e91ca35bc8b0a3d9",
+      "block": 69624363,
+      "block_hash": "0x6d4f4cdb0252b241d22324772c7add40e7a30cab7feebb9ff0e3a06f116f4e44",
+      "status": 0,
+      "label": "t3-approve-after-review"
+    },
+    {
+      "tx": "0x7ec34f0dcc14484aae4c69102aa46a21ea549612da27f05f9549dadbe2cb6597",
+      "block": 69622797,
+      "block_hash": "0x60b13e424342e5e056ad76bb3bc0e6ff8abe74a6ae0affc4aa8b49ec93ebb103",
+      "status": 1,
+      "label": "u3-create"
+    },
+    {
+      "tx": "0x8045bfda765818f1c0ef684d5e333b65c9e449f432f9afb568a971b6290a06c0",
+      "block": 69623824,
+      "block_hash": "0x54658f3380d5b4b7b32530bead8b180f8702106d30f06fa49f81ae85e353c418",
+      "status": 1,
+      "label": "r-contractor-cancel"
+    },
+    {
+      "tx": "0x80ddfb5985dae681e9567d0cac35ad1e4eb9cbe29d1d02d06c97035241c144e6",
+      "block": 69623504,
+      "block_hash": "0x7b8d371ddccf0e9a5d6c0c25d39f7bbda47e523a33e837f604ac5d8d44cddade",
+      "status": 1,
+      "label": "d2-settle-nothing-to-seller"
+    },
+    {
+      "tx": "0x8481e706b0da7048d7795ad23f599254ceae191fbf59fc1bfaf94aa32cf2df30",
+      "block": 69622686,
+      "block_hash": "0x1aa7c86c4bc179e28df59bb4fb03bae347568f3009830c5bd8602550f1e560be",
+      "status": 1,
+      "label": "u1-feeto-withdraw"
+    },
+    {
+      "tx": "0x865c1032c5216fb945aa427d43fe3772813136f25261e7730b9991e793d8200a",
+      "block": 69623642,
+      "block_hash": "0x10c99228231226c11270939afe34e9504c9381d0f67e4e374497253279e9f3f5",
+      "status": 1,
+      "label": "w1-mode-2"
+    },
+    {
+      "tx": "0x869adc96c6aa899634b1182a9532f8dc1760af5f8566a05c26892f9a5dee1a42",
+      "block": 69623069,
+      "block_hash": "0x94fc3b1def66aa40ad0f654cd92dd8a464f22b9f74c1fc5e72d3087e439551fd",
+      "status": 0,
+      "label": "u4-extend-review-initialized"
+    },
+    {
+      "tx": "0x87fb1d48524acb21bcb21fb8a20937257c3c46d779ccd98dede10d3c122df616",
+      "block": 69623516,
+      "block_hash": "0x8aae406450fef9139add02245f22e3130081f3847baab4f71db84ae50e7b375c",
+      "status": 1,
+      "label": "w1-wallet-creates"
+    },
+    {
+      "tx": "0x8969dea246d1df9bf47289e382402fa2772adf5481c948c9bdcd249bab1b880b",
+      "block": 69621950,
+      "block_hash": "0xf10cffbe5a3d3ffc91d62e837d2bee1b3eedc074c8e301b489d364d246d0875d",
+      "status": 1,
+      "label": "skim-plain"
+    },
+    {
+      "tx": "0x89a007414d26057bf5d6f4439c493b1b30c6fb05eda8a451cecf780d8be09e21",
+      "block": 69624132,
+      "block_hash": "0x80fec378f710b849fd02ae2478087a5cb9315941e298f791138b149e3059de5b",
+      "status": 1,
+      "label": "core2-set-reject-validator"
+    },
+    {
+      "tx": "0x8b6984f2a0a5836bf8c9b008c6719f75c468cb331044eabb7e6fdceb10af6ad9",
+      "block": 69622011,
+      "block_hash": "0xcffd222644db5bbe6cc3b28760fdd2ab383b13470e5d9a6716a85b0b8a128acd",
+      "status": 0,
+      "label": "t1-client-cancel-before-due"
+    },
+    {
+      "tx": "0x8b9602b6b4c26d81ceea4fc989a95f212ddcf8bb718ce26d40ad6d763b8bca53",
+      "block": 69622158,
+      "block_hash": "0x8673050144bf967d66e14a2339cc065e5c155e88efc40b81e353fcbfcf04ffbb",
+      "status": 0,
+      "label": "t4-forfeit-early"
+    },
+    {
+      "tx": "0x8c05cc808aed710c71a8b124d008cfaa5baadd53c88c52e99b0292ccaa7f268d",
+      "block": 69622484,
+      "block_hash": "0x3d425e2102285d886f799f53f9dfa9f95930e10154098e6f653ae7f15fa556df",
+      "status": 1,
+      "label": "k5-create"
+    },
+    {
+      "tx": "0x8c8ab783134d73fbda3f6a3ad2a80ec216fed3f337d77fbe2c09183a34d6f8cd",
+      "block": 69623728,
+      "block_hash": "0xf0562da30f2076c6b9304c8a7ab6b65f022958a317b4bc1e289743af992c6b14",
+      "status": 0,
+      "label": "w1-wallet-withdraw-again"
+    },
+    {
+      "tx": "0x8f8000b2fe99684c80d8fd597b3a138c9b5de80a8cf7e17e2c7b3642ffcea4cf",
+      "block": 69622760,
+      "block_hash": "0xbbd4ad163eda75f10908a0640f664ec91723c0a3a4a0b3ed004c8a617942310e",
+      "status": 1,
+      "label": "u2-ready"
+    },
+    {
+      "tx": "0x930d9abb2f23cb7274ccc2e021b524d46b721f425154cfff926e9445fc069905",
+      "block": 69621826,
+      "block_hash": "0xb5e6dcd49a6774121beed2d58bffde288263d0cbc16d7bc0edd24f1e9c2f570d",
+      "status": 1,
+      "label": "rejector"
+    },
+    {
+      "tx": "0x9413525468737f93f342d149e06e85c4c1a2293b96a7e037aaa8e4090309f4f1",
+      "block": 69624518,
+      "block_hash": "0x27b46417f31d291c283ae61019ab56962c6addf1baa8a6a80438be1ddc31cf1f",
+      "status": 0,
+      "label": "withdraw-donation-zero"
+    },
+    {
+      "tx": "0x942eb83b20b5aff45b21c8661c0a7f3511563814fac938b1e72d2d1936b55f74",
+      "block": 69622834,
+      "block_hash": "0x1a1438dc53ad275ed927b7d1ee951061c96aea4a13450161dea94ef3432476d7",
+      "status": 0,
+      "label": "deposit-unknown-order"
+    },
+    {
+      "tx": "0x94ab97e2065ab39f27257f2032f71d93638e1943be3a22262e8cfd15ece3541f",
+      "block": 69624473,
+      "block_hash": "0x75bd43d3c0b1274469648233296a019449520abc3ce8a167022c89b45be6fd25",
+      "status": 1,
+      "label": "k2-forfeit-lock"
+    },
+    {
+      "tx": "0x94b7913391008c43be3e74a9231d5edcd26132506838965760af75c4c566b646",
+      "block": 69622023,
+      "block_hash": "0x32bdaa3532a42fb2725785848015e5da824d0435ab34e807cd48b478b85c45dc",
+      "status": 0,
+      "label": "t1-outsider-cancel-executing"
+    },
+    {
+      "tx": "0x9530a1966ffec4bf0a8235348da97b024ff6b308f9554e7ad3b49f4dd3000b49",
+      "block": 69622322,
+      "block_hash": "0x50434c28ae5230835dc2f3e8a9a2685d96e8e26f1e3c69dcd2a68d7ac4010ace",
+      "status": 1,
+      "label": "k2-dispute"
+    },
+    {
+      "tx": "0x95716523be3b0335eea1edd88ea154d70dc79fc3fbf69f34d5a212214b258af7",
+      "block": 69623690,
+      "block_hash": "0xf22db2092c65dd14323b567638f362580c7790a2412af553a07993c566530016",
+      "status": 1,
+      "label": "w1-mode-valid"
+    },
+    {
+      "tx": "0x95844ec577c695220e2d7504a05857bcaa1bf629e6cab3903412e819cf41c874",
+      "block": 69622871,
+      "block_hash": "0xfc4fde37cb00439fc9cbe6fa80bd2d092f04a4944072cd43ad5db4ab13d09c4d",
+      "status": 0,
+      "label": "u3-accept-twice"
+    },
+    {
+      "tx": "0x95e78284270d58524c8f326b08838904c9c638f2fa76ff869243fee3fc2e4387",
+      "block": 69623654,
+      "block_hash": "0x9372b611ca7fedc7e1fc40aa634cde47f986df4d26b0e27645c3ded0597df46f",
+      "status": 0,
+      "label": "w1-mode-2-refuses"
+    },
+    {
+      "tx": "0x95f7bad376811bb94519dcfc4c34ec5dd7e6d211d321e4ca7620af125682e6e2",
+      "block": 69623278,
+      "block_hash": "0x2738495617ea35371646c575735819d6b6c3b701e9929d2992db5a1aef9f3402",
+      "status": 0,
+      "label": "d1-settle-executing"
+    },
+    {
+      "tx": "0x96142ce02030e69121719d403466ab60cba4e4e582309a70b9194288f2715051",
+      "block": 69622647,
+      "block_hash": "0x4536fdb4c130ba15f7aa181c2160c81f8773718ab84d46902bd75bdd4a4a244c",
+      "status": 1,
+      "label": "u1-accept"
+    },
+    {
+      "tx": "0x97048c6ab96a4094ac29d590542fc609496beaa9abec24870450b5d174fb3d3f",
+      "block": 69624169,
+      "block_hash": "0x212c77319262e213d8f322432eb8888bbee2f82b83baafb3d69768d6c8c9744f",
+      "status": 0,
+      "label": "core2-outsider-set-governance"
+    },
+    {
+      "tx": "0x9740e3c10ac318df9910e5f6c51af1deef08112a7d36069a890a0904852ec352",
+      "block": 69621464,
+      "block_hash": "0xd976550d5ac06bd326c57f0978e472eb141e6ffa19fd8f5bffb39ad7cde5204b",
+      "status": 1,
+      "label": null
+    },
+    {
+      "tx": "0x975c2b68baefb71fdd3db88e58378eabce4948c4780ba1b9dfaa27cb780dd5b4",
+      "block": 69624181,
+      "block_hash": "0x44cec515cb12ba0917da6a894253124c4f533dd4c885b555e851ea164ee418c8",
+      "status": 0,
+      "label": "core2-set-governance-zero"
+    },
+    {
+      "tx": "0x9847a5d44db1e0bdefb3f532efdd1d5ba6e782fd34af8dc36797a68b42555c82",
+      "block": 69623105,
+      "block_hash": "0x520b30382f8924d105d69d5d447bc6bce00e37b30f893455aacf52e1af6fa5cf",
+      "status": 0,
+      "label": "u4-forfeit-initialized"
+    },
+    {
+      "tx": "0x98c537ddd33633ff31efe78525ae36c59ac93ef7775adb2bb8420668c6a60aa4",
+      "block": 69623594,
+      "block_hash": "0x3669d55b30b2b21764d41d5c338e0f916ee91d8c23172b0dda787be99b145b67",
+      "status": 0,
+      "label": "w1-not-owner-signature"
+    },
+    {
+      "tx": "0x99132dac3c51ada792fdce3296bdb7aad8bdef1f0ee637fad65a9b68f6f9457c",
+      "block": 69624205,
+      "block_hash": "0xb3368e59a0ff61810b12cfa11b207ff318c8f1142fc8e2e60b6a0cd1b12f75cf",
+      "status": 0,
+      "label": "core2-outsider-accept-governance"
+    },
+    {
+      "tx": "0x99e0044e4404d2f84207dedf46d8bfce2e023612d1679aa7d53daedbaa8c0e02",
+      "block": 69621838,
+      "block_hash": "0xc46ee61d6dc968de623c3faccafa76ebd533610db9e8f7600a040faf0ebfa6a1",
+      "status": 1,
+      "label": "skim"
+    },
+    {
+      "tx": "0x9ab251e7c27107a2ca3cf929b8f3db697487ceef016316ef6893b10493927338",
+      "block": 69623848,
+      "block_hash": "0xc6a471f4c2edd0ccd4b6060c5f4d59de93d2c784f1f1af316cece6817fafc0be",
+      "status": 1,
+      "label": "s2-create"
+    },
+    {
+      "tx": "0x9afcd0f9b0c1b61d1fc99e91743af5c9b0c5a99f1c1791ed659b36deba405151",
+      "block": 69622672,
+      "block_hash": "0xe3b9672f8f57a57e5e1220cf64ce836ebc6c314c2eed389a01c7aa3f444e63ae",
+      "status": 1,
+      "label": "u1-approve-executing"
+    },
+    {
+      "tx": "0x9d66a12cf69111d403211297216d19ca307853f3b87ce5aa20cb041a7d45d62e",
+      "block": 69624582,
+      "block_hash": "0x0054671999b786f256225181750a9a4351eddc1fd763b679af69ad5cc4072352",
+      "status": 0,
+      "label": "withdraw-donation-locked-token"
+    },
+    {
+      "tx": "0x9efee850dca9046d72a15e37f4775ac0a6a254468291adfab84c399849207c81",
+      "block": 69622407,
+      "block_hash": "0xd15a80786cf1b55785b6863234bcdff8c61c872596d22bbe41488a459eb09fe5",
+      "status": 0,
+      "label": "k3-outsider-sets"
+    },
+    {
+      "tx": "0xa15829629b98c3da0627e7bd164e1c376f0943f1a60066ba4eb0174f4a46d2c1",
+      "block": 69624108,
+      "block_hash": "0x5719aa85a02abee512b378a4fcc6802aa7d4fe2e8dc7f9dcc9321327eaa4d32c",
+      "status": 0,
+      "label": "core2-fee-without-validator"
+    },
+    {
+      "tx": "0xa365f72ce476d2fc08d8a0149a7408a08e593da5808ac71309a873016212b4a8",
+      "block": 69623836,
+      "block_hash": "0x7cfd2d691419f63121f34f27f0a4b742d44e060115238e38b2ae24360a12a7f4",
+      "status": 0,
+      "label": "r-withdraw-eth-fails"
+    },
+    {
+      "tx": "0xa5261d4d09d96c8e05ae511f3cd82bbb8244d42471f587ad7d12c77bad63ebe2",
+      "block": 69622359,
+      "block_hash": "0x8f7b817d34d63d9f9f1259fc4b5b6b7315d7d132a9330f83efbe6525d0525b3d",
+      "status": 1,
+      "label": "k3-set-donate"
+    },
+    {
+      "tx": "0xa54847fe5aa8c9cd8bf4223812adb1442f8d46ba6cca5972208f4dfaf8cd5b66",
+      "block": 69623799,
+      "block_hash": "0x5874575b3a337de00c01b2bc0e26d3b9e5f3ce707b400cae1b15a743b53d6c00",
+      "status": 1,
+      "label": "r-rejector-creates"
+    },
+    {
+      "tx": "0xa56a05877d51ff9e8ad51506722da7cff1dd182acbdf8565efe5686ec80e2eeb",
+      "block": 69621850,
+      "block_hash": "0x8e9946c9eeb1850dd7a9bdbdc1ea320e4e3b53eb087b9203b499efb34292059b",
+      "status": 1,
+      "label": "probe"
+    },
+    {
+      "tx": "0xa5f29560aa575069dec7aa19b2d209b533f2ef29d94c14814ecde45495c6381b",
+      "block": 69622698,
+      "block_hash": "0x036d79605bb1f0b9085f1171718398cd671cde6eb185348735f0dcb69816cbb2",
+      "status": 0,
+      "label": "u1-feeto-withdraw-again"
+    },
+    {
+      "tx": "0xa652a63cb16fbd28538a5f011384a90a7abd678d4c5cef48115ab9103655787c",
+      "block": 69623093,
+      "block_hash": "0x10bf9528635712e2b5d849716c4d2f3bf7fb85c035aeb8920eb1a26a33ae9ee7",
+      "status": 0,
+      "label": "u4-settle-initialized"
+    },
+    {
+      "tx": "0xa6720df46f7ba88b0ff90adc02a64b42ed719820f8b9ea6eb81e65df35f1790f",
+      "block": 69622846,
+      "block_hash": "0x22dd5cd6eee5241be56989d61f4f895d34f6a1c5e5aa4f3e24db9e0df4bba616",
+      "status": 0,
+      "label": "u3-outsider-accept"
+    },
+    {
+      "tx": "0xa6fbcb6d60fa9bfce8a672aea530d6b95473ee38545acb1d147ba05b4eb7ebe8",
+      "block": 69622134,
+      "block_hash": "0x42726a64240aaf55d4f9792d87bd9d56a7754893fd91e935df98c6f599c08ccb",
+      "status": 1,
+      "label": "t4-accept"
+    },
+    {
+      "tx": "0xa70376305ee05424fdf310d9affb986e2a07f82f27a2519514948cbc909e8443",
+      "block": 69623429,
+      "block_hash": "0x0aaaff1a213a833de443ccf5da1b61d5e2dc78848949e9318e9d346d0512d507",
+      "status": 0,
+      "label": "d1-deposit-settled"
+    },
+    {
+      "tx": "0xa769ad2dabfd65138c057197c0195dbd7ac80af1f0b233c11651d12ebb81b7e6",
+      "block": 69621913,
+      "block_hash": "0xb3e78da9573aeeff784be4c858ba4b55fb20087e6146e9c3316d4ba90abdd43b",
+      "status": 1,
+      "label": "client-approves-token"
+    },
+    {
+      "tx": "0xa9ff95b5d8ed4a602d6ca4ea579a76f86a53c819022a0b60c96ec9eb13790f92",
+      "block": 69623354,
+      "block_hash": "0x1a781b1de996c5cb318037f75d8dad362ae57915aa876b3c6af871ffdd8f3aaa",
+      "status": 0,
+      "label": "d1-outsider-as-proposer"
+    },
+    {
+      "tx": "0xaad4f666a4c0fac37dd09099e629cfa5225be68ad6016d5eda80bb8d817d8e67",
+      "block": 69622908,
+      "block_hash": "0x9386e57f30f21ae0235217a182b9a1572cea190b62ee9fa738a40c6fbd4154e6",
+      "status": 0,
+      "label": "u3-extend-due-not-later"
+    },
+    {
+      "tx": "0xab9ecbf8cc94592f9527314e00c47d586a00a70b25dfd4f7569ea725ef711bca",
+      "block": 69621510,
+      "block_hash": "0xa28275d42ee02303f9fe4601f1c57fb070c2bf5264b163087b02c4ba9910593a",
+      "status": 1,
+      "label": "setup mint-contractor"
+    },
+    {
+      "tx": "0xabddac59954e774a948a658de4e4c5599a1dc31838a586d608cd80dd3195869f",
+      "block": 69623582,
+      "block_hash": "0x7adab88291d1eed7722d615adc2b660e4943f853f363da32a406adc3f813a29e",
+      "status": 0,
+      "label": "w1-non-owner-execute"
+    },
+    {
+      "tx": "0xae900373934216eec6c2c8c89e916548016d03950f4c70ffde04a967f0ad68ce",
+      "block": 69622822,
+      "block_hash": "0x6de1e55cf42cd24b21553e984cc0666e9efa1c8f14e8c71f7cb02114c6360c30",
+      "status": 0,
+      "label": "u3-zero-deposit"
+    },
+    {
+      "tx": "0xaeb928fe34171a30c6ef1480e181b16871b7c5b2c6062d469b74029ae83096be",
+      "block": 69624144,
+      "block_hash": "0x8635bae4ac478291c8c038bfc6335a9da555b774054fa2d3438b44b84b7e87b2",
+      "status": 0,
+      "label": "core2-fee-rejected"
+    },
+    {
+      "tx": "0xaf0d0d01dd3d288c2b414e2d2baddda8a1ad3fbe43985f1e4c681676c53fdd14",
+      "block": 69622383,
+      "block_hash": "0x4ef8fcc1a5480fdf5000cba3a349ef4e1a13f22b9c97cb143f9b03d4ab494146",
+      "status": 1,
+      "label": "k3-set-same-value"
+    },
+    {
+      "tx": "0xaf525859b62c1f9176ebfe9674cb866f2e49defffeb5443ebe7d8f5b5cbe81cf",
+      "block": 69623569,
+      "block_hash": "0x1cb380e86f7b34d7ed75bc03efcf027b92c0b22fc2c1d4a88051e1cab07de478",
+      "status": 0,
+      "label": "w1-non-owner-set-mode"
+    },
+    {
+      "tx": "0xafac7d12c758450d97a54894ed7cc56e4fe25200c18e71d0ecf9229b06505b63",
+      "block": 69624254,
+      "block_hash": "0xfbfb64aef4dbfcc3b51ede3f7c5a942fd38271ad6a108e4940860734351275e4",
+      "status": 1,
+      "label": "core2-schedule-pause"
+    },
+    {
+      "tx": "0xb12d060da096407d93a23c94d33fa211fd610c96fdb5e7cf7249e0553f50d04b",
+      "block": 69623542,
+      "block_hash": "0x742ec8d519b8384878abadf37d7fa5dd836ead111135e85c2ed5b5f93baf8711",
+      "status": 1,
+      "label": "w1-accept"
+    },
+    {
+      "tx": "0xb39e9d282ac6294d687c594d3cb48339914bc261e1fc35ff45dc18b4c8d9f57d",
+      "block": 69622573,
+      "block_hash": "0x0de5c2ab0c21c8b1420af46411596a1b0a515cf169afb1acabf22bea8c39ad39",
+      "status": 1,
+      "label": "s1-dispute"
+    },
+    {
+      "tx": "0xb437d63f3bb2f5937f822bd841f6fef420ba3f4ae71553c34ca3ae5cad97d7c6",
+      "block": 69623266,
+      "block_hash": "0x07bc296278f3d79fcba9cb404f27d655296164773446a885b802d273e5727261",
+      "status": 1,
+      "label": "d1-accept"
+    },
+    {
+      "tx": "0xb4be6b23447f5b4c70e263604d7792810dbaf37fad5ae3de78fd6e31ec9bb804",
+      "block": 69622109,
+      "block_hash": "0x105808771b3ef93cdebced1e3544980f6357754e2f0cc6a6fa2b657d68946aa8",
+      "status": 0,
+      "label": "t3-timeout-settle-early"
+    },
+    {
+      "tx": "0xb500d4edefb7f579d4f3b71632f2442e3a715a3a2e2ae749cf74abfc88ec46bc",
+      "block": 69624607,
+      "block_hash": "0x85f18cbb5573f1d01c7f478b6a66d8e2df9bbca761a22c7c84e041614f23448e",
+      "status": 0,
+      "label": "withdraw-donation-extra-out"
+    },
+    {
+      "tx": "0xb63f7e39228281493c99b246066fe0f92e11a48bffeba998964629432b58b82f",
+      "block": 69623812,
+      "block_hash": "0x0b3b0448c4370dec4a9c42cbfd40dadbcd7bb1c341a16b69a5b28d9155ded114",
+      "status": 1,
+      "label": "r-gift"
+    },
+    {
+      "tx": "0xb6976f0b11ea52eaa10512cb581e6dde7fcacf20536a9781ccc7520604b96d56",
+      "block": 69624460,
+      "block_hash": "0x593cd9f50ca0f607752aa504092503843d5e6a3405bef7f0cfe32bd121a3705a",
+      "status": 1,
+      "label": "k1-forfeit-lock"
+    },
+    {
+      "tx": "0xb7db5600e07c40858fae4205d5b492c873a6a3734107af28bb15804aa1db2974",
+      "block": 69623020,
+      "block_hash": "0xe21870bf46028398c636601a96693521d2d34df06a502787c9dcd14180daf09a",
+      "status": 0,
+      "label": "u4-ready-initialized"
+    },
+    {
+      "tx": "0xba05f21ebe03f2a448ab4d4dede00afbff4cdd01903834366de879c85bd5a2d9",
+      "block": 69622223,
+      "block_hash": "0x18c8449d1cbcf68e3a4372af22867762697df87afa9f8de1de9a03ea94ee41be",
+      "status": 1,
+      "label": "k1-set-lock-funded"
+    },
+    {
+      "tx": "0xbd248ca1d29fb1e6f7264050db8604e3b6ca75228bd467b5a557ff8646c887f6",
+      "block": 69622523,
+      "block_hash": "0x440b60af76c6064b33af1ef7a35c4fda8d57335f7411814445cbaba6930ae5f1",
+      "status": 1,
+      "label": "k5-accept-freezes-donate"
+    },
+    {
+      "tx": "0xbe2edd3501fa2485101e49a487d6cf17d71dedf89715e5ef6b02366689c8abf8",
+      "block": 69622310,
+      "block_hash": "0xdf13cd5f02822e215d019bc123d381be9de0eb41aa6a261cae01047a3aa9e617",
+      "status": 1,
+      "label": "k2-accept"
+    },
+    {
+      "tx": "0xbe67f96cde52085d1f8dfed734fe3bb65c48486a75df78026ef15904436023ae",
+      "block": 69622511,
+      "block_hash": "0x245d4c8e318b7ee530e363a674fbd5181fe516e338bd38e23c593217908d7136",
+      "status": 1,
+      "label": "k5-client-sets-donate-first"
+    },
+    {
+      "tx": "0xc020b1e6461b0c7f02d964887247e4742b1c46d8e18e6446a9ccf2b1ad38dc40",
+      "block": 69624218,
+      "block_hash": "0x84f938925cf8f1b878d5c717287cc2e0fa75409982f1ec00e152c6fb7abf2051",
+      "status": 1,
+      "label": "core2-accept-governance"
+    },
+    {
+      "tx": "0xc0839ebf7eb2827e46c3432b2b5d55f3a6329adb5e544e87d33aa7a2f6bd0ea1",
+      "block": 69623081,
+      "block_hash": "0x635367008d1d084147bbc7ca190bd8eac440a703715d23825564dfd0e26c6771",
+      "status": 0,
+      "label": "u4-timeout-settle-initialized"
+    },
+    {
+      "tx": "0xc0f36e512523c14ee6f47f96ac10ffb91ead1a81fa74e9a548856d98e5a4722c",
+      "block": 69622736,
+      "block_hash": "0x8dcd51a15d83b75829faeff7bd08c3b8969a5bb2e9e5e7c9fac4ead30f9f8c38",
+      "status": 1,
+      "label": "u2-accept"
+    },
+    {
+      "tx": "0xc11f5da23193738100341913c6337bab09f864a89cc2315f53b860cf3e6c11cf",
+      "block": 69622334,
+      "block_hash": "0x110331949cc15ce9e81760649ca269383d70ed0a9c6a4cc9df7126ff4262ea59",
+      "status": 1,
+      "label": "k3-create"
+    },
+    {
+      "tx": "0xc39c70934e64ffb6e2acbb43d0e72420610e09b45920a849267d38bc6453a484",
+      "block": 69622586,
+      "block_hash": "0x6a40bd636acbe1401ba00707fab4f2cb0eb3484b7f6da2e62b2cb4bf1bf43495",
+      "status": 0,
+      "label": "create-zero-contractor"
+    },
+    {
+      "tx": "0xc3d653dba76fa00aba5a6119f59b4e815437b20e14a4de99682e27fb2bd4822e",
+      "block": 69623330,
+      "block_hash": "0x9c35cf1159842652c07fdafd0068c0512bcbddbbe76ee8f44521a63d9c5ea358",
+      "status": 0,
+      "label": "d1-deadline-passed"
+    },
+    {
+      "tx": "0xc4eabd098514de774bf52c669e35c83099a819157893721856122aefee5c45ff",
+      "block": 69624485,
+      "block_hash": "0x2f0581af3736f61688a2afe1a4837d8a00c45945650790bbef20b4d85772d7f9",
+      "status": 1,
+      "label": "k5-forfeit-donate"
+    },
+    {
+      "tx": "0xc4eccc766908152573e840c7c94063a3b2098866cb0188135dc10b869c858a5b",
+      "block": 69623379,
+      "block_hash": "0x79d06ef5c313c82ed5b202bbf89433b19b6cea0c22a96b1c9cfdf2db712e93f1",
+      "status": 0,
+      "label": "d1-forged-proposer-sig"
+    },
+    {
+      "tx": "0xc80cf946a71b348d92019f7676178e1c726e0cfc15a12afa27a7655db390bd66",
+      "block": 69623204,
+      "block_hash": "0x2c7ee1ed5dcfa995d11326c989854078cba8594b79f97e180233b867fa9f6bb7",
+      "status": 1,
+      "label": "u6-accept"
+    },
+    {
+      "tx": "0xcaf346a4b6cb9eb9b752ea93ac23bc5b04c59a5f71b7937f62a6435e8ca6ec91",
+      "block": 69622958,
+      "block_hash": "0x0884fe14e8acff25dc08a6ba21a17a5c8c793738bc7ad01f8ec2019c00ebbcf8",
+      "status": 1,
+      "label": "u3-extend-review-executing"
+    },
+    {
+      "tx": "0xccfcca5969ecb79952432c28f3588455a2eec607029bce8347601732f0d3e024",
+      "block": 69624035,
+      "block_hash": "0x5f3cbd281688b3cbebb288f7751198a33f309a3e48cbe56de7f301de0b7ac2de",
+      "status": 0,
+      "label": "s2-withdraw-extra-out"
+    },
+    {
+      "tx": "0xd1235002d34f02be905c907427ee9860526565e493ad69d6fe7be82370eec4b6",
+      "block": 69624375,
+      "block_hash": "0x65e8ebc30d467a8b778c3ebe1ae6829b70bf2a121ada350ff42dc7dd12d51256",
+      "status": 0,
+      "label": "t3-dispute-after-review"
+    },
+    {
+      "tx": "0xd42e1ddf39dceeed371367d2c8e1329bc634eff4144e7a5d7a4d8448df6e9f3b",
+      "block": 69623178,
+      "block_hash": "0x57e6f24bdf5ff80829a213ee58abf044e462c89f6a8fcfb53d1aff7c48a9e0be",
+      "status": 1,
+      "label": "u5-client-cancel-initialized"
+    },
+    {
+      "tx": "0xd50110b2e7a64b98b8c960e2c07fcd70eedc0cc7e32413efc9b78a908295c958",
+      "block": 69623142,
+      "block_hash": "0x3907f4b95ad47899136312244b278c3df9ba1bfaddf7b2930e351e1bfdfc8833",
+      "status": 1,
+      "label": "u5-create"
+    },
+    {
+      "tx": "0xd6995ffabc90b37f463e1bd2cce1b870c06f9c2382ecee00b6812192939249fd",
+      "block": 69624302,
+      "block_hash": "0xd982aa833e188d2910bede4c4625811255bc7ca779cfd923c07f251787fed056",
+      "status": 1,
+      "label": "core2-schedule-pause-again"
+    },
+    {
+      "tx": "0xd7ce9d9c0cbfa9f823fb2330535d63664a33c82f24d8249d575cc262aac10b99",
+      "block": 69623490,
+      "block_hash": "0xa05cb52e72b0ed3bb1f6da50ac38603aa8ef2ddade46b0bdf6cec3396629f101",
+      "status": 1,
+      "label": "d2-dispute-reviewing"
+    },
+    {
+      "tx": "0xdaac03b8ef25f44059fc0ca4d867e8778fc5f07a65b1632869e58c394a159afd",
+      "block": 69623391,
+      "block_hash": "0xbd6fe1149d7f216ac94fe4c6dbc4c230d979f579f3d3f401df6c636b607492cc",
+      "status": 0,
+      "label": "d1-forged-acceptor-sig"
+    },
+    {
+      "tx": "0xe0a9b77fcb5eb097da1282dcdf11977c6cbe592a8021536eab684c597a3b47cb",
+      "block": 69622273,
+      "block_hash": "0xcdd570a0d1f32b96a8cba05d139d866c842e74bdc8ae1b27714439925fa51b09",
+      "status": 0,
+      "label": "k1-set-disputing"
+    },
+    {
+      "tx": "0xe0de02c39b989e2e28c144ba3ed9f2c169b47869ba00b1685566358ff5301eff",
+      "block": 69623154,
+      "block_hash": "0x494801a50d89cfc46de795bd110a09f42be29d75641bf5e7a8c814a7c44e6fd9",
+      "status": 1,
+      "label": "u5-gift"
+    },
+    {
+      "tx": "0xe2d95981e3cbd796c4c8912747944fc15b70f15ea4c91859d31120db5f8b81c5",
+      "block": 69623530,
+      "block_hash": "0xc8c403985fa2d3468d7d34ffd008c1cbffeaada62810c187d1eacce625e8186c",
+      "status": 1,
+      "label": "w1-gift"
+    },
+    {
+      "tx": "0xe3a5898667552e037655b155e7fabe69b2c8059ec198c44997935972467ee008",
+      "block": 69623403,
+      "block_hash": "0xeb6e030def45047b63dec33afe51e0212a257223235b9dde515ba29032e6ad2b",
+      "status": 1,
+      "label": "d1-settle"
+    },
+    {
+      "tx": "0xe82c29dadf355314d3a60acf336e6982e0f89bcf1007283f18af80e882926174",
+      "block": 69624230,
+      "block_hash": "0xbfabeeb8ba64ccb7023965b30a43a574651573cab04c95669f086dafe30f6782",
+      "status": 0,
+      "label": "core2-old-governance-schedules"
+    },
+    {
+      "tx": "0xe96d9810199443307ae58d3f6840a299f1f71acfa821a67aa088e4efdceabc4e",
+      "block": 69622748,
+      "block_hash": "0x06f43724e81d85cdd66e2775b5f583f8fbd12ac828afb66e6a0e25bb5119ee7c",
+      "status": 0,
+      "label": "u2-outsider-ready"
+    },
+    {
+      "tx": "0xea78f576ff992bd9d582ab8a85f57ccf40bd0ff379e21123f328a0965de6b41e",
+      "block": 69621875,
+      "block_hash": "0x33e3863c6a2394a4f92298fddb1c0201a90828d83091f2bc2e579fecbfe55349",
+      "status": 1,
+      "label": "wallet"
+    },
+    {
+      "tx": "0xea7e36b93a644ec1232de2e254f74894bbcd191fcb299017c8220722f0d87bd1",
+      "block": 69624023,
+      "block_hash": "0x5cc84b196e5884e41ca1e44eed4d92af5a6de251e2c66086ec733e59f78527df",
+      "status": 1,
+      "label": "skim-extra-out"
+    },
+    {
+      "tx": "0xec49bd1d297e968582c6362e8525c81088e29d4022da4655ca374ef54d4905ef",
+      "block": 69621888,
+      "block_hash": "0x8a03feceae45e30cbc4b976100f89f7585c7dca7731e74d1f8f4d3d2fced933a",
+      "status": 1,
+      "label": "core2"
+    },
+    {
+      "tx": "0xec86590bf9184dfe3eca9274b59af248fc2fe340b9e641efa658f8fe27e354e1",
+      "block": 69624448,
+      "block_hash": "0xeb4fcef08b884066c619424c84b7b269641d6f5a719a32a644c228fb9f70593c",
+      "status": 1,
+      "label": "s1-forfeit"
+    },
+    {
+      "tx": "0xede710f0ddc82e2aecc83c056560dfade8f0dfebbf9338e7827b06d3140e54ce",
+      "block": 69621498,
+      "block_hash": "0x56916939ed1cab93310baa9fbfa9cd8b910c05ff2412cbac9b60c32869b19ac2",
+      "status": 1,
+      "label": "setup mint-client"
+    },
+    {
+      "tx": "0xeef3bc44f9093ecaf80c16d432513bacb07743b736e1859ddd0a9f3fc6c1c463",
+      "block": 69621453,
+      "block_hash": "0x18663c70a9a7ad42b03534aa7d514519b7418eb8925795154ccb61831e4a4ec6",
+      "status": 1,
+      "label": null
+    },
+    {
+      "tx": "0xeff816939f07b829f88872d1a406816a67e6670e8858e58fd97561d83c0332ea",
+      "block": 69622635,
+      "block_hash": "0x623d4027a4aa072707984ac3f6822a728d0aaa019e3ff2fd63a73a277f95f4ab",
+      "status": 1,
+      "label": "u1-create"
+    },
+    {
+      "tx": "0xf02a07e4e8b60cb62b306c5701199bdff21ec5ac8523821a281f0b90472454ad",
+      "block": 69622443,
+      "block_hash": "0x5697d547d96337dbe80e95b4ceedd9d976295cba3d09956cb6af012133396f3e",
+      "status": 0,
+      "label": "set-policy-unknown-order"
+    },
+    {
+      "tx": "0xf252e1549aac77af2d36fce91a31c3859de6389356dc0e0f841b23f8b1a3c350",
+      "block": 69622561,
+      "block_hash": "0xf8651d953028212663e521828647e34f3191ade5869e3000fcc478d9c397430e",
+      "status": 1,
+      "label": "s1-accept"
+    },
+    {
+      "tx": "0xf2f351234016aa5129af679133ed90522a4afa2b47e1110d893a3ac015823fa1",
+      "block": 69623290,
+      "block_hash": "0xb8c5f9001a5018174655bd91b509c4621ffb49c12daa79d0e13853467e55cf32",
+      "status": 0,
+      "label": "d1-outsider-dispute"
+    },
+    {
+      "tx": "0xf32ec5e02182f72ad2d29625922d54ef28284f10ca278d32e55741775b54d5c4",
+      "block": 69623241,
+      "block_hash": "0xf4e2aa185f8c79fd2757922c88596d6897e739e2a722bc37746d3364b4837e1c",
+      "status": 1,
+      "label": "u6-contractor-cancel-reviewing"
+    },
+    {
+      "tx": "0xf36913cd0c6c9ed660043c318973cbe97ba8d72fb88d258270769df33a4eef94",
+      "block": 69622197,
+      "block_hash": "0xbf5489c6566b9a040b23cf3ba5503bdfb57ed3a30e57628daed65f7b7cdfa8c3",
+      "status": 1,
+      "label": "t5-dispute"
+    },
+    {
+      "tx": "0xf39c04e6d00c2fac127efc8b078eca69731e898a44bc0a7a211a5fb2ffcc0482",
+      "block": 69622085,
+      "block_hash": "0x2c344f4107c9ae8a74b6d07ca65392e294fabda9a05275cc0fc8511e5dabe33a",
+      "status": 1,
+      "label": "t3-ready"
+    },
+    {
+      "tx": "0xf3d37883fc38a713251d6d41a231c6aea4929517e9898ffc3673550e12b1c37b",
+      "block": 69622209,
+      "block_hash": "0xa3da45a2fb723b88627543e062756e164d910929d6384c06e598fcca12ff2720",
+      "status": 1,
+      "label": "k1-create"
+    },
+    {
+      "tx": "0xf4a94f32fc2e97df92daf07988ae49f8e3b3c0e4025d9ee302e1ac18f92544c1",
+      "block": 69622121,
+      "block_hash": "0x4e20a879c5146f81082aa735d987c7737b9b12949325111496ca169e882239eb",
+      "status": 1,
+      "label": "t4-create"
+    },
+    {
+      "tx": "0xf6e2282c287890af22abbe4b18481f186e0dc925faa66b30f48dd3b7004ee8eb",
+      "block": 69622072,
+      "block_hash": "0xa976b65a3960f30c4f7eff992aa92c6e0129dd12a93bb4fd0ff8cfb3e8079a66",
+      "status": 1,
+      "label": "t3-accept"
+    },
+    {
+      "tx": "0xf75f1e72e68731ae3b033769e4efc53fe8fcb9cc96f9875a9e9fc3d4d681b43f",
+      "block": 69622983,
+      "block_hash": "0xd610cc5151fb402deab29576b0c3db67eb7da67f0124e377c91424487161b46c",
+      "status": 0,
+      "label": "u3-deposit-cancelled"
+    },
+    {
+      "tx": "0xf9a9a4f4665e21bb305ed5573eeab358fe8c222cf5f0a74703a3c6854df31600",
+      "block": 69624072,
+      "block_hash": "0x06842afbf4ddbdeda31323023ce947a82dc23c4fb10a8a7992c8b3dfa7efa7d0",
+      "status": 0,
+      "label": "s3-deposit-short"
+    },
+    {
+      "tx": "0xfb22d86b249f6535ba8f83d6890ac73ad31b242507edf7140b31d2d27a08c1d3",
+      "block": 69624644,
+      "block_hash": "0xf7ce900c932c60585cc3d1f584e294d880f13132a4c58eaeb9c1f36004516867",
+      "status": 1,
+      "label": "client-withdraw-eth"
+    },
+    {
+      "tx": "0xfb3b23b930b2434d4ef6bc0d5a3aba6a0077e6d2f1f8bb52f3cb08f7e165886c",
+      "block": 69623315,
+      "block_hash": "0xc389cc769bf59b739344ef55c38c7e8633dc0f2d364ec589af543e62707d015a",
+      "status": 0,
+      "label": "d1-deposit-disputing"
+    },
+    {
+      "tx": "0xfcca8f21b66e5d6891ed7be210ec9cb41cb24d39013dbee019bfac603d6901d1",
+      "block": 69623666,
+      "block_hash": "0xc502b656c3620848095f4dce68d13890b6399f47caafcc6d5b09b50d1d76a4ed",
+      "status": 1,
+      "label": "w1-mode-3"
+    },
+    {
+      "tx": "0xfe745f7be383c73602f925b3cb4c083c6a800967f4252c744fbbe010472cc7e0",
+      "block": 69622431,
+      "block_hash": "0xdba75586439460d42a5eb6b62583477aafc8f2d8a961061bfe17d114d24ae69c",
+      "status": 0,
+      "label": "k3-set-default"
+    },
+    {
+      "tx": "0xfee89f52ce973b075152aab26be6cabe0e7de5c8e13cb003b28ad50d38148b4f",
+      "block": 69622347,
+      "block_hash": "0x449b32c010fda4535917577a4565a72202af0608eeaf5e0e5b65dc70404b20a3",
+      "status": 1,
+      "label": "k3-set-lock"
+    },
+    {
+      "tx": "0xff0b0d6c321a30ae800ca7738eca0a478e7090e643ae87e94c5a729bc4d2d856",
+      "block": 69623007,
+      "block_hash": "0xfe6e324c48194ff6882049e0722a25bffe537cf679ace7162d95fe2cbf616c00",
+      "status": 1,
+      "label": "u4-create"
+    }
+  ],
+  "transaction_count": 228,
+  "successes": 139,
+  "expected_reverts": 89,
+  "bytecode": {
+    "NESPCore": {
+      "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+      "runtime_sha256": "0b97567183bf43efd668d9b05209002950a55a9f35bacb6d4ba2d72f8e43ed48",
+      "masked_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e"
+    },
+    "MockERC20": {
+      "address": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+      "runtime_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+      "masked_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d"
+    },
+    "AlwaysYesValidator": {
+      "address": "0x391511d190a7f718a3a33420aa7580b100f972d9",
+      "runtime_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+      "masked_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf"
+    }
+  },
+  "role_balances_wei": {
+    "gov": 3388284718203099,
+    "client": 722403718922113,
+    "contractor": 284791705487307,
+    "newgov": 27288725453088,
+    "outsider": 335019371962095,
+    "feeto": 83687306723778
+  },
+  "role_nonce_counts": {
+    "gov": 39,
+    "client": 80,
+    "contractor": 50,
+    "newgov": 4,
+    "outsider": 53,
+    "feeto": 2
+  },
+  "governance": {
+    "core": {
+      "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+      "governance": "0xf78137cdb920bf021ffce964bf4d48e729991dca",
+      "paused": 0,
+      "pauseEta": 0,
+      "pendingPause": 0
+    },
+    "core2": {
+      "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+      "governance": "0x91dd932de72414e6f0a510ef17695e6a2ce63077",
+      "paused": 0,
+      "pauseEta": 1796933129,
+      "pendingPause": 1
+    }
+  },
+  "failures": [],
+  "passed": true,
+  "scope": "All recorded transaction receipts and replay tx fields/logs, canonical blocks/timestamps, three deployment runtime hashes vs CI manifest, complete dedicated-role nonce coverage, governance snapshot (final expectations when done); excludes historical reads and revert return data, which require replay verification."
+}

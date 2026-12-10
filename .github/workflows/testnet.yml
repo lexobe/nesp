@@ -20,6 +20,10 @@ on:
     - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
+      resume_run_id:
+        description: Only resume this existing active run (never deploy a new run)
+        type: string
+        default: ''
       retry:
         description: Continue a run that failed or is blocked (after fixing the cause)
         type: boolean
@@ -106,9 +110,11 @@ jobs:
           CANDIDATE_RUN: ${{ steps.main.outputs.ci_run }}
           RETRY: ${{ github.event_name == 'workflow_dispatch' && inputs.retry }}
           FORCE_NEW: ${{ github.event_name == 'workflow_dispatch' && inputs.force_new }}
+          RESUME_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id || '' }}
         run: |
           mkdir -p .testnet-state
           args=(gate --state .testnet-state)
+          if [ -n "$RESUME_RUN_ID" ]; then args+=(--resume-run-id "$RESUME_RUN_ID"); fi
           if [ -n "$CANDIDATE" ]; then
             args+=(--candidate "$CANDIDATE" --candidate-run "$CANDIDATE_RUN" --candidate-manifest "$RUNNER_TEMP/candidate/bytecode-manifest.json")
           fi
@@ -220,3 +226,82 @@ jobs:
     permissions:
       contents: read
       issues: write
+
+  audit-public:
+    needs: [gate, run]
+    if: always() && needs.gate.result == 'success' && needs.run.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.code_ref }}
+          persist-credentials: false
+
+      - name: Read public state snapshot
+        id: public-state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/testnet-state" --jq .object.sha > state-sha
+          sha=$(cat state-sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.public-state.outputs.sha }}
+          path: public-state
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /current.json
+            /runs/*/evidence/
+
+      - name: Independently query all recorded public transactions
+        id: audit
+        continue-on-error: true
+        env:
+          RUN_ID: ${{ needs.gate.outputs.run_id }}
+        run: |
+          # audit_public reads Git objects; this isolated repo includes only the
+          # public evidence, never the signer's state or wallet material.
+          script="$PWD/TESTS/onchain/ci/audit_public.py"
+          cd public-state
+          python3 "$script" --ref HEAD --run-id "$RUN_ID" --out ../public-audit.json
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: public-receipt-audit
+          path: |
+            public-audit.json
+            state-sha
+          retention-days: 90
+
+      - name: Report independent public RPC audit
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ needs.gate.outputs.run_id }}
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          p = pathlib.Path('public-audit.json')
+          r = json.loads(p.read_text()) if p.exists() else {}
+          sha = pathlib.Path('state-sha').read_text().strip() if pathlib.Path('state-sha').exists() else 'unavailable'
+          url = '%s/%s/actions/runs/%s' % (os.environ['GITHUB_SERVER_URL'], os.environ['GITHUB_REPOSITORY'], os.environ['GITHUB_RUN_ID'])
+          text = ['### Public RPC receipt audit: ' + os.environ['RUN_ID'], '',
+                  '- Outcome: %s; public state snapshot `%s`.' % (os.environ['AUDIT_OUTCOME'], sha),
+                  '- Run: ' + url]
+          if r:
+              text += ['- Stage/status: %s / %s; transactions %s, successes %s, expected reverts %s.' % tuple(r.get(k) for k in ('run_stage', 'run_status', 'transaction_count', 'successes', 'expected_reverts')),
+                       '- Failures: ' + json.dumps(r.get('failures')), '- Scope: ' + r.get('scope', '')]
+          text += ['', 'Artifact: `public-receipt-audit`. This audit does not change or resolve Formal unknowns.']
+          pathlib.Path('audit-comment.md').write_text('\n'.join(text) + '\n')
+          PY
+          gh issue comment "$TESTNET_ISSUE" -R "$GITHUB_REPOSITORY" --body-file audit-comment.md
+          test "$AUDIT_OUTCOME" = success

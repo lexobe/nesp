@@ -43,6 +43,7 @@ jobs:
         run: |
           python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
           bash -n .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh
+          python3 TESTS/onchain/ci/test_resume_guards.py
 
       - name: Formal models match the contract, pool frame check
         run: |
