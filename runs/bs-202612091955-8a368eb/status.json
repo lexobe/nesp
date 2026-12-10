@@ -4,7 +4,7 @@
   "ci_run": "48389599375",
   "runtime_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
   "stage": "part-b",
-  "status": "running",
+  "status": "waiting",
   "started": "2026-12-09T19:55:40+00:00",
   "attempts": {},
   "history": [
@@ -47,7 +47,7 @@
       "scripts_commit": "7563208c621d8513cd6b2055c0a1a4d084ba432a"
     }
   ],
-  "updated": "2026-12-10T20:12:21+00:00",
+  "updated": "2026-12-10T20:12:23+00:00",
   "contracts": {
     "core": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
     "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
@@ -138,9 +138,15 @@
     ]
   },
   "event": {
-    "key": "bs-202612091955-8a368eb:stage:part-b",
-    "summary": "journey part b passed (journey-b-20261210T201203.log)",
-    "at": "2026-12-10T20:12:21+00:00",
+    "key": "bs-202612091955-8a368eb:waiting:c:1797019937",
+    "summary": "part c waits for pauseEta 1797019937 (2026-12-11 20:12:17 UTC); chain time 1796933543",
+    "at": "2026-12-10T20:12:23+00:00",
     "actions_run": "https://github.com/lexobe/nesp/actions/runs/48636925135"
+  },
+  "waiting": {
+    "part": "c",
+    "pause_eta": 1797019937,
+    "chain_time": 1796933543,
+    "at": "2026-12-10T20:12:23+00:00"
   }
 }
