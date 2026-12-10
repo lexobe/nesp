@@ -135,6 +135,16 @@ L4 (Default no longer stored as Donate) was retired with issue #11: a create ent
 
 ## What the model trusts
 
+Supplementary evidence for issue #13 (does not move the sync commit or change the baseline unknown counts):
+`TESTS/formal/LocalForfeitSpec.sol` initializes every relevant order/next-ID/pool value from arbitrary calldata and then
+keeps the complete original nine-assert `proveTimeoutForfeit` body. A 600 s/query local run proves all nine, including P5
+for an arbitrary other-token probe. `LocalTimeoutSpec.sol` similarly proves D8 with arbitrary relevant initial state;
+its D8-prime stays unknown. The original specs and models are unchanged. Transfer to the original harness depends on
+the explicit state-projection argument in `TESTS/formal/README.md`, whose premises `check_local_state.py` guards with
+source fingerprints, exact proof/initializer checks and a compiler-AST storage footprint. That transfer is human
+reasoning, not an automatic whole-model equivalence proof. Keep both original CHC unknowns and supplementary results
+visible; rerun and independently review the projection argument before changing these premises.
+
 `NESPCoreEscrowModel.sol` is generated from NESPCore by the `escrow` profile of `extract_model.py`. It copies the code with these changes, each checked against an anchor.
 
 - Extracted functions become `internal`, the `Order storage order` alias is inlined, and custom errors become string reverts.

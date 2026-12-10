@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       smt_timeout_ms:
-        description: Per-query solver timeout in ms (the skill's full run uses 600000)
+        description: Per-query baseline timeout in ms (local-state queries use a fixed 600000)
         default: '120000'
 
 permissions:
@@ -48,6 +48,8 @@ jobs:
           - SpecCreditLemmaContractor
           - SpecCreditLemmaFeeRecipient
           - SpecCreditLemmaClient
+          - SpecLocalTimeout
+          - SpecLocalForfeit
           - SpecLedgerCreateOrder
           - SpecLedgerCreateAndDeposit
           - SpecLedgerDepositEscrow
@@ -78,10 +80,20 @@ jobs:
           "$RUNNER_TEMP/z3/bin/pip" install -q "$Z3_SOLVER"
           lib=$("$RUNNER_TEMP/z3/bin/python" -c 'import os, z3; print(os.path.join(os.path.dirname(z3.__file__), "lib", "libz3.so"))')
           { echo "SOLC=$RUNNER_TEMP/solc"; echo "LIBZ3=$lib"; } >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/z3/bin/z3" --version
+          echo "$RUNNER_TEMP/z3/bin" >> "$GITHUB_PATH"
+
+      - name: Check complete local proof bodies and storage projection premises
+        if: matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit'
+        run: python3 TESTS/formal/check_local_state.py
+
+      - name: Local-state negative controls must produce counterexamples
+        if: matrix.contract == 'SpecLocalTimeout'
+        run: python3 TESTS/formal/reproduce_local_state.py --out out/local-state-controls --negative-only
 
       - name: Prove
         env:
-          SMT_TIMEOUT_MS: ${{ inputs.smt_timeout_ms || '120000' }}
+          SMT_TIMEOUT_MS: ${{ (matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit') && '600000' || inputs.smt_timeout_ms || '120000' }}
           CONTRACT: ${{ matrix.contract }}
         run: |
           set +e
@@ -98,6 +110,11 @@ jobs:
             3) echo "::warning title=$CONTRACT unknown::some asserts are unknown, not proved ($counts; at $at; timeout $SMT_TIMEOUT_MS ms)" ;;
             *) echo "::error title=$CONTRACT::counterexample or tool error ($counts)"; exit 1 ;;
           esac
+          if [ "$CONTRACT" = SpecLocalTimeout ] || [ "$CONTRACT" = SpecLocalForfeit ]; then
+            # These are new required supplementary properties. Unknown is not
+            # sufficient here; only timeout D8-prime may remain unknown.
+            python3 TESTS/formal/reproduce_local_state.py --verify-log "out/smtchecker/$CONTRACT.log" --contract "$CONTRACT"
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -107,6 +124,8 @@ jobs:
             result.json
             run.log
             out/smtchecker
+            out/local-state-controls/*.txt
+            out/local-state-controls/result.json
           retention-days: 30
 
   summary:

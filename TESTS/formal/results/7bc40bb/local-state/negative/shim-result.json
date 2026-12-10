@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "contract": "SpecNegativeTimeout",
+      "seconds": 145.3,
+      "command": [
+        "/home/lexobe/.local/share/svm/0.8.31/solc-0.8.31",
+        "--base-path",
+        "/tmp/tony-controls-ci-shim/negative-d8",
+        "--model-checker-engine",
+        "chc",
+        "--model-checker-targets",
+        "assert",
+        "--model-checker-contracts",
+        "TESTS/formal/ConcreteNegativeSpec.sol:SpecNegativeTimeout",
+        "--model-checker-timeout",
+        "600000",
+        "--model-checker-show-proved-safe",
+        "--model-checker-show-unproved",
+        "/tmp/tony-controls-ci-shim/negative-d8/TESTS/formal/ConcreteNegativeSpec.sol"
+      ],
+      "compiler_exit": 0,
+      "safe": 0,
+      "unknown": 0,
+      "counterexamples": 1,
+      "errors": 0
+    },
+    {
+      "contract": "SpecNegativeForfeit",
+      "seconds": 8.03,
+      "command": [
+        "/home/lexobe/.local/share/svm/0.8.31/solc-0.8.31",
+        "--base-path",
+        "/tmp/tony-controls-ci-shim/negative-p5",
+        "--model-checker-engine",
+        "chc",
+        "--model-checker-targets",
+        "assert",
+        "--model-checker-contracts",
+        "TESTS/formal/ConcreteNegativeSpec.sol:SpecNegativeForfeit",
+        "--model-checker-timeout",
+        "600000",
+        "--model-checker-show-proved-safe",
+        "--model-checker-show-unproved",
+        "/tmp/tony-controls-ci-shim/negative-p5/TESTS/formal/ConcreteNegativeSpec.sol"
+      ],
+      "compiler_exit": 0,
+      "safe": 0,
+      "unknown": 0,
+      "counterexamples": 1,
+      "errors": 0
+    }
+  ]
+}

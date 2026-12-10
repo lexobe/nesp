@@ -1,0 +1,17 @@
+Warning: CHC: Assertion violation happens here.
+Counterexample:
+_locked = 1, DEFAULT_DUE_SEC = 86400, DEFAULT_REV_SEC = 86400, DEFAULT_DIS_SEC = 604800, ETH_ADDRESS = 0x0, paused = false, feeValidator = 0x0, nextOrderId = 1, modelDebitCount = 0, modelLastDebitFrom = 0x0, modelLastDebitAmount = 0, modelCreditCount = 1, modelLastCreditTo = 0x03, modelLastCreditAmount = 1, modelCreditsOutsideParties = 1
+
+Transaction trace:
+SpecNegativeTimeout.constructor()
+State: _locked = 1, DEFAULT_DUE_SEC = 86400, DEFAULT_REV_SEC = 86400, DEFAULT_DIS_SEC = 604800, ETH_ADDRESS = 0x0, paused = false, feeValidator = 0x0, nextOrderId = 1, modelDebitCount = 0, modelLastDebitFrom = 0x0, modelLastDebitAmount = 0, modelCreditCount = 0, modelLastCreditTo = 0x0, modelLastCreditAmount = 0, modelCreditsOutsideParties = 0
+SpecNegativeTimeout.proveNegative(){ msg.sender: 0x03 }
+    NESPCoreModel.timeoutSettle(1) -- internal call
+        NESPCoreModel._settle(1, 1, 1) -- internal call
+            NESPCoreModel._credit(1, 0x03, 0x0, 1, 0) -- internal call
+                NESPCoreModel._modelRecordCredit(1, 0x03, 1) -- internal call
+  --> TESTS/formal/ConcreteNegativeSpec.sol:19:9:
+   |
+19 |         assert(modelCreditsOutsideParties == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+

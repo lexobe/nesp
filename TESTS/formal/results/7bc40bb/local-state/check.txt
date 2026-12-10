@@ -1,0 +1,3 @@
+proveLocalTimeout AST storage footprint: _balances, _locked, _orders, modelCreditCount, modelCreditsOutsideParties, modelDebitCount, modelLastCreditAmount, modelLastCreditTo, modelLastDebitAmount, modelLastDebitFrom, paused
+proveLocalForfeit AST storage footprint: ID, _locked, _order, donationBalance, lockedForfeitBalance, modelCredited, modelDeposited, modelDonated, modelLocked, modelPaidOut, nextOrderId
+Both complete original proof bodies and arbitrary-state initializers match; projection justification remains a human argument.
