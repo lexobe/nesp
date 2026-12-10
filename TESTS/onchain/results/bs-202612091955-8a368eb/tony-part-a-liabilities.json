@@ -1,0 +1,323 @@
+{
+  "run": "bs-202612091955-8a368eb",
+  "chain_id": 84532,
+  "block": 69733182,
+  "block_hash": "0x447e6bf0aedf01da4546d00de356d87114f88542d40733c64254d3818315c0c6",
+  "timestamp": 1796868505,
+  "cores": {
+    "core": {
+      "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+      "orders": [
+        {
+          "id": 1,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 2,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 1,
+          "escrow": 1000000000000,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 3,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 4,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 4,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 5,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 5,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 5,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 6,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 5,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 7,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+          "state": 5,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 8,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 9,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 5,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 10,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x699e56cce52a9d56211e6162e027302832912e73",
+          "state": 5,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 11,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 4,
+          "escrow": 0,
+          "fee_recipient": "0xf437675214dbbfd8ed937a6ed3231a914745e4f7"
+        },
+        {
+          "id": 12,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+          "state": 4,
+          "escrow": 0,
+          "fee_recipient": "0xf437675214dbbfd8ed937a6ed3231a914745e4f7"
+        },
+        {
+          "id": 13,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 14,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 15,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 16,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 17,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 4,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 18,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 4,
+          "escrow": 0,
+          "fee_recipient": "0xf437675214dbbfd8ed937a6ed3231a914745e4f7"
+        },
+        {
+          "id": 19,
+          "client": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 4,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 20,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+          "state": 0,
+          "escrow": 1000000000000000000,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 21,
+          "client": "0x739868e9ee22cd02cf7754ec2912b9be0add2931",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 22,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x699e56cce52a9d56211e6162e027302832912e73",
+          "state": 6,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        },
+        {
+          "id": 23,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x699e56cce52a9d56211e6162e027302832912e73",
+          "state": 0,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        }
+      ],
+      "assets": {
+        "0x0000000000000000000000000000000000000000": {
+          "actual": 3000000000001,
+          "escrow": 1000000000000,
+          "withdrawable": 1000000000000,
+          "donation": 0,
+          "locked": 1000000000000,
+          "liability": 3000000000000,
+          "surplus": 1,
+          "claims": {
+            "0x739868e9ee22cd02cf7754ec2912b9be0add2931": 1000000000000
+          }
+        },
+        "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2": {
+          "actual": 1000000000000000000,
+          "escrow": 0,
+          "withdrawable": 0,
+          "donation": 0,
+          "locked": 1000000000000000000,
+          "liability": 1000000000000000000,
+          "surplus": 0,
+          "claims": {}
+        },
+        "0x6937b199b93f323aae9f6dec9e8d191782dc4093": {
+          "actual": 1000000000000000000,
+          "escrow": 1000000000000000000,
+          "withdrawable": 0,
+          "donation": 0,
+          "locked": 0,
+          "liability": 1000000000000000000,
+          "surplus": 0,
+          "claims": {}
+        },
+        "0x699e56cce52a9d56211e6162e027302832912e73": {
+          "actual": 500000000000000000,
+          "escrow": 0,
+          "withdrawable": 0,
+          "donation": 500000000000000000,
+          "locked": 0,
+          "liability": 500000000000000000,
+          "surplus": 0,
+          "claims": {}
+        }
+      }
+    },
+    "core2": {
+      "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+      "orders": [
+        {
+          "id": 1,
+          "client": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+          "contractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "token": "0x0000000000000000000000000000000000000000",
+          "state": 0,
+          "escrow": 0,
+          "fee_recipient": "0x0000000000000000000000000000000000000000"
+        }
+      ],
+      "assets": {
+        "0x0000000000000000000000000000000000000000": {
+          "actual": 0,
+          "escrow": 0,
+          "withdrawable": 0,
+          "donation": 0,
+          "locked": 0,
+          "liability": 0,
+          "surplus": 0,
+          "claims": {}
+        },
+        "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2": {
+          "actual": 0,
+          "escrow": 0,
+          "withdrawable": 0,
+          "donation": 0,
+          "locked": 0,
+          "liability": 0,
+          "surplus": 0,
+          "claims": {}
+        },
+        "0x6937b199b93f323aae9f6dec9e8d191782dc4093": {
+          "actual": 0,
+          "escrow": 0,
+          "withdrawable": 0,
+          "donation": 0,
+          "locked": 0,
+          "liability": 0,
+          "surplus": 0,
+          "claims": {}
+        },
+        "0x699e56cce52a9d56211e6162e027302832912e73": {
+          "actual": 0,
+          "escrow": 0,
+          "withdrawable": 0,
+          "donation": 0,
+          "locked": 0,
+          "liability": 0,
+          "surplus": 0,
+          "claims": {}
+        }
+      }
+    }
+  },
+  "failures": [],
+  "passed": true
+}

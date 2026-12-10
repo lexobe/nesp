@@ -271,8 +271,11 @@ jobs:
           # audit_public reads Git objects; this isolated repo includes only the
           # public evidence, never the signer's state or wallet material.
           script="$PWD/TESTS/onchain/ci/audit_public.py"
+          reconcile="$PWD/TESTS/onchain/ci/reconcile_public.py"
           cd public-state
           python3 "$script" --ref HEAD --run-id "$RUN_ID" --out ../public-audit.json
+          block=$(python3 -c 'import json; print(json.load(open("../public-audit.json"))["snapshot_block"])')
+          python3 "$reconcile" --ref HEAD --run-id "$RUN_ID" --block "$block" --out ../public-liabilities.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -280,6 +283,7 @@ jobs:
           name: public-receipt-audit
           path: |
             public-audit.json
+            public-liabilities.json
             state-sha
           retention-days: 90
 
@@ -302,6 +306,14 @@ jobs:
           if r:
               text += ['- Stage/status: %s / %s; transactions %s, successes %s, expected reverts %s.' % tuple(r.get(k) for k in ('run_stage', 'run_status', 'transaction_count', 'successes', 'expected_reverts')),
                        '- Failures: ' + json.dumps(r.get('failures')), '- Scope: ' + r.get('scope', '')]
+          money = pathlib.Path('public-liabilities.json')
+          if money.exists():
+              m = json.loads(money.read_text())
+              text += ['- Financial reconciliation failures: ' + json.dumps(m.get('failures')), '',
+                       '| core | asset | actual | liability | surplus |', '|---|---|---|---|---|']
+              for name, core in m['cores'].items():
+                  for asset, balance in core['assets'].items():
+                      text.append('| %s | %s | %s | %s | %s |' % (name, asset, balance['actual'], balance['liability'], balance['surplus']))
           text += ['', 'Artifact: `public-receipt-audit`. This audit does not change or resolve Formal unknowns.']
           pathlib.Path('audit-comment.md').write_text('\n'.join(text) + '\n')
           PY

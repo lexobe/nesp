@@ -1,0 +1,56 @@
+[
+  {
+    "artifact": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+    "runtime_sha256": "0b97567183bf43efd668d9b05209002950a55a9f35bacb6d4ba2d72f8e43ed48",
+    "masked_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e"
+  },
+  {
+    "artifact": "CONTRACTS/mocks/MockERC20.sol:MockERC20",
+    "address": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
+    "runtime_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+    "masked_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d"
+  },
+  {
+    "artifact": "CONTRACTS/mocks/AlwaysYesValidator.sol:AlwaysYesValidator",
+    "address": "0x391511d190a7f718a3a33420aa7580b100f972d9",
+    "runtime_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+    "masked_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf"
+  },
+  {
+    "artifact": "TESTS/helpers/Fixtures.sol:EthRejectingCaller",
+    "address": "0x739868e9ee22cd02cf7754ec2912b9be0add2931",
+    "runtime_sha256": "622b303bacde56451c0cdfa290e1e18b52888b8d777b7b4e988aac6486f6aa57",
+    "masked_sha256": "622b303bacde56451c0cdfa290e1e18b52888b8d777b7b4e988aac6486f6aa57"
+  },
+  {
+    "artifact": "TESTS/helpers/Fixtures.sol:SkimToken",
+    "address": "0x699e56cce52a9d56211e6162e027302832912e73",
+    "runtime_sha256": "7c3a22ed5887fc4761901c13508ec99f4c3f33cb078ac4119f844bafe95f7364",
+    "masked_sha256": "7c3a22ed5887fc4761901c13508ec99f4c3f33cb078ac4119f844bafe95f7364"
+  },
+  {
+    "artifact": "TESTS/helpers/Fixtures.sol:ReentryProbeToken",
+    "address": "0x6937b199b93f323aae9f6dec9e8d191782dc4093",
+    "runtime_sha256": "7f30f10c8f5c41a74b3093903d884c9e67af49f8cdf50ab8a2942abe4b0ee7a5",
+    "masked_sha256": "7f30f10c8f5c41a74b3093903d884c9e67af49f8cdf50ab8a2942abe4b0ee7a5"
+  },
+  {
+    "artifact": "TESTS/helpers/Fixtures.sol:RejectAllValidator",
+    "address": "0x779dacd7436b3faf39424b7213fc258a84162d38",
+    "runtime_sha256": "bff21cff7f62ef5a2205edffd234606eaf2b7f3efdc36a1b95872add2e31ccba",
+    "masked_sha256": "bff21cff7f62ef5a2205edffd234606eaf2b7f3efdc36a1b95872add2e31ccba"
+  },
+  {
+    "artifact": "CONTRACTS/mocks/MockERC1271Wallet.sol:MockERC1271Wallet",
+    "address": "0x0b38d50151a458b7d2952173dc72a37ddc4dfd05",
+    "runtime_sha256": "b4dc5d3c0ed07eafe3223e97074ec1dd24644bb80d242ccb2eddd59ffc7959ff",
+    "masked_sha256": "9a7d3c104a3bdf79504a03787e350a43ac1340426f567512b0f6cf0e6ffd745e"
+  },
+  {
+    "artifact": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+    "runtime_sha256": "df0bdd90a2018e5427f71e73e4a879d52141ca0254921115820977b9769060ca",
+    "masked_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e"
+  }
+]
