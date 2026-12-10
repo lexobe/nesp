@@ -42,6 +42,12 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 
 ## 中断、重复与重试
 
+- 外部持久看护可用 `workflow_dispatch` 的 `resume_run_id` 固定到一个已有活动运行；gate 在 ID 不匹配（含已结束）或同时要求 `force_new` 时拒绝执行，不会转成新部署。
+- `watchdog.py --run-id ID --state-dir DIR --until ISO_UTC` 可由现有电脑的用户 cron 每小时执行。它只读公开状态、链 ID 和链上 ETA，在距离 ETA 不超过 900 秒且没有活跃工作流时，从 main 调用上述限定恢复入口；遇 failed/blocked、活动 run 改变、结束或截止时间即停止调度。签名始终留在既有 GitHub 环境中。`--dry-run` 只记录决策。它是 GitHub schedule 缺席时的有限期后备，不能保证该电脑离线时触发。
+- `audit_public.py --run-id ID --out FILE` 从 Git 的 `origin/testnet-state` 只读公开证据，逐笔复核回执、交易 calldata/金额/日志、规范区块与时间、五笔角色拨款及部署字节码与 CI 清单。预期回滚计入回滚数；错误数据和历史 view 返回值另由逐步回放验证。使用 `--ref` 可指定固定快照。
+- `reconcile_public.py --run-id ID --out FILE` 在固定公共区块读所有订单和当事方可提余额，核对 ETH 与订单/已知测试币的资产是否覆盖 escrow、可提余额、捐赠池、锁定池。它依赖当前固定合约的 14 字段 Order ABI 和“只给订单当事方记账”的收款人集合；不会扫描任意外部代币。资产盈余单独报告，不当作订单充值或负债。可用 `--block` 与回执审计对齐。`direct-eth-to-core` 的 1 wei 直接转入不进入负债，不能声称合约资金已清零。
+- `TESTS/onchain/runs/base-sepolia-bs-202612091955-8a368eb-part-a.json` 保存已验证的公共 part-a 序列：261 步、223 笔协议交易、89 次预期回滚，默认 forge 回放测试会核验它。五笔角色拨款另由回执审计核对。它尚未覆盖两次暂停执行，不能替代最终四项 100% 验收。
+
 - runner 丢失：下一个作业从状态分支恢复，`nespv recover` 按各角色 nonce 找出已上链但未记录的交易，由原来的步骤认领，不重签；已有证据的步骤直接回放证据。
 - 重复触发：同一 NESPCore 字节码已有结束的运行时，无论验收通过还是失败，gate 都不再自动部署，只有 workflow_dispatch 的 `force_new` 能重新部署；进行中的运行只会被继续。
 - 失败：可重试的错误（RPC、回执超时）记为 `retry`，下一个定时作业重试，最多 4 次；步骤失败或余额不足记为 `failed` 或 `blocked`，修复后用 workflow_dispatch 的 `retry` 继续，或用 `force_new` 放弃并重新部署。

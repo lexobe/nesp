@@ -168,6 +168,16 @@ def gate(a):
     if chain_id() != CHAIN_ID:
         die("%s is not chain %d" % (RPC, CHAIN_ID))
     active = st.cur.get("active")
+    # External watchdogs must be able to resume exactly one existing run, even if
+    # another actor changes current.json between their read and this gate.
+    resume_run = getattr(a, "resume_run_id", "")
+    if resume_run:
+        existing = st.cur.get("runs", {}).get(resume_run, {})
+        if (a.force_new or active != resume_run or existing.get("stage") in (None, "new", "done")
+                or not existing.get("contracts", {}).get("core")):
+            out["reason"] = "resume-only request for %s refused: active=%s, stage=%s, force_new=%s" % (
+                resume_run, active, existing.get("stage"), a.force_new)
+            return emit(out)
     if active and not a.force_new:
         r = st.cur["runs"][active]
         out.update(run_id=active, commit=r["commit"], stage=r["stage"], ci_run=r.get("ci_run", ""))
@@ -685,6 +695,7 @@ def main():
     ap.add_argument("--candidate-run", default="")
     ap.add_argument("--candidate-manifest", default="")
     ap.add_argument("--force-new", action="store_true")
+    ap.add_argument("--resume-run-id", default="", help="Only resume this active run; never start a new deployment")
     ap.add_argument("--retry", action="store_true")
     ap.add_argument("--run-id", default="")
     ap.add_argument("--commit", default="")
