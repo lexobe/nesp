@@ -342,6 +342,15 @@ class Runner:
         self.a = a
         self.state = State(a.state)
         self.rid = a.run_id
+        if self.rid not in self.state.cur["runs"]:
+            blocker = new_deployment_blocker(a.commit, a.release_pin)
+            if blocker:
+                die(blocker)
+            # Identity consistency for direct CLI calls; remote source authority
+            # is established separately by the Actions recovery/new-release gate.
+            actual = sh(["git", "rev-parse", "HEAD"]).stdout.strip()
+            if actual != a.commit:
+                die("new deployment checkout %s does not equal requested commit %s" % (actual, a.commit))
         self.root = pathlib.Path(os.environ.get("NESPV_ROOT") or pathlib.Path.home() / ".cache" / "nesp-verify")
         self.rdir = self.root / self.rid
         self.env = dict(os.environ, NESPV_ROOT=str(self.root), NESPV_RUN=str(self.rdir), NESPV_RESUME="1", NESPV_MAX_WAIT=str(MAX_WAIT))

@@ -46,6 +46,7 @@ jobs:
           python3 TESTS/onchain/ci/test_resume_guards.py
           python3 TESTS/onchain/ci/test_release_queue.py
           python3 TESTS/onchain/ci/test_candidate_pin.py
+          python3 TESTS/onchain/ci/test_workflow_gate.py
 
       - name: Independent access and reentrancy checks (bytecode harnesses and bounded TLC)
         run: |

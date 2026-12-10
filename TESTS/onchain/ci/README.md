@@ -15,7 +15,7 @@
 testnet.yml 的作业：
 
 1. `gate`（`contents: read`、`actions: read`，无密钥）。所有新部署使用同一非秘密仓库变量 `TESTNET_CANDIDATE_COMMIT` 固定候选，且必须有该提交 push 到 main 时成功的 CI；从该运行下载字节码清单。未登记有效 pin 或显式候选不匹配时跳过新部署；活动运行恢复优先，不依赖新版 pin。读取状态分支后决定继续活动运行、部署已固定的新字节码，或不做操作。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟，时间锁到期后由下一次定时作业继续。
-   gate 同时决定签名作业检出哪份代码。main 当前提交的 CI 已通过时用它；否则用该运行自己的提交，前提是 `trusted_commit.sh` 确认这个提交在 main 上、且它推送到 main 时 CI 通过（状态分支没有保护，它记的提交不能直接信）。不满足时 gate 失败，并把原因写到 #13。
+   `workflow_gate.py` 是工作流实际执行的完整只读顺序：先读取固定的 testnet-state/current 快照，再决定恢复或新部署。活动/限定恢复路径不解析或校验任何新 pin；需要签名时仅验证该 run 原提交在 main、记录的 CI 为同提交成功 main push，下载它的真实 CI 清单并与运行清单/运行码匹配，精确检出原提交。没有恢复任务时才检查共同 pin、新提交 main 祖先/成功 push CI 及其真实清单。两种路径任一不满足自身来源验证均不签名，坏新候选不会卡住旧恢复。状态分支没有保护，记录本身不构成信任来源。
 2. `deploy` 与 `run`（环境 `base-sepolia`，`contents: write` 只为推送状态分支，`actions: read` 只为下载清单）。只有这两个作业读得到环境密钥。`deploy` 部署、校验、给角色拨款后停止；`run` 继续 journey，直到完成或遇到时间锁。
 3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到 #13。
 
@@ -75,8 +75,8 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 无显式输入的 workflow_dispatch 全部选择这个 pin；main 从 A 前移到 B 也仍选择 A，
 包括 A/B 字节码相同的情况。显式 `candidate_commit=B` 不会默默改成 A；gate 拒绝新部署，
 已有活动运行仍按原 run 恢复。无 pin 时仅允许活动恢复，不按当前 main 补开新部署。
-gate 和签名驱动在创建新 run 前都要求候选精确等于 pin；本机队列也读取同一仓库变量，
-不匹配即停派。`test_candidate_pin.py` 通过实际选择 CLI→gate→queue 检查跨入口回归。
+gate 和签名驱动在创建新 run 前都要求候选精确等于 pin；Runner 在读取签名配置前还核对本地 Git HEAD 等于请求提交。本机队列也读取同一仓库变量，
+不匹配即停派。`test_candidate_pin.py` 检查跨入口选择，`test_workflow_gate.py` 执行真实编排器和 trusted_commit.sh，使用模拟 git/gh 与只读本机假 RPC 检查完整顺序、旧可信清单及拒签路径，不改生产 pin 或广播。
 
 候选必须已在 main 上、拥有成功 push CI。gate 从该提交读取发布策略和 CI 清单；
 新部署精确检出该版本。所有签名仍只在已有
@@ -110,3 +110,7 @@ TESTS/onchain/ci/rehearse.sh /path/to/scratch     # anvil 链 84532，公开测�
 loopback RPC 且 TESTNET_STATE_PUSH=0 时生效，否则拒绝。公共前驱优先、失败、审计工作流
 门禁由 test_resume_guards.py 和 test_release_queue.py 独立检查；本地 warp 不计真实时间锁。
 预演结束前输出完整部署与旅程测量到 scratch/budget.json，供核对后更新预算基线。
+
+### Runner 的保证边界
+
+独立CLI的HEAD/pin及调用者提供的本地/CI清单一致性检查，不等于远端来源授权，不能拿自行构造的清单证明受信任。只有受保护Actions通道先验证main祖先、成功main push CI、从该运行下载的真实清单及精确checkout，才提供这里描述的签名来源绑定。旧恢复与新部署分别验证，且旧恢复不依赖新pin有效。

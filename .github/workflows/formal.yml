@@ -12,6 +12,7 @@ on:
       - .claude/skills/formal-escrow-ledger/**
       - .github/workflows/formal.yml
       - TESTS/onchain/ci/candidate_pin.py
+      - TESTS/onchain/ci/workflow_gate.py
   workflow_dispatch:
     inputs:
       smt_timeout_ms:
