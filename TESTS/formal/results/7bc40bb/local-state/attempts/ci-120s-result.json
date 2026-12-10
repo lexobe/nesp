@@ -1,0 +1,1 @@
+{"contract": "SpecLocalTimeout", "exit": 3, "counts": "proved=0 unproved=2 counterexamples=0 errors=0", "at": "LocalTimeoutSpec.sol:37 LocalTimeoutSpec.sol:38", "timeout_ms": 120000, "commit": "6ccf1c0b30085739592d1208fbd545a369499084"}

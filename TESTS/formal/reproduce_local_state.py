@@ -75,12 +75,37 @@ def run(solc, base, spec, contract, budget, output):
     return result, log
 
 
+def verify_positive(contract, log):
+    if re.search(r"^Error|Error during interaction|bad_alloc|Uncaught exception", log, re.M) or "Assertion violation happens here" in log:
+        return False
+    if contract == "SpecLocalTimeout":
+        source = ROOT / "TESTS/formal/LocalTimeoutSpec.sol"
+        target = next(i for i, line in enumerate(source.read_text().splitlines(), 1)
+                      if "assert(modelCreditsOutsideParties == 0)" in line)
+        safe_lines = {int(n) for n in re.findall(r"Assertion violation check is safe!\s+--> (?:[^:\n]+/)?LocalTimeoutSpec\.sol:(\d+):", log)}
+        return target in safe_lines
+    source = ROOT / "TESTS/formal/LocalForfeitSpec.sol"
+    required = {i for i, line in enumerate(source.read_text().splitlines(), 1) if line.strip().startswith("assert(")}
+    safe_lines = {int(n) for n in re.findall(r"Assertion violation check is safe!\s+--> (?:[^:\n]+/)?LocalForfeitSpec\.sol:(\d+):", log)}
+    return len(required) == 9 and required.issubset(safe_lines) and "Assertion violation might happen" not in log
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", required=True, help="New directory; refuses to overwrite an existing one")
+    parser.add_argument("--out", help="New directory; refuses to overwrite an existing one")
     parser.add_argument("--negative-only", action="store_true")
+    parser.add_argument("--verify-log", help="Require the target positive properties to be proved in an existing log")
+    parser.add_argument("--contract", choices=["SpecLocalTimeout", "SpecLocalForfeit"])
     parser.add_argument("--timeout-ms", type=int, default=600000)
     args = parser.parse_args()
+    if args.verify_log:
+        if not args.contract:
+            parser.error("--verify-log needs --contract")
+        proved = verify_positive(args.contract, pathlib.Path(args.verify_log).read_text())
+        print(json.dumps({"contract": args.contract, "required_properties_proved": proved}))
+        return 0 if proved else 1
+    if not args.out:
+        parser.error("--out is required for reproduction")
     out = pathlib.Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=False)
     solc = os.environ.get("SOLC", "solc")
@@ -94,13 +119,7 @@ def main():
     if not args.negative_only:
         for spec, contract in [("LocalTimeoutSpec.sol", "SpecLocalTimeout"), ("LocalForfeitSpec.sol", "SpecLocalForfeit")]:
             result, log = run(solc, ROOT, "TESTS/formal/" + spec, contract, args.timeout_ms, out / (contract + ".txt"))
-            if contract == "SpecLocalTimeout":
-                target = next(i for i, line in enumerate((ROOT / "TESTS/formal" / spec).read_text().splitlines(), 1)
-                              if "assert(modelCreditsOutsideParties == 0)" in line)
-                safe_lines = {int(n) for n in re.findall(r"Assertion violation check is safe!\s+--> [^:\n]+:(\d+):", log)}
-                passed &= target in safe_lines and not result["counterexamples"] and not result["errors"]
-            else:
-                passed &= result["safe"] == 9 and not any(result[k] for k in ("unknown", "counterexamples", "errors"))
+            passed &= verify_positive(contract, log) and not result["errors"]
             results.append(result)
     for kind, model, contract, control, old, new in [
         ("d8", "NESPCoreModel.sol", "SpecNegativeTimeout", NEGATIVE_TIMEOUT,
