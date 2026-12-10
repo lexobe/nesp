@@ -68,7 +68,7 @@ class ResumeGuards(unittest.TestCase):
             current = {"active": old, "runs": {old: {
                 "stage": "part-a", "status": "waiting", "commit": "old-commit", "ci_run": "old-ci",
                 "runtime_sha256": "old-bytecode", "contracts": {"core": "0x02", "core2": "0x01"}}}}
-            args = argparse.Namespace(state=root, candidate="new-commit", candidate_run="new-ci",
+            args = argparse.Namespace(state=root, candidate="a" * 40, release_pin="a" * 40, candidate_run="new-ci",
                                       candidate_manifest=str(manifest), force_new=False, resume_run_id="", retry=False)
 
             def decide(eta=1800):
@@ -95,7 +95,7 @@ class ResumeGuards(unittest.TestCase):
             self.assertEqual(decide()["act"], "false")
             current["runs"][old]["status"] = "done"
             result = decide()
-            self.assertEqual((result["mode"], result["commit"], result["ci_run"]), ("new", "new-commit", "new-ci"))
+            self.assertEqual((result["mode"], result["commit"], result["ci_run"]), ("new", "a" * 40, "new-ci"))
             self.assertNotEqual(result["run_id"], old)
             current["runs"]["finished-new"] = {"stage": "done", "status": "done", "runtime_sha256": "new-bytecode"}
             self.assertEqual(decide()["act"], "false", "finished new bytecode must not deploy twice")

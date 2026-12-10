@@ -168,6 +168,8 @@ L4（“Default 不再存为 Donate”）随 issue #11 退役：建单不再接�
 
 ## 不在形式化范围内
 
+#20 nonce 范围：新增 ledger setter 查询没有任意 nonce 初始化入口，nonce 断言仅证明该局部 harness 可达的零初态保持。通用的“不写 nonce”是另行阅读 setter/锁修饰器写集合的代码范围结论，不冒充任意初态 CHC 证明。TLC 的有限共享锁模型不含 setter 动作；setter 的真实权限回调锁由字节码测试覆盖，两者分开报告。
+
 以下内容由 Foundry 测试覆盖（`TESTS/unit/DirectCreate.t.sol`、`TESTS/unit/ForfeitPolicy.t.sol`、`TESTS/invariant/` 等）：
 
 - 事件及其顺序（SMTChecker 不检查事件）；

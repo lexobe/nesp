@@ -14,7 +14,7 @@
 
 testnet.yml 的作业：
 
-1. `gate`（`contents: read`、`actions: read`，无密钥）。候选是 main 的当前提交，且必须有该提交 push 触发的成功 CI 运行；从该运行下载字节码清单。读取状态分支，决定继续进行中的运行、为新的 NESPCore 字节码开新运行，或什么都不做。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟（私有仓库按分钟计费），代价是时间锁到期后最多再等约 2 小时，由下一次定时作业继续。
+1. `gate`（`contents: read`、`actions: read`，无密钥）。所有新部署使用同一非秘密仓库变量 `TESTNET_CANDIDATE_COMMIT` 固定候选，且必须有该提交 push 到 main 时成功的 CI；从该运行下载字节码清单。未登记有效 pin 或显式候选不匹配时跳过新部署；活动运行恢复优先，不依赖新版 pin。读取状态分支后决定继续活动运行、部署已固定的新字节码，或不做操作。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟，时间锁到期后由下一次定时作业继续。
    gate 同时决定签名作业检出哪份代码。main 当前提交的 CI 已通过时用它；否则用该运行自己的提交，前提是 `trusted_commit.sh` 确认这个提交在 main 上、且它推送到 main 时 CI 通过（状态分支没有保护，它记的提交不能直接信）。不满足时 gate 失败，并把原因写到 #13。
 2. `deploy` 与 `run`（环境 `base-sepolia`，`contents: write` 只为推送状态分支，`actions: read` 只为下载清单）。只有这两个作业读得到环境密钥。`deploy` 部署、校验、给角色拨款后停止；`run` 继续 journey，直到完成或遇到时间锁。
 3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到 #13。
@@ -70,8 +70,16 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 才可部署不同字节码；`force_new` 不能跳过旧运行优先门禁。旧运行恢复若与 main 构建不同，
 仍回退其受信任原提交 8a368eb，不用新版 ABI/旅程驱动旧地址。
 
-`candidate_commit` 可固定一个已在 main 上、拥有成功 push CI 的完整 SHA。
-gate 从该提交读取发布策略和 CI 清单；新部署精确检出该版本。所有签名仍只在已有
+审核合入并且 main push CI 成功后，才把最终完整 SHA 登记到非秘密仓库变量
+`TESTNET_CANDIDATE_COMMIT`，同时核对本机队列中的相同 SHA。schedule、workflow_run 及
+无显式输入的 workflow_dispatch 全部选择这个 pin；main 从 A 前移到 B 也仍选择 A，
+包括 A/B 字节码相同的情况。显式 `candidate_commit=B` 不会默默改成 A；gate 拒绝新部署，
+已有活动运行仍按原 run 恢复。无 pin 时仅允许活动恢复，不按当前 main 补开新部署。
+gate 和签名驱动在创建新 run 前都要求候选精确等于 pin；本机队列也读取同一仓库变量，
+不匹配即停派。`test_candidate_pin.py` 通过实际选择 CLI→gate→queue 检查跨入口回归。
+
+候选必须已在 main 上、拥有成功 push CI。gate 从该提交读取发布策略和 CI 清单；
+新部署精确检出该版本。所有签名仍只在已有
 `base-sepolia` 环境内进行，不向托管 runner 复制本机终端访问配置。
 
 本机 `release_watch.py` 使用原 :21 续接调度，配置保存在仓库外持久目录。
@@ -88,6 +96,9 @@ PR 提交后 review_pending 仅订阅固定 HEAD 的三类 CI 结果与新评论
 此队列及 mainnet-test-ready 独立待办不随旧 #13 关闭或原看护截止移除；新版就绪必须使用
 #20 同版公网 b/c、真实时间锁、回放、资金/治理、CI、非作者及形式化剩余项门槛。
 若需要协调，记录具体阻碍；旧运行通过不能报新版可准备正式链测试。
+
+固定候选是发布元数据，不能写入助记词、RPC 凭据或私钥。登记属于既有 CI/CD 配置，
+不增加外部系统或 runner 权限；仓库写权限持有者可改 pin，与既有 main 的信任边界一致。
 
 ## 本地预演
 

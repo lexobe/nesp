@@ -28,6 +28,7 @@ git -C "$WORK/state" init -q -b testnet-state
 forge build
 python3 TESTS/onchain/ci/manifest.py "$WORK/manifest.json" >/dev/null
 SHA=$(git rev-parse HEAD)
+export TESTNET_CANDIDATE_COMMIT="$SHA"  # disposable local candidate, never a repository-variable write
 gate() { python3 TESTS/onchain/ci/testnet_ci.py gate --state "$WORK/state" --candidate "$SHA" --candidate-run local --candidate-manifest "$WORK/manifest.json"; }
 out=$(gate); echo "$out"
 RUN_ID=$(sed -n 's/^run_id=//p' <<<"$out")

@@ -47,6 +47,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+from candidate_pin import new_deployment_blocker
 
 REPO = pathlib.Path(__file__).resolve().parents[3]
 NESPV = REPO / ".claude" / "skills" / "verify-nesp" / "scripts" / "nespv"
@@ -222,7 +223,7 @@ def gate(a):
         out.update(run_id=active, commit=r["commit"], stage=r["stage"], ci_run=r.get("ci_run", ""))
         later = ""
         if cand and cand["core"] != r["runtime_sha256"]:
-            later = "; main %s builds a different NESPCore and deploys once this run ends" % cand["commit"][:7]
+            later = "; candidate %s builds a different NESPCore; new deployment still requires this run to end and the canonical pin/CI gates" % cand["commit"][:7]
         if r.get("status") in ("failed", "blocked"):
             if not a.retry:
                 out["reason"] = "run %s is %s at %s; dispatch the workflow with retry to continue it or force_new to replace it%s" % (
@@ -247,6 +248,10 @@ def gate(a):
     policy = load_json(policy_path) if policy_path else release_policy()
     if policy is None:
         die("missing candidate release policy: " + policy_path)
+    blocker = new_deployment_blocker(cand["commit"], getattr(a, "release_pin", ""))
+    if blocker:
+        out["reason"] = blocker
+        return emit(out)
     blocker = predecessor_blocker(st.cur, policy)
     if blocker:
         out["reason"] = blocker
@@ -353,6 +358,9 @@ class Runner:
         cur = self.state.cur
         runs = cur["runs"]
         if self.rid not in runs:
+            blocker = new_deployment_blocker(a.commit, a.release_pin)
+            if blocker:
+                die(blocker)
             policy = release_policy()
             blocker = predecessor_blocker(cur, policy)
             if blocker:
@@ -752,6 +760,8 @@ def main():
     ap.add_argument("--candidate-run", default="")
     ap.add_argument("--candidate-manifest", default="")
     ap.add_argument("--release-policy", default="", help="Policy from the trusted candidate's own commit")
+    ap.add_argument("--release-pin", default=os.environ.get("TESTNET_CANDIDATE_COMMIT", ""),
+                    help="Canonical public repository candidate SHA; mandatory for every new deployment")
     ap.add_argument("--force-new", action="store_true")
     ap.add_argument("--resume-run-id", default="", help="Only resume this active run; never start a new deployment")
     ap.add_argument("--retry", action="store_true")

@@ -16,6 +16,7 @@ import re
 import subprocess
 
 from audit_public import Audit
+from candidate_pin import new_deployment_blocker
 
 REPO = "lexobe/nesp"
 ISSUE = "https://github.com/lexobe/nesp/issues/20"
@@ -149,7 +150,9 @@ def poll(root, emit, hc_env):
             else:
                 checks = []
                 for workflow in ("ci.yml", "formal.yml", "testnet-rehearsal.yml"):
-                    found = gh("repos/" + REPO + "/actions/workflows/" + workflow + "/runs?event=pull_request&head_sha=" + head + "&per_page=20")["workflow_runs"]
+                    events = "" if workflow == "formal.yml" else "event=pull_request&"
+                    found = gh("repos/" + REPO + "/actions/workflows/" + workflow + "/runs?" + events + "head_sha=" + head + "&per_page=20")["workflow_runs"]
+                    found = [r for r in found if r["head_sha"] == head]
                     if found:
                         latest = max(found, key=lambda r: (r["run_number"], r.get("run_attempt", 1)))
                         checks.append(latest)
@@ -169,6 +172,18 @@ def poll(root, emit, hc_env):
             q["last_check"] = {"at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "action": "read-only-pr-watch", "head": head}
             save(path, q)
             print("#20 queue: review_pending (read-only, no dispatch)")
+            return
+
+        pin_read = subprocess.run(["gh", "api", "repos/" + REPO + "/actions/variables/TESTNET_CANDIDATE_COMMIT"],
+                                  capture_output=True, text=True, timeout=60)
+        if pin_read.returncode and "HTTP 404" not in pin_read.stderr:
+            raise RuntimeError("canonical repository pin read failed; no dispatch")
+        release_pin = json.loads(pin_read.stdout)["value"] if pin_read.returncode == 0 else ""
+        blocker = new_deployment_blocker(q.get("candidate_commit"), release_pin)
+        if blocker:
+            announce("blocked:canonical-candidate-pin", "#20队列暂不派发：" + blocker + "。需在审核合入/main CI成功后核对同一公开仓库候选pin，不能用main新tip替代。")
+            q["last_check"] = {"at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "action": "blocked", "reason": "canonical-candidate-pin"}
+            save(path, q)
             return
 
         state_ref = gh("repos/" + REPO + "/git/ref/heads/testnet-state")["object"]["sha"]

@@ -36,6 +36,15 @@ The historical sync commit `fd772e2` and historical result counts remain intact.
 The final PR CI runs all 28 query contracts with native pinned z3; its results
 and the non-author conclusion must be recorded separately.
 
+Nonce scope: SpecLedgerSetContractor has no arbitrary nonce initializer; its
+nonce assertion proves preservation from the zero initial nonce states reachable
+in that local harness. It is not a CHC proof for arbitrary initial nonces. The
+general statement follows separately from the setter's code frame (its only
+order write is contractor, and the lock modifier writes only _locked; neither
+writes nonces). Ordinary initialized orders have not consumed a settlement nonce.
+Do not combine that source argument, zero-initial-state query, and runtime tests
+into an asserted arbitrary-state solver result.
+
 Real intermediate failures were corrected before these final runs: the setter
 ledger first lacked the `Order` import; the first full local journey read the
 primary core while checking a core2 order in part b. The import and explicit

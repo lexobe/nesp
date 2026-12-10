@@ -48,6 +48,7 @@ env:
   TESTNET_ISSUE: '13'
   FOUNDRY_DISABLE_REMOTE_LOOKUPS: '1'
   NESPV_MAX_WAIT: '900'
+  TESTNET_CANDIDATE_COMMIT: ${{ vars.TESTNET_CANDIDATE_COMMIT }}
 
 jobs:
   gate:
@@ -75,19 +76,21 @@ jobs:
           ref: main
           persist-credentials: false
 
-      # Default to main; a durable queue may pin a reviewed ancestor with its own successful push CI.
+      # All entry points use the same non-secret repository pin. With no pin,
+      # main can supply recovery helpers, but the gate cannot start a new run.
       - name: Trusted candidate and its CI build
         id: main
         env:
           GH_TOKEN: ${{ github.token }}
+          TESTNET_CANDIDATE_COMMIT: ${{ vars.TESTNET_CANDIDATE_COMMIT }}
           REQUESTED_CANDIDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_commit || '' }}
         run: |
-          sha=$(git rev-parse HEAD)
+          main_sha=$(git rev-parse HEAD)
+          sha=$(python3 TESTS/onchain/ci/candidate_pin.py "$main_sha")
           # Only this job's built-in read token; no host credential/configuration is copied to a runner.
           gh auth setup-git
-          if [ -n "$REQUESTED_CANDIDATE" ]; then
-            bash TESTS/onchain/ci/trusted_commit.sh "$REQUESTED_CANDIDATE"
-            sha=$REQUESTED_CANDIDATE
+          if [ "$sha" != "$main_sha" ]; then
+            bash TESTS/onchain/ci/trusted_commit.sh "$sha"
           fi
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$sha" \
                 --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
@@ -124,6 +127,7 @@ jobs:
         env:
           CANDIDATE: ${{ steps.main.outputs.ci_run != '' && steps.main.outputs.sha || '' }}
           CANDIDATE_RUN: ${{ steps.main.outputs.ci_run }}
+          TESTNET_CANDIDATE_COMMIT: ${{ vars.TESTNET_CANDIDATE_COMMIT }}
           RETRY: ${{ github.event_name == 'workflow_dispatch' && inputs.retry }}
           FORCE_NEW: ${{ github.event_name == 'workflow_dispatch' && inputs.force_new }}
           RESUME_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_run_id || '' }}
@@ -139,8 +143,8 @@ jobs:
           python3 TESTS/onchain/ci/testnet_ci.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
           { echo '### Gate'; echo; grep -E '^(act|mode|run_id|stage|reason)=' "$GITHUB_OUTPUT" | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
 
-      # the signing jobs run main's tip only once CI passed on it; otherwise the run's own commit, and only when that commit
-      # is on main and passed CI there, since the state branch that names it is not protected
+      # New deployments use the exact canonical candidate. Active recovery may
+      # use trusted selected helpers, falling back to its original deployed build.
       - name: Code for the signing jobs
         id: code
         if: steps.gate.outputs.act == 'true'
