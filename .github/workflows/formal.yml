@@ -1,4 +1,4 @@
-# CHC proofs of TESTS/formal (DirectCreateSpec.sol, EscrowLedgerSpec.sol) with the solc SMTChecker, one job per contract.
+# CHC proofs of TESTS/formal (DirectCreateSpec.sol, EscrowLedgerSpec.sol, SettlePartiesSpec.sol) with the solc SMTChecker, one job per contract.
 # A contract passes only when every assert is proved; "unknown" (the solver gave up or hit the per-query timeout) is
 # reported as unknown, never as proved. The job fails on a counterexample or a tool error; unknowns get a warning and are
 # listed in the summary. Results depend on runner speed because the timeout is wall-clock time.
@@ -45,6 +45,9 @@ jobs:
           - SpecCancelPayouts
           - SpecApprovePayouts
           - SpecTimeoutPayouts
+          - SpecCreditLemmaContractor
+          - SpecCreditLemmaFeeRecipient
+          - SpecCreditLemmaClient
           - SpecLedgerCreateOrder
           - SpecLedgerCreateAndDeposit
           - SpecLedgerDepositEscrow
