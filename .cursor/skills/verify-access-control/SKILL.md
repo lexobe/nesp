@@ -47,7 +47,8 @@ Callers in the harness: client, contractor, governance, and one stranger. The ch
 
 ## What the harness asserts
 
-- `createOrder` is open to any caller who is not the contractor, and reverts `ErrSelfDealing` or `ErrZeroAddress` otherwise.
+- `createOrder` is open to any caller who is not the contractor and reverts `ErrSelfDealing` otherwise. Issue #20 allows a zero contractor, which is unassigned and cannot accept.
+- `setContractor` accepts only the existing order's client in Initialized, including a funded order; self-selection is rejected. Replacing the contractor removes the old wallet's accept/cancel authority; successful acceptance fixes the new wallet. The #20 supplement was added without moving the historical sync commit.
 - `depositEscrow` accepts the client, the contractor, and a stranger. The client and contractor fields do not change.
 - `acceptOrder` and `markReady` accept only the contractor. `approveReceipt` accepts only the client. `raiseDispute` accepts the client or the contractor.
 - `cancelOrder` in Initialized accepts the client or the contractor. In Reviewing, before expiry, it accepts only the contractor.

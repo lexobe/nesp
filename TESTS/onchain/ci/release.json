@@ -1,0 +1,7 @@
+{
+  "issue": 20,
+  "predecessor_run": "bs-202612091955-8a368eb",
+  "require_predecessor_success": true,
+  "require_predecessor_workflow_success": true,
+  "note": "A different public bytecode deploys only after the original #13 run finishes successfully. Never replace it."
+}

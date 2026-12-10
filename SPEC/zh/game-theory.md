@@ -296,3 +296,6 @@ SLO 与回滚（部署层）
  - SLO/回滚运行手册绑定（CHG，必须存在）：`CHG:SLO-Runbook = { thresholds_ref, runbook_uri, rollback_steps }`；缺失或无效则 SLO/退出不可核对。
 
 ---
+
+## #20 待选承包方阶段（信息性，不计入规范评审）
+Initialized 允许 contractor 为零并先出资，client 仍可取消并领取退款；第三方赠款也进入同一订单并按原规则退款给 client。因此“当前托管”不等于买方不可撤承诺或买方亲自出资。交付/争议博弈分析的卖方身份从非零当前钱包成功 accept 后固定；本变更不增加锁款期、轮次或签名授权。

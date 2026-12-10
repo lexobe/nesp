@@ -10,7 +10,7 @@ A buyer's wallet opens an escrow order with a contractor and funds it in ETH or 
 - `set-forfeit-policy` lets the client switch the policy both ways while the order waits for acceptance, and refuses the contractor, an outsider, governance, the value 0 and a closed order.
 - `create-wallet` has a contract wallet create and fund an order from its own balance, so the wallet, not the EOA that signed the outer transaction, is the client.
 - `gift-rights` shows that a gifting third party cannot act on the order and that the refund goes to the client.
-- `create-guards` covers self-dealing, a zero contractor, an unknown order, ETH mismatch, ETH sent to an ERC-20 order, and deposits to a closed order.
+- `create-guards` covers self-dealing, an unknown order, ETH mismatch, ETH sent to an ERC-20 order, and deposits to a closed order.
 
 ## How to get to it (user POV)
 
@@ -90,16 +90,16 @@ Preconditions:
   $NESPV check-order order-4-frozen 4 state=Cancelled forfeitPolicy=Lock
   ```
 
-- **Creation and deposit guards.** Each bad call reverts with its error, and no order is created (`nextOrderId` stays 5).
+- **Creation and deposit guards.** Each bad call reverts with its error. Zero contractor now succeeds, creating unassigned order 5; the other calls create no order (`nextOrderId` is 6).
 
   ```bash
   $NESPV expect-revert self-dealing ErrSelfDealing contractor core "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $ZERO 0
-  $NESPV expect-revert zero-contractor ErrZeroAddress client core "$CREATE_ORDER" $ETH $ZERO 0 0 0 $ZERO 0
+  $NESPV send zero-contractor client core "$CREATE_ORDER" $ETH $ZERO 0 0 0 $ZERO 0 --events OrderCreated,ForfeitPolicySet
   $NESPV expect-revert unknown-order ErrOrderNotFound client core "depositEscrow(uint256,uint256)" 999 1000 --value 1000
   $NESPV expect-revert eth-mismatch "ETH mismatch" client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ZERO 0 1000 --value 999
   $NESPV expect-revert eth-on-erc20 "No ETH for ERC20" client core "depositEscrow(uint256,uint256)" 2 1000 --value 1000
   $NESPV expect-revert deposit-cancelled ErrFrozen client core "depositEscrow(uint256,uint256)" 4 1000 --value 1000
-  $NESPV check next-order-id core "nextOrderId()(uint256)" --equals 5
+  $NESPV check next-order-id core "nextOrderId()(uint256)" --equals 6
   ```
 
 - **Proof.** Core holds 1.5 ETH (order 1) and 8 tokens (orders 2 and 3). The balances table shows each role's wallet and withdrawable amounts.

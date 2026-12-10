@@ -131,7 +131,6 @@ contract NESPCoreEscrowModel is INESPEvents {
         uint16 feeBps
     ) internal returns (uint256 orderId) {
         if (paused) revert("ErrPaused");
-        if (contractor == address(0)) revert("ErrZeroAddress");
         if (contractor == msg.sender) revert("ErrSelfDealing");
 
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
@@ -206,7 +205,7 @@ contract NESPCoreEscrowModel is INESPEvents {
 
     function acceptOrder(uint256 orderId) internal nonReentrant {
         if (_order.state != OrderState.Initialized) revert("ErrInvalidState");
-        if (msg.sender != _order.contractor) revert("ErrUnauthorized");
+        if (_order.contractor == address(0) || msg.sender != _order.contractor) revert("ErrUnauthorized");
         _order.state = OrderState.Executing;
         _order.startTime = uint48(block.timestamp);
         emit Accepted(orderId, _order.escrow);
@@ -328,6 +327,16 @@ contract NESPCoreEscrowModel is INESPEvents {
         if (policy == ForfeitPolicy.Default) revert("ErrInvalidState");
         _order.forfeitPolicy = policy;
         emit ForfeitPolicySet(orderId, policy);
+    }
+
+    function setContractor(uint256 orderId, address newContractor) internal nonReentrant {
+        if (_order.client == address(0)) revert("ErrOrderNotFound");
+        if (_order.state != OrderState.Initialized) revert("ErrInvalidState");
+        if (msg.sender != _order.client) revert("ErrUnauthorized");
+        if (newContractor == _order.client) revert("ErrSelfDealing");
+        address previous = _order.contractor;
+        _order.contractor = newContractor;
+        emit ContractorSet(orderId, previous, newContractor);
     }
 
     function _settle(uint256 orderId, uint256 amountToSeller, SettleActor actor) internal {

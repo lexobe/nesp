@@ -125,6 +125,12 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - Effects：`forfeitPolicy ← policy`，触发 `ForfeitPolicySet(orderId, policy)`（与原值相同也成功并触发）；不改变 `escrow`、用户可提余额、`donationBalance`、`lockedForfeitBalance` 或资产余额，无对外转账；受限暂停不阻止本入口。
   - Failure（依次判定）：`state != Initialized` MUST `revert`（`ErrInvalidState`）；`subject != client`（含订单不存在）MUST `revert`（`ErrUnauthorized`）；`policy = Default(0)` MUST `revert`（`ErrInvalidState`）；越界取值 MUST `revert`。
 
+- SIA5 `setContractor(orderId, newContractor)`（#20）：
+  - Condition：订单存在（`client != address(0)`）、`state = Initialized`，且 `newContractor != client`；零地址表示待选。
+  - Subject（MUST）：`client`，包括直接调用的合约钱包。
+  - Effects：只写入 contractor 并发出 `ContractorSet(orderId, previousContractor, newContractor)`，允许同值及清零；无转账，不改其他订单字段、账户、池或签名 nonce，nonReentrant，受限暂停不阻止。
+  - Failure（依次判定）：不存在 → `ErrOrderNotFound`；非 Initialized → `ErrInvalidState`；非 client → `ErrUnauthorized`；新 contractor 等于 client → `ErrSelfDealing`。
+
 ### 3.2 守卫与副作用（MUST）
 - 统一规则（MUST）：所有守卫以 `{Condition, Subject, Effects, Failure}` 描述，未列出的路径一律禁止。
 - 参数持久化（MUST）：订单建立/接受时必须固化 `D_due/D_rev/D_dis` 的实际值；不得依赖链上“隐式默认”。
@@ -136,9 +142,9 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 
 - 守卫条目（MUST）：
   - G.E1 `acceptOrder`：
-    - Condition：`state = Initialized`。
-    - Subject：`contractor`（经受信路径解析后）。
-    - Effects：状态转入 Executing，并设置 `startTime = now`；订单当前的 `forfeitPolicy` 自此冻结，不核对预期值。
+    - Condition：`state = Initialized` 且当前 `contractor != address(0)`。
+    - Subject：执行时的当前 `contractor`（经受信路径解析后）。
+    - Effects：状态转入 Executing，并设置 `startTime = now`；contractor 自此固定；订单当前的 `forfeitPolicy` 自此冻结，不核对预期值。
     - Failure：条件未满足 MUST `revert`（`ErrInvalidState` 或 `ErrUnauthorized`）。
   - G.E3 `markReady`：
     - Condition：`state = Executing` 且 `now < startTime + D_due`。
@@ -256,7 +262,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
     - Failure（两入口共通）：
       - 当启用费用验证器且 `feeRecipient != 0 ∧ feeBps > 0` 时，如验证器地址未设置或 `validate(...)` 返回 `false`，MUST `revert`（错误命名示例化）。
       - 当 `feeBps > 10_000`，MUST `revert`（建议错误名：`ErrFeeBpsTooHigh`）。
-      - 当 `contractor == address(0)` 时 MUST `revert`（`ErrZeroAddress`）；当 `contractor == client` 时 MUST `revert`（`ErrSelfDealing`）。
+      - `contractor == address(0)` 表示待选，允许建单及立即注资；仅当 `contractor == client` 时 MUST `revert`（`ErrSelfDealing`）。
     - 出资（MUST）：`createAndDeposit` 的托管款由 `msg.sender`（即 `client`）支付。
     - 事件：`createOrder` 依次 `OrderCreated`、`ForfeitPolicySet(orderId, Donate)`；`createAndDeposit` 依次 `OrderCreated`、`EscrowDeposited`、`ForfeitPolicySet(orderId, Donate)`。
     - 只有上述两个创建入口；不提供以参数指定买方或代付托管款的创建入口（白皮书 CHG‑2026‑12‑08b）。
@@ -266,6 +272,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
     - 扣款主体（MUST）：
       - ERC‑20：从“主体 subject”扣至核心合约（`SafeERC20.safeTransferFrom(subject, this, amount)`），subject 解析见下方 `EscrowDeposited` 事件的 `from/via` 口径；
       - ETH：`msg.value == amount`。
+  - `setContractor(orderId, newContractor)`：现存订单、仅 client、仅 Initialized；允许零待选/更换/同值，禁止等于 client；只改 contractor 并发 ContractorSet。错误依次为 ErrOrderNotFound / ErrInvalidState / ErrUnauthorized / ErrSelfDealing；无转账、其他字段及 nonce 不变，nonReentrant，受限暂停不阻止。
   - `setForfeitPolicy(orderId, policy)`：仅 `client`、仅 `Initialized`，`policy ∈ {Donate, Lock}` 双向修改，不动资金（SIA4）。
   - `acceptOrder(orderId)`（冻结执行时的 `forfeitPolicy`，不接收预期值）；`markReady(orderId)`；`approveReceipt(orderId)`；`timeoutSettle(orderId)`
   - `raiseDispute(orderId)`；`settleWithSigs(orderId, payload, sig1, sig2)`；`timeoutForfeit(orderId)`
@@ -279,6 +286,7 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
   - `withdrawableOf(tokenAddr, account) view`：读取聚合可提余额（涵盖 `Payout/Refund/Fee`）。
 - 事件（建议的最小充分字段；单一清单）：
   - `OrderCreated(orderId, client, contractor, tokenAddr, dueSec, revSec, disSec, feeRecipient, feeBps)`
+  - `ContractorSet(orderId, previousContractor, newContractor)`：三个参数 indexed，设置成功（含同值）发出；OrderCreated 的卖方为创建快照，当前卖方以 getOrder/有序改选日志为准，接单后固定。
   - `ForfeitPolicySet(orderId, policy)`：两个创建入口各触发一次（`Donate`），是该入口的最后一条事件；`setForfeitPolicy` 每次成功调用再触发一次（值未变也触发）。同一订单可有多条，生效值以 `Accepted` 之前最后一条为准。
   - `EscrowDeposited(orderId, from, amount, newEscrow, via)`；`Accepted(orderId, escrow)`；`ReadyMarked(orderId, readyAt)`；`DisputeRaised(orderId, by)`
     - 字段口径（更新）：
@@ -374,3 +382,5 @@ English Title: A2A No‑Arbitration Escrow Settlement Protocol (NESP)
 - 语义：当且仅当 `feeRecipient != 0 ∧ feeBps > 0` 时参与创建期只读校验；若部署启用且返回 `false`，创建入口应回滚。`feeBps ≤ 10_000` 的硬上限与手续费计算（INV.14）在正文。
 - 治理入口（示例）：`setFeeValidator(validator)`，更新事件 `FeeValidatorUpdated(prev, next)`；更换仅影响新订单，不改变既有订单。
 - 安全：只读、无状态变更；建议将 Gas 上限控制在合理范围（信息性）；错误命名可实现自定，但语义须可审计复现。
+
+#20 承包方生命周期：contractor 仅在 Initialized 可由 client 改选；acceptOrder 必须有非零当前 contractor 且调用者等于它，之后固定。不以 contractor 为零判定订单不存在。详细 SIA5、A→B→A 签名及资金/索引边界见白皮书 CHG-2026-12-10；无轮次或新签名。

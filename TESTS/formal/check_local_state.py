@@ -19,10 +19,10 @@ from extract_model import block_end
 # Conservative integrity guard. Any semantic edit needs the projection argument
 # and negative controls reviewed again before these fingerprints are updated.
 PINS = {
-    "TESTS/formal/generated/NESPCoreModel.sol": "3e55ae6e081d78dba61cae4d58f6aeb742be79e4e55f855274aee81417c9fac2",
-    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "7179f75f336065492888e3a7d0a382f99c8aacb68be4a328720f20e249887824",
+    "TESTS/formal/generated/NESPCoreModel.sol": "8351037b2c05fea51ef8f0aa1cf9bd26d3b052fe2ca9e0d0e3d4b727872de677",
+    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "8bb7cd882735229d8fa6a7d7c47859f30e5464d1f74d56aa909203e7d5a0f906",
     "CONTRACTS/core/Types.sol": "abb833a7d4ee82dabfcfa6a2c113d7d1f2e11e7b71f81dd7532a77049951ed8b",
-    "CONTRACTS/interfaces/INESPEvents.sol": "8c20f56e25b364fc31b7c3d98fd7f7279d8955a9575d37f81914d69389282bd2",
+    "CONTRACTS/interfaces/INESPEvents.sol": "60050b55166928aeb7d7f99089f236981a3964e5e41829d79258b57f4e93b32f",
     "TESTS/formal/LocalTimeoutSpec.sol": "55d2d596a6984f70a8655f0045a0861f90d458eed2cfbabc52df3a8601d9ebd6",
     "TESTS/formal/LocalForfeitSpec.sol": "632b3603e863c0c7577e88e1fd7328e0c1a2b62bd72ed47266851723eb6ec150",
 }

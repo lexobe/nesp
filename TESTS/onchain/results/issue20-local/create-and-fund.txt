@@ -1,0 +1,213 @@
+ready: NESPCore 0x5fbdb2315678afecb367f032d93f642f64180aa3 on http://127.0.0.1:35201 (chain 31337, anvil pid 4087418)
+export NESPV_RUN=/tmp/nesp-issue20-features/issue20-create
+source "$NESPV_RUN/state/env.sh"
+ok    anvil process 4087418 is ours: anvil --host 127.0.0.1 --port 35201 --chain-id 31337 --accounts 10 --balance 100
+ok    port 35201 owned by pid 4087418: LISTEN 0      128    127.0.0.1:35201 0.0.0.0:* users:(("anvil",pid=4087418,fd=9))
+ok    rpc is loopback: http://127.0.0.1:35201
+ok    chain id is 31337: 31337
+ok    NESPCore has code at 0x5fbdb2315678afecb367f032d93f642f64180aa3: 14829 bytes
+ok    governance is gov: 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266
+ok    not paused: false
+info  nextOrderId 1, block time 1796918597
+ok    deployed build matches the checkout: launched 3c98b14f1f08bd52 at 7563208, checkout now 3c98b14f1f08bd52
+[001 create-direct] client createOrder ok tx=0x47a36df5cdb6ffc22bac9455714c39c2add78ae1b7fe5051d0585320640383d6 block=8 gas=171821
+  OrderCreated orderId=1 client=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) contractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=1 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect OrderCreated.client=client: PASS
+  expect OrderCreated.dueSec=86400: PASS
+  expect ForfeitPolicySet.policy=1: PASS
+[002 deposit-client] client depositEscrow ok tx=0x623e764bf53f5dec8cb690c0e1ef22d84560018312ba58a4dcc770021449fd99 block=9 gas=56063
+  EscrowDeposited orderId=1 from=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.from=client: PASS
+[003 deposit-gift] outsider depositEscrow ok tx=0xf5a1ff9e7638fdf70dd7445d9801c60e7ecf23c6ee8769a25ad0be657c930b92 block=10 gas=38963
+  EscrowDeposited orderId=1 from=0x15d34aaf54267db7d7c367839aaf71a00a2c6a65(outsider) amount=500000000000000000 newEscrow=1500000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.from=outsider: PASS
+  expect EscrowDeposited.newEscrow=1500000000000000000: PASS
+[004 order-1] order 1
+  client       0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client), want client: PASS
+  contractor   0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor), want contractor: PASS
+  state        Initialized, want Initialized: PASS
+  escrow       1500000000000000000, want 1500000000000000000: PASS
+  dueSec       86400, want 86400: PASS
+  revSec       86400, want 86400: PASS
+  disSec       604800, want 604800: PASS
+  forfeitPolicy Donate, want Donate: PASS
+[005 approve-client] client approve ok tx=0x71cc9e11da5c293de65c3ce03127b2c2f01150dda8c9cfe833df9148befc1718 block=11 gas=46367
+  Approval owner=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) spender=0x5fbdb2315678afecb367f032d93f642f64180aa3(core) value=5000000000000000000
+  events Approval (saw Approval): PASS
+[006 create-deposit-erc20] client createAndDeposit ok tx=0x55afcf0b9bd3a4d015b969285e92cbe174e37a9da37e7797895463a91afd9087 block=12 gas=240429
+  OrderCreated orderId=2 client=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) contractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) tokenAddr=0xe7f1725e7734ce288f8367e1bb143e90bb3f0512(token) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x9965507d1a55bcc2695c58ba16fb37d819b0a4dc(feeto) feeBps=250
+  Transfer from=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) to=0x5fbdb2315678afecb367f032d93f642f64180aa3(core) value=5000000000000000000
+  EscrowDeposited orderId=2 from=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) amount=5000000000000000000 newEscrow=5000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=2 policy=1
+  events OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet): PASS
+  expect Transfer.from=client: PASS
+  expect ForfeitPolicySet.policy=1: PASS
+[007 set-lock-2] client setForfeitPolicy ok tx=0x7bd0e0154b14a0d00488fbaac9015f8f09963c4ac0c491e7443a40068a7eb84e block=13 gas=35142
+  ForfeitPolicySet orderId=2 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.orderId=2: PASS
+  expect ForfeitPolicySet.policy=2: PASS
+[008 order-2] order 2
+  client       0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client), want client: PASS
+  tokenAddr    0xe7f1725e7734ce288f8367e1bb143e90bb3f0512(token), want token: PASS
+  feeRecipient 0x9965507d1a55bcc2695c58ba16fb37d819b0a4dc(feeto), want feeto: PASS
+  feeBps       250, want 250: PASS
+  escrow       5000000000000000000, want 5000000000000000000: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[010 mint-wallet] gov mint ok tx=0x6cce88669c1f69ee76e459eb5112e8937448a3865463e133feee20ff017fa32d block=15 gas=51316
+  Transfer from=0x0000000000000000000000000000000000000000(ETH/zero) to=0x2910e325cf29dd912e3476b61ef12f49cb931096(wallet) value=3000000000000000000
+  events Transfer (saw Transfer): PASS
+[011 wallet-approve] outsider execute ok tx=0x9d4c7a4e736987c1ac6039ca9ab6102df1e0e963af9ca5dbb276bb1bd9319581 block=16 gas=51136
+  Approval owner=0x2910e325cf29dd912e3476b61ef12f49cb931096(wallet) spender=0x5fbdb2315678afecb367f032d93f642f64180aa3(core) value=3000000000000000000
+  events Approval (saw Approval): PASS
+[012 create-wallet] outsider execute ok tx=0xe6b38a1d8ecbcdae8e62fdb2aef3bf95dc8bd48bf0de3fcfe4b72b18e519a2e6 block=17 gas=217580
+  OrderCreated orderId=3 client=0x2910e325cf29dd912e3476b61ef12f49cb931096(wallet) contractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) tokenAddr=0xe7f1725e7734ce288f8367e1bb143e90bb3f0512(token) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x2910e325cf29dd912e3476b61ef12f49cb931096(wallet) to=0x5fbdb2315678afecb367f032d93f642f64180aa3(core) value=3000000000000000000
+  EscrowDeposited orderId=3 from=0x2910e325cf29dd912e3476b61ef12f49cb931096(wallet) amount=3000000000000000000 newEscrow=3000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=3 policy=1
+  events OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet): PASS
+  expect OrderCreated.client=wallet: PASS
+  expect Transfer.from=wallet: PASS
+  expect EscrowDeposited.from=wallet: PASS
+[013 order-3] order 3
+  client       0x2910e325cf29dd912e3476b61ef12f49cb931096(wallet), want wallet: PASS
+  contractor   0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor), want contractor: PASS
+  state        Initialized, want Initialized: PASS
+  escrow       3000000000000000000, want 3000000000000000000: PASS
+  forfeitPolicy Donate, want Donate: PASS
+[014 wallet-sets-lock] outsider execute ok tx=0x332327afd32e8861658577d5191cc9a51e839b7d524454d1aec563c8c2bee3cc block=18 gas=39757
+  ForfeitPolicySet orderId=3 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+[015 wallet-owner-sets-directly] outsider setForfeitPolicy REVERT ErrUnauthorized tx=0xef4bd7af782a713cc90a3ba5b6ec92064cbfbb58f25274d5ee6253a246e46ae6 block=19
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 19: PASS
+  not out of gas (31214 of 1500000): PASS
+[016 wallet-token] balanceOf 0x2910e325cf29dd912e3476b61ef12f49cb931096 = 0, want 0: PASS
+[017 outsider-token] balanceOf 0x15d34aaf54267db7d7c367839aaf71a00a2c6a65 = 1000000000000000000000000 [1e24], want 1000000000000000000000000: PASS
+[018 create-4] client createOrder ok tx=0x9cc167b3fa82fd714391f5dbda268127efa2aed6dca5d68641c48975e9a93335 block=20 gas=171821
+  OrderCreated orderId=4 client=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) contractor=0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=4 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=1: PASS
+[019 set-lock-4] client setForfeitPolicy ok tx=0xa1ef7d0c91c16a2ce25eed57838ecda51b220b91dd68efda5087231b2c40f1ba block=21 gas=35142
+  ForfeitPolicySet orderId=4 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+[020 set-donate-4] client setForfeitPolicy ok tx=0xc4e54af87cfcd745ca367b5498cb755873b84518ddb4737db2b667de71ac9155 block=22 gas=35142
+  ForfeitPolicySet orderId=4 policy=1
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=1: PASS
+[021 set-lock-4-again] client setForfeitPolicy ok tx=0xdced53eed0af9f0818c9f08c24a5e6c101bffb813d5d023a7c110def183f8670 block=23 gas=35142
+  ForfeitPolicySet orderId=4 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+[022 set-same-4] client setForfeitPolicy ok tx=0xb2fabe78839128c4ac8ca259085bb38bf1eb079ee766e2e1d520483e48344d71 block=24 gas=32342
+  ForfeitPolicySet orderId=4 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+[023 contractor-sets] contractor setForfeitPolicy REVERT ErrUnauthorized tx=0x9d92903a4ecf46f8a9a9abd855e6088d748ac814829d6fe7c1a73fbd25f10bb4 block=25
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 25: PASS
+  not out of gas (31214 of 1500000): PASS
+[024 outsider-sets] outsider setForfeitPolicy REVERT ErrUnauthorized tx=0x577e7e563db82dc722801bea0ed2967655136951a7b755a70e9a4e7b8d270336 block=26
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 26: PASS
+  not out of gas (31214 of 1500000): PASS
+[025 governance-sets] gov setForfeitPolicy REVERT ErrUnauthorized tx=0x95686b693f07b137f163261ecf5ea2fb178006e487e84c1b28883a74ef28d11f block=27
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 27: PASS
+  not out of gas (31214 of 1500000): PASS
+[026 set-unknown-order] client setForfeitPolicy REVERT ErrUnauthorized tx=0x4d00a789aca232525a2e0ffd1c8d8ff2ad468752f9c5ced9b9270acb47750f15 block=28
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 28: PASS
+  not out of gas (31226 of 1500000): PASS
+[027 set-default] client setForfeitPolicy REVERT ErrInvalidState tx=0x76b3210f711bc9bde9901ae7db41cd5982e7ca94a90ad04de7dada99cbb38976 block=29
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 29: PASS
+  not out of gas (31250 of 1500000): PASS
+[028 order-4-lock] order 4
+  state        Initialized, want Initialized: PASS
+  escrow       0, want 0: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[029 gift-4] outsider depositEscrow ok tx=0x04796e1d2be9c7417a499f5ac2744463cefbb242ac7ba829a929f82a4d8c3242 block=30 gas=56063
+  EscrowDeposited orderId=4 from=0x15d34aaf54267db7d7c367839aaf71a00a2c6a65(outsider) amount=2000000000000000000 newEscrow=2000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.from=outsider: PASS
+[030 gifter-cancel] outsider cancelOrder REVERT ErrUnauthorized tx=0x06174768bafdb5bf67d63d79926530a00921fd9e74df3078e2f13db4601269cd block=31
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 31: PASS
+  not out of gas (33113 of 1500000): PASS
+[031 gifter-accept] outsider acceptOrder REVERT ErrUnauthorized tx=0x89ea84ada188623073d0ead0e372c2b1154aa8205a76678abbb8b2ed6f8fa07a block=32
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 32: PASS
+  not out of gas (31108 of 1500000): PASS
+[032 client-cancel] client cancelOrder ok tx=0x8c655b9d669acd9a6f0fbcc70266873bdf37e777aa722adedc1b1a74ddb55e22 block=33 gas=58152
+  BalanceCredited orderId=4 to=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=2000000000000000000 kind=Refund
+  Cancelled orderId=4 cancelledBy=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.to=client: PASS
+  expect BalanceCredited.kind=Refund: PASS
+  expect BalanceCredited.amount=2000000000000000000: PASS
+[033 gifter-withdrawable] withdrawableOf 0x0000000000000000000000000000000000000000 0x15d34aaf54267db7d7c367839aaf71a00a2c6a65 = 0, want 0: PASS
+[034 client-withdrawable] withdrawableOf 0x0000000000000000000000000000000000000000 0x70997970c51812dc3a010c7d01b50e0d17dc79c8 = 2000000000000000000 [2e18], want 2000000000000000000: PASS
+[035 client-withdraw] client withdraw ok tx=0xac655591b7c4100a66023d2de5f2c92cb9060efa61b9fb6ad97ad7ddfdab4190 block=34 gas=33137
+  BalanceWithdrawn to=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=2000000000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  expect BalanceWithdrawn.to=client: PASS
+[036 gifter-withdraw] outsider withdraw REVERT ErrZeroAmount tx=0x8889a6857ac2b45554d8dc23b7e13a30b5927eac8119051a5b39aa7ce4336a67 block=35
+  expected revert ErrZeroAmount: PASS
+  mined and reverted in block 35: PASS
+  not out of gas (28936 of 1500000): PASS
+[037 set-after-cancel] client setForfeitPolicy REVERT ErrInvalidState tx=0xcdca96217dea12a4319955f86b5d47f04ed8cc9bd3f64e4a7600fc905977b25e block=36
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 36: PASS
+  not out of gas (29074 of 1500000): PASS
+[038 order-4-frozen] order 4
+  state        Cancelled, want Cancelled: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[039 self-dealing] contractor createOrder REVERT ErrSelfDealing tx=0xcc2709bcaebe8935e4315816d0e78f7448e10f76f24408f29fca9f88d51b10be block=37
+  expected revert ErrSelfDealing: PASS
+  mined and reverted in block 37: PASS
+  not out of gas (25346 of 1500000): PASS
+[040 zero-contractor] client createOrder ok tx=0x035744345e5bd69730d8321d59e9d0a9e24df3170a2089f5d2189a593363ab50 block=38 gas=151693
+  OrderCreated orderId=5 client=0x70997970c51812dc3a010c7d01b50e0d17dc79c8(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=5 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+[041 unknown-order] client depositEscrow REVERT ErrOrderNotFound tx=0xc7458e84412fb15558f85a0c45f1f385ce6bbf7b50261aae7c33765e1445a1d9 block=39
+  expected revert ErrOrderNotFound: PASS
+  mined and reverted in block 39: PASS
+  not out of gas (31090 of 1500000): PASS
+[042 eth-mismatch] client createAndDeposit REVERT ETH mismatch tx=0xb654916b7150535652c8999c8cee5add98fe45f2d4a8cd3e9b99216ab0f6cd99 block=40
+  expected revert ETH mismatch: PASS
+  mined and reverted in block 40: PASS
+  not out of gas (176840 of 1500000): PASS
+[043 eth-on-erc20] client depositEscrow REVERT No ETH for ERC20 tx=0xa03d5738aa6312791741a638743150ec5db3700b9a1bf6b95d65b7b222ad9b47 block=41
+  expected revert No ETH for ERC20: PASS
+  mined and reverted in block 41: PASS
+  not out of gas (34062 of 1500000): PASS
+[044 deposit-cancelled] client depositEscrow REVERT ErrFrozen tx=0x61d4b8dc75a10bf90c50e467394f1117f7a1db0434f31df24da4935a2c394fa1 block=42
+  expected revert ErrFrozen: PASS
+  mined and reverted in block 42: PASS
+  not out of gas (33830 of 1500000): PASS
+[045 next-order-id] nextOrderId  = 6, want 6: PASS
+[046 core-token] balanceOf 0x5fbdb2315678afecb367f032d93f642f64180aa3 = 8000000000000000000 [8e18], want 8000000000000000000: PASS
+[047 create-and-fund-final] balances (wei)
+  who                               eth                      token       withdrawable_eth     withdrawable_token
+  gov            9999995987101756106319                          0                      0                      0
+  client        10000999803253081982364   999995000000000000000000                      0                      0
+  contractor     9999999998441425842474  1000000000000000000000000                      0                      0
+  newgov        10000000000000000000000                          0                      0                      0
+  outsider       9997499861635395360955  1000000000000000000000000                      0                      0
+  feeto         10000000000000000000000                          0                      0                      0
+  core              1500000000000000000        8000000000000000000                      0                      0
+  donationBalance eth=0 token=0
+  lockedForfeitBalance eth=0 token=0
+stopped anvil pid 4087418
+evidence kept in /tmp/nesp-issue20-features/issue20-create/evidence (52 files)
+feature create-and-fund.md: PASS
+evidence: /tmp/nesp-issue20-features/issue20-create/evidence

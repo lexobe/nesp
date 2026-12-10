@@ -113,7 +113,6 @@ contract NESPCore is INESPEvents {
         uint16 feeBps
     ) internal returns (uint256 orderId) {
         if (paused) revert ErrPaused();
-        if (contractor == address(0)) revert ErrZeroAddress();
         if (contractor == msg.sender) revert ErrSelfDealing();
 
         if (dueSec == 0) dueSec = DEFAULT_DUE_SEC;
@@ -158,6 +157,18 @@ contract NESPCore is INESPEvents {
         orderId = _createOrder(tokenAddr, contractor, dueSec, revSec, disSec, feeRecipient, feeBps);
         _depositEscrow(orderId, amount, msg.sender, address(0));
         emit ForfeitPolicySet(orderId, ForfeitPolicy.Donate);
+    }
+
+    /// A zero contractor leaves the order open. Only its client may choose or replace the wallet before acceptance.
+    function setContractor(uint256 orderId, address newContractor) external nonReentrant {
+        Order storage order = _orders[orderId];
+        if (order.client == address(0)) revert ErrOrderNotFound();
+        if (order.state != OrderState.Initialized) revert ErrInvalidState();
+        if (msg.sender != order.client) revert ErrUnauthorized();
+        if (newContractor == order.client) revert ErrSelfDealing();
+        address previous = order.contractor;
+        order.contractor = newContractor;
+        emit ContractorSet(orderId, previous, newContractor);
     }
 
     /// WP §3.2 SIA4: the client switches the forfeit policy while the order waits for acceptance. Leaving
@@ -206,7 +217,7 @@ contract NESPCore is INESPEvents {
     function acceptOrder(uint256 orderId) external nonReentrant {
         Order storage order = _orders[orderId];
         if (order.state != OrderState.Initialized) revert ErrInvalidState();
-        if (msg.sender != order.contractor) revert ErrUnauthorized();
+        if (order.contractor == address(0) || msg.sender != order.contractor) revert ErrUnauthorized();
         order.state = OrderState.Executing;
         order.startTime = uint48(block.timestamp);
         emit Accepted(orderId, order.escrow);

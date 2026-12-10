@@ -2,7 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {NESPCoreEscrowModel} from "./generated/NESPCoreEscrowModel.sol";
-import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+import {Order, OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 
 // Escrow ledger of order 1 (the model's single order slot _order; see extract_model.py). The env* setters let the solver start a call from any order state,
 // any balances and any clock; every prove* function then runs exactly one NESPCore entry point with
@@ -482,5 +482,31 @@ contract SpecLedgerWithdrawDonation is EscrowLedgerHarness {
         assert(_order.escrow == escrowBefore && _order.state == stateBefore && modelCredited == 0);
         assert(lockedForfeitBalance[probe] == lockBefore);
         assert(donationBalance[probe] + (probe == tokenAddr ? amount : 0) == donBefore);
+    }
+}
+
+contract SpecLedgerSetContractor is EscrowLedgerHarness {
+    function proveSetContractor(address selected, address probe) external {
+        (uint256 escrowBefore, bool expired) = _begin();
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        uint256 nonceBefore = nonces[ID][probe];
+        Order memory beforeOrder = _order;
+        setContractor(ID, selected);
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+        assert(!_closed() || _order.escrow == 0);
+        assert(_unissuedIsEmpty());
+        assert(!expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+        assert(donationBalance[probe] == donBefore);
+        assert(lockedForfeitBalance[probe] == lockBefore);
+        assert(_order.forfeitPolicy == beforeOrder.forfeitPolicy);
+        assert(_issuedHasPolicy());
+        assert(msg.sender == beforeOrder.client && beforeOrder.client != address(0));
+        assert(beforeOrder.state == OrderState.Initialized && _order.state == beforeOrder.state);
+        assert(selected != beforeOrder.client && _order.contractor == selected);
+        assert(_order.client == beforeOrder.client && _order.tokenAddr == beforeOrder.tokenAddr);
+        assert(_order.escrow == beforeOrder.escrow && modelDeposited == 0 && modelCredited == 0);
+        assert(modelDonated == 0 && modelLocked == 0 && modelPaidOut == 0);
+        assert(nonces[ID][probe] == nonceBefore);
     }
 }

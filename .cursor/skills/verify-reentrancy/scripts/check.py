@@ -34,6 +34,7 @@ MUST_GUARD = (
     "withdraw",
     "withdrawDonation",
     "setForfeitPolicy",
+    "setContractor",
 )
 
 

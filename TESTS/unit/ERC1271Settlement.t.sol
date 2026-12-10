@@ -32,10 +32,10 @@ contract ERC1271SettlementTest is SigTestBase {
     /// @notice 钱包代发的调用失败时，原样抛出目标合约的回滚数据
     function test_WalletMock_ExecuteBubblesRevert() public {
         bytes memory call = abi.encodeCall(
-            NESPCore.createOrder, (address(0), address(0), uint48(0), uint48(0), uint48(0), address(0), uint16(0))
+            NESPCore.createOrder, (address(0), address(clientWallet), uint48(0), uint48(0), uint48(0), address(0), uint16(0))
         );
         vm.prank(buyer);
-        vm.expectRevert(NESPCore.ErrZeroAddress.selector);
+        vm.expectRevert(NESPCore.ErrSelfDealing.selector);
         clientWallet.execute(address(core), 0, call);
     }
 

@@ -55,6 +55,8 @@ jobs:
           ACTIONS_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           mkdir -p .testnet-state
+          # The old run has no issue field and remains on #13; new releases carry their own issue.
+          ISSUE=$(python3 -c 'import json,pathlib,sys; p=pathlib.Path(".testnet-state/current.json"); c=json.loads(p.read_text()) if p.exists() else {}; rid=sys.argv[1] or c.get("active"); r=c.get("runs",{}).get(rid,{}); release=pathlib.Path("TESTS/onchain/ci/release.json"); default=json.loads(release.read_text()).get("issue",sys.argv[2]) if rid and not r and release.exists() else sys.argv[2]; print(r.get("issue",default))' "$RUN_ID" "$ISSUE")
           key=$(python3 TESTS/onchain/ci/testnet_ci.py report --state .testnet-state --run-id "$RUN_ID" --actions-run "$ACTIONS_RUN" \
                 --job-result "$JOB_RESULT" --gate-result "$GATE_RESULT" --out report.md | sed -n 's/^key=//p')
           if [ -z "$key" ]; then echo "nothing new to report"; exit 0; fi

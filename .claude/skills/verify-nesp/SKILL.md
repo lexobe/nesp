@@ -94,7 +94,7 @@ $NESPV send LABEL ROLE TO SIG [ARGS...] [--value WEI] [--events E1,E2,...] [--ex
 $NESPV expect-revert LABEL ERROR ROLE TO SIG [ARGS...] [--value WEI]
 $NESPV expect-revert-deploy LABEL ERROR ROLE PATH:CONTRACT [CONSTRUCTOR_ARGS...]
 $NESPV check LABEL TO 'fn(types)(rettype)' [ARGS...] --equals VALUE
-$NESPV check-order LABEL ORDER_ID field=value...
+$NESPV check-order LABEL ORDER_ID [--to TARGET] field=value...
 $NESPV order LABEL ORDER_ID
 $NESPV balances LABEL [EXTRA_ADDRESS...]
 $NESPV call LABEL TO SIG [ARGS...]

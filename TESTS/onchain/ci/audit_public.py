@@ -23,6 +23,13 @@ def number(value):
     return int(value, 16) if isinstance(value, str) and value.startswith("0x") else int(value)
 
 
+def snapshot_tag(record):
+    # Later serial runs advance the same wallet nonces. Re-auditing a completed
+    # run must stay at its recorded final block, never absorb a successor's txs.
+    final_block = record.get("final", {}).get("block") if record.get("stage") == "done" else None
+    return hex(number(final_block)) if final_block is not None else "latest"
+
+
 def logs(items):
     return [{"address": x.get("address", x.get("emitter", "")).lower(),
              "topics": [t.lower() for t in x["topics"]], "data": x["data"].lower()} for x in items]
@@ -36,6 +43,9 @@ class Audit:
     def check(self, condition, message):
         if not condition:
             self.failures.append(message)
+
+    def check_nonce_range(self, role, recorded, first, end):
+        self.check(end >= first and sorted(recorded) == list(range(first, end)), "incomplete nonce coverage " + role)
 
     def record_receipt(self, receipts, receipt):
         txhash = receipt["transactionHash"].lower()
@@ -69,7 +79,7 @@ class Audit:
         current = read("current.json")
         record = current["runs"][run_id]
         self.check(current["chain_id"] == 84532, "state chain ID")
-        cid, head = self.rpc([("eth_chainId", []), ("eth_getBlockByNumber", ["latest", False])])
+        cid, head = self.rpc([("eth_chainId", []), ("eth_getBlockByNumber", [snapshot_tag(record), False])])
         if number(cid) != 84532:
             raise RuntimeError("RPC is not Base Sepolia 84532")
         block = head["number"]
@@ -166,6 +176,7 @@ class Audit:
             for n, data in zip(batch, self.rpc([("eth_getBlockByNumber", [hex(n), False]) for n in batch])):
                 canonical[n] = data
         for item in checked:
+            self.check(item["block"] <= number(block), "receipt after this run's snapshot " + item["tx"])
             data = canonical[item["block"]]
             self.check(data is not None and data["hash"] == item["block_hash"], "noncanonical receipt " + item["tx"])
             step = steps.get(item["tx"])
@@ -186,10 +197,16 @@ class Audit:
         roles = record["roles"]
         balances = self.rpc([("eth_getBalance", [addr, block]) for addr in roles.values()])
         counts = self.rpc([("eth_getTransactionCount", [addr, block]) for addr in roles.values()])
-        # These are this run's dedicated CI roles, whose outbound nonces start at
-        # zero. Full nonce coverage also detects a mined tx missing from evidence.
-        for role, count in zip(roles, counts):
-            self.check(sorted(nonces.get(roles[role].lower(), [])) == list(range(number(count))), "incomplete nonce coverage " + role)
+        # Serial runs reuse the dedicated wallets without resetting their nonces.
+        # New runs record a public block anchor before signing; legacy #13 starts at zero.
+        anchor = record.get("audit_start_block")
+        starts = ([number(x) for x in self.rpc([("eth_getTransactionCount", [addr, hex(anchor)]) for addr in roles.values()])]
+                  if anchor is not None else [0] * len(roles))
+        if anchor is not None:
+            self.check(anchor <= number(block), "nonce anchor after run snapshot")
+            self.check(all(x["block"] > anchor for x in checked), "receipt predates this run's public nonce anchor")
+        for role, first, count in zip(roles, starts, counts):
+            self.check_nonce_range(role, nonces.get(roles[role].lower(), []), first, number(count))
         governance = {}
         selectors = {"governance": "0x5aa6e675", "paused": "0x5c975abb", "pauseEta": "0x723ef9e3", "pendingPause": "0x7ba538b3"}
         for name in ("core", "core2"):
@@ -212,6 +229,9 @@ class Audit:
                 "expected_reverts": reverts, "bytecode": bytecode,
                 "role_balances_wei": {role: number(balance) for role, balance in zip(roles, balances)},
                 "role_nonce_counts": {role: number(count) for role, count in zip(roles, counts)},
+                "audit_start_block": anchor,
+                "role_nonce_ranges": {role: {"first": first, "end_exclusive": number(count), "count": number(count) - first}
+                                      for role, first, count in zip(roles, starts, counts)},
                 "governance": governance,
                 "failures": self.failures, "passed": not self.failures,
                 "scope": "All recorded transaction receipts and replay tx fields/logs, canonical blocks/timestamps, "

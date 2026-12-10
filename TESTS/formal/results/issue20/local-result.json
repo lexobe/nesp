@@ -1,0 +1,105 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "contract": "SpecLocalTimeout",
+      "seconds": 13.49,
+      "command": [
+        "/home/lexobe/.local/share/svm/0.8.31/solc-0.8.31",
+        "--base-path",
+        "/home/lexobe/workspaces/nesp-issue20",
+        "--model-checker-engine",
+        "chc",
+        "--model-checker-targets",
+        "assert",
+        "--model-checker-contracts",
+        "TESTS/formal/LocalTimeoutSpec.sol:SpecLocalTimeout",
+        "--model-checker-timeout",
+        "600000",
+        "--model-checker-show-proved-safe",
+        "--model-checker-show-unproved",
+        "/home/lexobe/workspaces/nesp-issue20/TESTS/formal/LocalTimeoutSpec.sol"
+      ],
+      "compiler_exit": 0,
+      "safe": 2,
+      "unknown": 0,
+      "counterexamples": 0,
+      "errors": 0
+    },
+    {
+      "contract": "SpecLocalForfeit",
+      "seconds": 19.85,
+      "command": [
+        "/home/lexobe/.local/share/svm/0.8.31/solc-0.8.31",
+        "--base-path",
+        "/home/lexobe/workspaces/nesp-issue20",
+        "--model-checker-engine",
+        "chc",
+        "--model-checker-targets",
+        "assert",
+        "--model-checker-contracts",
+        "TESTS/formal/LocalForfeitSpec.sol:SpecLocalForfeit",
+        "--model-checker-timeout",
+        "600000",
+        "--model-checker-show-proved-safe",
+        "--model-checker-show-unproved",
+        "/home/lexobe/workspaces/nesp-issue20/TESTS/formal/LocalForfeitSpec.sol"
+      ],
+      "compiler_exit": 0,
+      "safe": 9,
+      "unknown": 0,
+      "counterexamples": 0,
+      "errors": 0
+    },
+    {
+      "contract": "SpecNegativeTimeout",
+      "seconds": 604.72,
+      "command": [
+        "/home/lexobe/.local/share/svm/0.8.31/solc-0.8.31",
+        "--base-path",
+        "/home/lexobe/workspaces/nesp-issue20/out/issue20-local-state/negative-d8",
+        "--model-checker-engine",
+        "chc",
+        "--model-checker-targets",
+        "assert",
+        "--model-checker-contracts",
+        "TESTS/formal/ConcreteNegativeSpec.sol:SpecNegativeTimeout",
+        "--model-checker-timeout",
+        "600000",
+        "--model-checker-show-proved-safe",
+        "--model-checker-show-unproved",
+        "/home/lexobe/workspaces/nesp-issue20/out/issue20-local-state/negative-d8/TESTS/formal/ConcreteNegativeSpec.sol"
+      ],
+      "compiler_exit": 0,
+      "safe": 0,
+      "unknown": 0,
+      "counterexamples": 1,
+      "errors": 0
+    },
+    {
+      "contract": "SpecNegativeForfeit",
+      "seconds": 7.61,
+      "command": [
+        "/home/lexobe/.local/share/svm/0.8.31/solc-0.8.31",
+        "--base-path",
+        "/home/lexobe/workspaces/nesp-issue20/out/issue20-local-state/negative-p5",
+        "--model-checker-engine",
+        "chc",
+        "--model-checker-targets",
+        "assert",
+        "--model-checker-contracts",
+        "TESTS/formal/ConcreteNegativeSpec.sol:SpecNegativeForfeit",
+        "--model-checker-timeout",
+        "600000",
+        "--model-checker-show-proved-safe",
+        "--model-checker-show-unproved",
+        "/home/lexobe/workspaces/nesp-issue20/out/issue20-local-state/negative-p5/TESTS/formal/ConcreteNegativeSpec.sol"
+      ],
+      "compiler_exit": 0,
+      "safe": 0,
+      "unknown": 0,
+      "counterexamples": 1,
+      "errors": 0
+    }
+  ]
+}

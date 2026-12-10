@@ -1,0 +1,17 @@
+{
+  "changed_normalized_inputs": {
+    "TESTS/formal/generated/NESPCoreModel.sol": {
+      "before": "3e55ae6e081d78dba61cae4d58f6aeb742be79e4e55f855274aee81417c9fac2",
+      "after": "8351037b2c05fea51ef8f0aa1cf9bd26d3b052fe2ca9e0d0e3d4b727872de677"
+    },
+    "TESTS/formal/generated/NESPCoreEscrowModel.sol": {
+      "before": "7179f75f336065492888e3a7d0a382f99c8aacb68be4a328720f20e249887824",
+      "after": "8bb7cd882735229d8fa6a7d7c47859f30e5464d1f74d56aa909203e7d5a0f906"
+    },
+    "CONTRACTS/interfaces/INESPEvents.sol": {
+      "before": "8c20f56e25b364fc31b7c3d98fd7f7279d8955a9575d37f81914d69389282bd2",
+      "after": "60050b55166928aeb7d7f99089f236981a3964e5e41829d79258b57f4e93b32f"
+    }
+  },
+  "reason": "only creation/accept/assignment and event changed; original timeout/forfeit reachable bodies and local initialization/types unchanged; new CHC/controls/non-author review required"
+}

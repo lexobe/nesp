@@ -7,14 +7,98 @@ import json
 import pathlib
 import tempfile
 import unittest
+import subprocess
 from unittest.mock import patch
 
 import testnet_ci
-from audit_public import Audit
+from audit_public import Audit, snapshot_tag
 from watchdog import decide
 
 
 class ResumeGuards(unittest.TestCase):
+    def test_rehearsal_policy_cannot_bypass_public_predecessor_guard(self):
+        with patch.dict(testnet_ci.os.environ, {"TESTNET_REHEARSAL": "1", "TESTNET_STATE_PUSH": "0"}), patch.object(testnet_ci, "RPC", "http://127.0.0.1:18648"):
+            self.assertEqual(testnet_ci.release_policy(), {"issue": 20})
+        for rpc, push in (("https://sepolia.base.org", "0"), ("http://127.0.0.1:18648", "1")):
+            with patch.dict(testnet_ci.os.environ, {"TESTNET_REHEARSAL": "1", "TESTNET_STATE_PUSH": push}), patch.object(testnet_ci, "RPC", rpc):
+                with self.assertRaises(SystemExit):
+                    testnet_ci.release_policy()
+
+    def test_finished_run_audit_is_frozen_before_successor_transactions(self):
+        self.assertEqual(snapshot_tag({"stage": "done", "final": {"block": 12345}}), hex(12345))
+        self.assertEqual(snapshot_tag({"stage": "part-a"}), "latest")
+    def test_reused_wallet_nonce_interval_never_reuses_old_receipts(self):
+        auditor = Audit("unused")
+        auditor.check_nonce_range("client", [80, 81, 82], 80, 83)
+        self.assertEqual(auditor.failures, [])
+        auditor.check_nonce_range("client", [80, 82], 80, 83)
+        self.assertEqual(auditor.failures, ["incomplete nonce coverage client"])
+        auditor = Audit("unused")
+        auditor.check_nonce_range("client", [79, 80, 81, 82], 80, 83)
+        self.assertEqual(auditor.failures, ["incomplete nonce coverage client"])
+
+    def test_legacy_nonce_baseline_remains_zero(self):
+        auditor = Audit("unused")
+        auditor.check_nonce_range("gov", [0, 1, 2], 0, 3)
+        self.assertEqual(auditor.failures, [])
+
+    def test_new_release_waits_for_old_run_success_even_without_active(self):
+        policy = {"predecessor_run": "old", "require_predecessor_success": True}
+        for status, stage in (("waiting", "part-a"), ("failed", "done"), ("blocked", "part-b")):
+            current = {"active": None, "runs": {"old": {"status": status, "stage": stage}}}
+            self.assertTrue(testnet_ci.predecessor_blocker(current, policy))
+        current["runs"]["old"] = {"status": "done", "stage": "done"}
+        self.assertEqual(testnet_ci.predecessor_blocker(current, policy), "")
+
+    def test_predecessor_public_audit_workflow_must_also_succeed(self):
+        policy = {"predecessor_run": "old", "require_predecessor_workflow_success": True}
+        current = {"runs": {"old": {"jobs": [{"actions_run": "https://github.com/lexobe/nesp/actions/runs/123"}]}}}
+        for status, conclusion in (("in_progress", None), ("completed", "failure")):
+            with patch.object(testnet_ci, "sh", return_value=subprocess.CompletedProcess([], 0, stdout=json.dumps({"status": status, "conclusion": conclusion}))):
+                self.assertTrue(testnet_ci.predecessor_workflow_blocker(current, policy))
+        with patch.object(testnet_ci, "sh", return_value=subprocess.CompletedProcess([], 0, stdout=json.dumps({"status": "completed", "conclusion": "success"}))):
+            self.assertEqual(testnet_ci.predecessor_workflow_blocker(current, policy), "")
+
+    def test_different_candidate_keeps_old_priority_then_starts_exactly_once(self):
+        old = "bs-202612091955-8a368eb"
+        with tempfile.TemporaryDirectory() as root:
+            p = pathlib.Path(root, "current.json")
+            manifest = pathlib.Path(root, "candidate.json")
+            manifest.write_text(json.dumps({"contracts": {"NESPCore": {"runtime_sha256": "new-bytecode"}}}))
+            current = {"active": old, "runs": {old: {
+                "stage": "part-a", "status": "waiting", "commit": "old-commit", "ci_run": "old-ci",
+                "runtime_sha256": "old-bytecode", "contracts": {"core": "0x02", "core2": "0x01"}}}}
+            args = argparse.Namespace(state=root, candidate="new-commit", candidate_run="new-ci",
+                                      candidate_manifest=str(manifest), force_new=False, resume_run_id="", retry=False)
+
+            def decide(eta=1800):
+                p.write_text(json.dumps(current))
+                before = p.read_bytes()
+                out = io.StringIO()
+                with patch.object(testnet_ci, "chain_id", return_value=84532), \
+                     patch.object(testnet_ci, "chain_time", return_value=1000), \
+                     patch.object(testnet_ci, "pause_eta", return_value=eta), \
+                     patch.object(testnet_ci, "predecessor_workflow_blocker", return_value=""), \
+                     patch.object(testnet_ci, "MAX_WAIT", 900), contextlib.redirect_stdout(out):
+                    testnet_ci.gate(args)
+                self.assertEqual(p.read_bytes(), before, "gate must never change or abandon old state")
+                return dict(line.split("=", 1) for line in out.getvalue().splitlines())
+
+            result = decide()
+            self.assertEqual((result["mode"], result["run_id"], result["commit"]), ("resume", old, "old-commit"))
+            self.assertEqual(decide(2000)["act"], "false")
+            args.force_new = True
+            self.assertEqual(decide()["act"], "false", "force cannot bypass predecessor guard")
+            args.force_new = False
+            current["active"] = None
+            current["runs"][old].update(stage="done", status="failed")
+            self.assertEqual(decide()["act"], "false")
+            current["runs"][old]["status"] = "done"
+            result = decide()
+            self.assertEqual((result["mode"], result["commit"], result["ci_run"]), ("new", "new-commit", "new-ci"))
+            self.assertNotEqual(result["run_id"], old)
+            current["runs"]["finished-new"] = {"stage": "done", "status": "done", "runtime_sha256": "new-bytecode"}
+            self.assertEqual(decide()["act"], "false", "finished new bytecode must not deploy twice")
     def test_conflicting_duplicate_receipts_are_not_hidden(self):
         auditor = Audit("unused")
         receipts = {}

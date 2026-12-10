@@ -1,0 +1,73 @@
+guard createAndDeposit=TRUE
+guard depositEscrow=TRUE
+guard acceptOrder=TRUE
+guard cancelOrder=TRUE
+guard markReady=TRUE
+guard approveReceipt=TRUE
+guard raiseDispute=TRUE
+guard timeoutSettle=TRUE
+guard settleWithSigs=TRUE
+guard timeoutForfeit=TRUE
+guard withdraw=TRUE
+guard withdrawDonation=TRUE
+guard setForfeitPolicy=TRUE
+guard setContractor=TRUE
+withdraw_cei=TRUE
+donation_cei=TRUE
+Compiling 55 files with Solc 0.8.24
+Solc 0.8.24 finished in 6.61s
+Compiler run successful with warnings:
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> /home/lexobe/workspaces/nesp-issue20/CONTRACTS/NESP.sol
+
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> /home/lexobe/workspaces/nesp-issue20/CONTRACTS/interfaces/INESP.sol
+
+
+Ran 10 tests for harness/Reentrancy.t.sol:ReentrancySkillTest
+[PASS] test_client_can_extend_due_from_withdraw_callback() (gas: 964237)
+[PASS] test_create_and_deposit_callback_cannot_cancel() (gas: 1104175)
+[PASS] test_deposit_callback_cannot_cancel_or_rewrite_escrow() (gas: 1102556)
+[PASS] test_deposit_callback_cannot_change_contractor() (gas: 1156951)
+[PASS] test_deposit_callback_cannot_change_forfeit_policy() (gas: 1182954)
+[PASS] test_deposit_callback_cannot_reenter_guarded_entries() (gas: 1306086)
+[PASS] test_fee_validator_staticcall_cannot_cancel() (gas: 1040539528)
+[PASS] test_withdraw_callback_cannot_deposit_another_order() (gas: 879595)
+[PASS] test_withdraw_callback_cannot_withdraw_twice() (gas: 935868)
+[PASS] test_withdraw_forfeit_callback_cannot_pull_twice() (gas: 1174618)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 11.73ms (5.27ms CPU time)
+
+Ran 1 test suite in 25.82ms (11.73ms CPU time): 10 tests passed, 0 failed, 0 skipped (10 total tests)
+
+Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.
+extracted WithdrawHoldsLock=TRUE
+extracted DepositRequiresLock=TRUE
+extracted DonationWithdrawHoldsLock=TRUE
+config=/home/lexobe/workspaces/nesp-issue20/.cursor/skills/verify-reentrancy/results/Reentrancy.cfg
+downloading https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+running TLC 2.19 from tla2tools 1.7.4 on Reentrancy.tla Reentrancy.cfg
+Traceback (most recent call last):
+  File "/home/lexobe/workspaces/nesp-issue20/.cursor/skills/verify-reentrancy/scripts/check.py", line 99, in <module>
+    main()
+    ~~~~^^
+  File "/home/lexobe/workspaces/nesp-issue20/.cursor/skills/verify-reentrancy/scripts/check.py", line 78, in main
+    tlc_code, tlc_text = run_tlc(SKILL, MODEL, "Reentrancy.tla", cfg, "tlc.txt")
+                         ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/lexobe/workspaces/nesp-issue20/.cursor/skills/lib/skill_runner.py", line 98, in run_tlc
+    proc = subprocess.run(cmd, cwd=model_dir, text=True, capture_output=True)
+  File "/usr/lib/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1990, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'java'

@@ -6,7 +6,7 @@ import {NESPCore} from "core/NESPCore.sol";
 import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 
 /// @notice Who may call each entry on this branch.
-///         There is no pause and no two-step governance. Deposit, timeoutSettle,
+///         Pause is timelocked and governance transfers in two steps. Deposit, timeoutSettle,
 ///         and timeoutForfeit are permissionless. settleWithSigs is a relayer
 ///         entry: authorization is the two signatures, not msg.sender.
 contract AccessControlSkillTest is NESPHarness {
@@ -26,8 +26,29 @@ contract AccessControlSkillTest is NESPHarness {
         vm.expectRevert(NESPCore.ErrSelfDealing.selector);
         core.createOrder(address(0), client, DUE, REV, DIS, address(0), 0);
         vm.prank(client);
-        vm.expectRevert(NESPCore.ErrZeroAddress.selector);
-        core.createOrder(address(0), address(0), DUE, REV, DIS, address(0), 0);
+        id = core.createOrder(address(0), address(0), DUE, REV, DIS, address(0), 0);
+        assertEq(core.getOrder(id).contractor, address(0));
+        _revert(contractor, abi.encodeCall(core.acceptOrder, (id)), NESPCore.ErrUnauthorized.selector);
+    }
+
+    function test_contractor_setter_uses_current_client_and_wallet() public {
+        uint256 id = _ethOrder();
+        _depositEth(id, ONE);
+        bytes memory change = abi.encodeCall(core.setContractor, (id, stranger));
+        _revert(contractor, change, NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, change, NESPCore.ErrUnauthorized.selector);
+        _revert(governance, change, NESPCore.ErrUnauthorized.selector);
+        _revert(client, abi.encodeCall(core.setContractor, (id + 1000, stranger)), NESPCore.ErrOrderNotFound.selector);
+        _revert(client, abi.encodeCall(core.setContractor, (id, client)), NESPCore.ErrSelfDealing.selector);
+        vm.prank(client);
+        core.setContractor(id, stranger);
+        _revert(contractor, abi.encodeCall(core.acceptOrder, (id)), NESPCore.ErrUnauthorized.selector);
+        _revert(contractor, abi.encodeCall(core.cancelOrder, (id)), NESPCore.ErrUnauthorized.selector);
+        vm.prank(stranger);
+        core.acceptOrder(id);
+        _revert(client, change, NESPCore.ErrInvalidState.selector);
+        assertEq(core.getOrder(id).contractor, stranger);
+        assertEq(core.getOrder(id).escrow, ONE);
     }
 
     function test_deposit_is_permissionless_and_does_not_change_parties() public {

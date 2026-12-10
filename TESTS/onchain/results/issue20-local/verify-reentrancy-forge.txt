@@ -1,0 +1,26 @@
+Compiling 55 files with Solc 0.8.24
+Solc 0.8.24 finished in 6.61s
+Compiler run successful with warnings:
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> /home/lexobe/workspaces/nesp-issue20/CONTRACTS/NESP.sol
+
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> /home/lexobe/workspaces/nesp-issue20/CONTRACTS/interfaces/INESP.sol
+
+
+Ran 10 tests for harness/Reentrancy.t.sol:ReentrancySkillTest
+[PASS] test_client_can_extend_due_from_withdraw_callback() (gas: 964237)
+[PASS] test_create_and_deposit_callback_cannot_cancel() (gas: 1104175)
+[PASS] test_deposit_callback_cannot_cancel_or_rewrite_escrow() (gas: 1102556)
+[PASS] test_deposit_callback_cannot_change_contractor() (gas: 1156951)
+[PASS] test_deposit_callback_cannot_change_forfeit_policy() (gas: 1182954)
+[PASS] test_deposit_callback_cannot_reenter_guarded_entries() (gas: 1306086)
+[PASS] test_fee_validator_staticcall_cannot_cancel() (gas: 1040539528)
+[PASS] test_withdraw_callback_cannot_deposit_another_order() (gas: 879595)
+[PASS] test_withdraw_callback_cannot_withdraw_twice() (gas: 935868)
+[PASS] test_withdraw_forfeit_callback_cannot_pull_twice() (gas: 1174618)
+Suite result: ok. 10 passed; 0 failed; 0 skipped; finished in 11.73ms (5.27ms CPU time)
+
+Ran 1 test suite in 25.82ms (11.73ms CPU time): 10 tests passed, 0 failed, 0 skipped (10 total tests)
+
+Warning: Solidity metadata contains absolute filesystem paths that may reveal information about your local system when published. Review the metadata before sharing or verifying these artifacts.

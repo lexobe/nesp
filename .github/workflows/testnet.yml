@@ -20,6 +20,10 @@ on:
     - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
+      candidate_commit:
+        description: Queued candidate full SHA, already on main with successful push CI (never replaces an active run)
+        type: string
+        default: ''
       resume_run_id:
         description: Only resume this existing active run (never deploy a new run)
         type: string
@@ -71,13 +75,20 @@ jobs:
           ref: main
           persist-credentials: false
 
-      # the candidate is the current tip of main, and only once CI passed on its push
-      - name: Main tip and its CI build
+      # Default to main; a durable queue may pin a reviewed ancestor with its own successful push CI.
+      - name: Trusted candidate and its CI build
         id: main
         env:
           GH_TOKEN: ${{ github.token }}
+          REQUESTED_CANDIDATE: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_commit || '' }}
         run: |
           sha=$(git rev-parse HEAD)
+          # Only this job's built-in read token; no host credential/configuration is copied to a runner.
+          gh auth setup-git
+          if [ -n "$REQUESTED_CANDIDATE" ]; then
+            bash TESTS/onchain/ci/trusted_commit.sh "$REQUESTED_CANDIDATE"
+            sha=$REQUESTED_CANDIDATE
+          fi
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --commit "$sha" \
                 --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           # an empty list when the branch is absent; any API error fails the step instead of reading as "absent"
@@ -86,7 +97,12 @@ jobs:
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "ci_run=$run" >> "$GITHUB_OUTPUT"
           echo "state=$state" >> "$GITHUB_OUTPUT"
-          echo "main $sha, CI run ${run:-none yet}, state branch ${state:-absent}"
+          if git cat-file -e "$sha:TESTS/onchain/ci/release.json" 2>/dev/null; then
+            git show "$sha:TESTS/onchain/ci/release.json" > "$RUNNER_TEMP/candidate-release.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/candidate-release.json"
+          fi
+          echo "trusted main candidate $sha, CI run ${run:-none yet}, state branch ${state:-absent}"
 
       - if: steps.main.outputs.ci_run != ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -116,7 +132,7 @@ jobs:
           args=(gate --state .testnet-state)
           if [ -n "$RESUME_RUN_ID" ]; then args+=(--resume-run-id "$RESUME_RUN_ID"); fi
           if [ -n "$CANDIDATE" ]; then
-            args+=(--candidate "$CANDIDATE" --candidate-run "$CANDIDATE_RUN" --candidate-manifest "$RUNNER_TEMP/candidate/bytecode-manifest.json")
+            args+=(--candidate "$CANDIDATE" --candidate-run "$CANDIDATE_RUN" --candidate-manifest "$RUNNER_TEMP/candidate/bytecode-manifest.json" --release-policy "$RUNNER_TEMP/candidate-release.json")
           fi
           if [ "$RETRY" = true ]; then args+=(--retry); fi
           if [ "$FORCE_NEW" = true ]; then args+=(--force-new); fi
@@ -133,8 +149,12 @@ jobs:
           MAIN_SHA: ${{ steps.main.outputs.sha }}
           MAIN_CI: ${{ steps.main.outputs.ci_run }}
           RUN_COMMIT: ${{ steps.gate.outputs.commit }}
+          RUN_STAGE: ${{ steps.gate.outputs.stage }}
         run: |
-          if [ -n "$MAIN_CI" ]; then
+          if [ "$RUN_STAGE" = new ]; then
+            why=$(bash TESTS/onchain/ci/trusted_commit.sh "$RUN_COMMIT")
+            ref=$RUN_COMMIT; why="pinned new candidate ($why)"
+          elif [ -n "$MAIN_CI" ]; then
             ref=$MAIN_SHA; why="main $MAIN_SHA, CI run $MAIN_CI"
           else
             why=$(bash TESTS/onchain/ci/trusted_commit.sh "$RUN_COMMIT")
@@ -316,6 +336,9 @@ jobs:
                       text.append('| %s | %s | %s | %s | %s |' % (name, asset, balance['actual'], balance['liability'], balance['surplus']))
           text += ['', 'Artifact: `public-receipt-audit`. This audit does not change or resolve Formal unknowns.']
           pathlib.Path('audit-comment.md').write_text('\n'.join(text) + '\n')
+          state = json.loads(pathlib.Path('public-state/current.json').read_text())
+          issue = state['runs'][os.environ['RUN_ID']].get('issue', 13)
+          pathlib.Path('audit-issue').write_text(str(int(issue)))
           PY
-          gh issue comment "$TESTNET_ISSUE" -R "$GITHUB_REPOSITORY" --body-file audit-comment.md
+          gh issue comment "$(cat audit-issue)" -R "$GITHUB_REPOSITORY" --body-file audit-comment.md
           test "$AUDIT_OUTCOME" = success

@@ -70,6 +70,11 @@ contract Handler is Test {
     mapping(uint256 => ForfeitPolicy) public ghost_policy; // orderId => policy the order must hold
     mapping(uint256 => bool) public ghost_leftInitialized; // orderId => accept or cancel moved it out of Initialized
     mapping(uint256 => ForfeitPolicy) public ghost_frozenPolicy; // orderId => policy when it left Initialized
+    mapping(uint256 => address) public ghost_client;
+    mapping(uint256 => address) public ghost_token;
+    mapping(uint256 => address) public ghost_contractor;
+    mapping(uint256 => address) public ghost_frozenContractor;
+    bool public ghost_contractorSetterBreach;
     bool public ghost_setterBreach; // a setForfeitPolicy call succeeded when it must revert, or the reverse
     uint256 public callCount_setPolicyDonate;
     uint256 public callCount_setPolicyLock;
@@ -197,7 +202,7 @@ contract Handler is Test {
         external
     {
         address client = _randomActor(actorSeed);
-        address contractor = _randomActor(contractorSeed);
+        address contractor = contractorSeed % (NUM_ACTORS + 1) == NUM_ACTORS ? address(0) : _randomActor(contractorSeed);
 
         // Prevent self-dealing
         if (client == contractor) return;
@@ -217,7 +222,7 @@ contract Handler is Test {
         external
     {
         address client = _randomActor(actorSeed);
-        address contractor = _randomActor(contractorSeed);
+        address contractor = contractorSeed % (NUM_ACTORS + 1) == NUM_ACTORS ? address(0) : _randomActor(contractorSeed);
 
         if (client == contractor) return;
 
@@ -277,12 +282,33 @@ contract Handler is Test {
         orderExists[orderId] = true;
         // WP §2.6: every order starts as Donate.
         ghost_policy[orderId] = ForfeitPolicy.Donate;
+        ghost_client[orderId] = client;
+        ghost_token[orderId] = tokenAddr;
+        ghost_contractor[orderId] = contractor;
     }
 
     /// @dev Records the policy an order holds when accept or cancel moves it out of Initialized.
     function _leaveInitialized(uint256 orderId) internal {
         ghost_leftInitialized[orderId] = true;
         ghost_frozenPolicy[orderId] = core.getOrder(orderId).forfeitPolicy;
+        ghost_frozenContractor[orderId] = core.getOrder(orderId).contractor;
+    }
+
+    /// #20: select, replace or clear from any lifecycle state and actor.
+    function setContractor(uint256 orderSeed, uint256 actorSeed, uint256 selectedSeed, bool asClient) external {
+        uint256 orderId = _randomOrder(orderSeed);
+        if (orderId == 0) return;
+        Order memory order = core.getOrder(orderId);
+        address actor = asClient ? order.client : _randomActor(actorSeed);
+        address selected = selectedSeed % (NUM_ACTORS + 1) == NUM_ACTORS ? address(0) : _randomActor(selectedSeed);
+        bool allowed = order.state == OrderState.Initialized && actor == order.client && selected != order.client;
+        vm.prank(actor);
+        try core.setContractor(orderId, selected) {
+            if (!allowed) ghost_contractorSetterBreach = true;
+            ghost_contractor[orderId] = selected;
+        } catch {
+            if (allowed) ghost_contractorSetterBreach = true;
+        }
     }
 
     /**
