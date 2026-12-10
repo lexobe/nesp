@@ -37,6 +37,15 @@ class Audit:
         if not condition:
             self.failures.append(message)
 
+    def record_receipt(self, receipts, receipt):
+        txhash = receipt["transactionHash"].lower()
+        if txhash in receipts:
+            old = receipts[txhash]
+            keys = ("status", "blockHash", "blockNumber", "transactionIndex", "gasUsed", "from", "to", "contractAddress")
+            self.check(all(str(old.get(k)).lower() == str(receipt.get(k)).lower() for k in keys)
+                       and logs(old["logs"]) == logs(receipt["logs"]), "conflicting stored receipts " + txhash)
+        receipts[txhash] = receipt
+
     def rpc(self, calls):
         # A batch is small enough for the public endpoint; IDs restore request order.
         body = json.dumps([{"jsonrpc": "2.0", "id": i, "method": m, "params": p}
@@ -81,10 +90,9 @@ class Audit:
                 if data.get("pass") is False:
                     evidence_failures.append(name)
                 if isinstance(data.get("receipt"), dict):
-                    r = data["receipt"]
-                    receipts[r["transactionHash"].lower()] = r
+                    self.record_receipt(receipts, data["receipt"])
                 for r in data.get("receipts", []):
-                    receipts[r["transactionHash"].lower()] = r
+                    self.record_receipt(receipts, r)
                 replay = data.get("replay")
                 entries = [replay] if isinstance(replay, dict) else []
             else:

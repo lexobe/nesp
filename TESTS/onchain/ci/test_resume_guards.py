@@ -10,10 +10,19 @@ import unittest
 from unittest.mock import patch
 
 import testnet_ci
+from audit_public import Audit
 from watchdog import decide
 
 
 class ResumeGuards(unittest.TestCase):
+    def test_conflicting_duplicate_receipts_are_not_hidden(self):
+        auditor = Audit("unused")
+        receipts = {}
+        receipt = {"transactionHash": "0x01", "status": "0x1", "logs": []}
+        auditor.record_receipt(receipts, receipt)
+        auditor.record_receipt(receipts, {**receipt, "status": "0x0"})
+        self.assertEqual(auditor.failures, ["conflicting stored receipts 0x01"])
+
     def gate(self, active="existing", requested="existing", force=False, eta=2000, stage="part-a"):
         with tempfile.TemporaryDirectory() as root:
             pathlib.Path(root, "current.json").write_text(json.dumps({"active": active, "runs": {
