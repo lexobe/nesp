@@ -69,6 +69,8 @@ def run(solc, base, spec, contract, budget, output):
               "errors": len(re.findall(r"^Error|Error during interaction|bad_alloc|Uncaught exception", log, re.M))}
     if process.returncode != 0:
         result["errors"] += 1
+    if result["safe"] + result["unknown"] + result["counterexamples"] == 0:
+        result["errors"] += 1  # A missing/disabled solver is not a successful query.
     print(json.dumps(result), flush=True)
     return result, log
 
@@ -82,6 +84,10 @@ def main():
     out = pathlib.Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=False)
     solc = os.environ.get("SOLC", "solc")
+    if not shutil.which("z3"):
+        # Match run-smtchecker.sh: CI installs libz3 and exposes its path via
+        # LIBZ3, while the CLI may not be on PATH. The CHC shim uses that library.
+        os.environ["PATH"] = str(ROOT / "TESTS/formal/z3shim") + os.pathsep + os.environ.get("PATH", "")
     subprocess.run(["python3", str(ROOT / "TESTS/formal/check_local_state.py")], check=True)
     subprocess.run(["python3", str(ROOT / "TESTS/formal/extract_model.py"), "--check"], cwd=ROOT, check=True)
     results, passed = [], True
