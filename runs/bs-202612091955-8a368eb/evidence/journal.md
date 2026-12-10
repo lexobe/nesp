@@ -1060,3 +1060,38 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x355c
   escrow       0, want 0: PASS
 [264 core2-pause-eta] call pauseEta()(uint256)  -> 1796933129 [1.796e9]
 [recover] 0 unrecorded transaction(s) since block 69624682: []
+[265 wait] until 1796933129, block time 1796933524 -> 1796933524
+[266 core2-execute-pause] outsider executePause ok tx=0x3011a579c6b54e7c5b8b1b93a7c7cb61558c7a7349932b676385e0a2f91c1713 block=70058279 gas=28146
+  PauseExecuted paused=True actor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events PauseExecuted (saw PauseExecuted): PASS
+  evidence: 266-core2-execute-pause.json
+[267 core2-paused] paused  = true, want true: PASS
+[268 core2-create-while-paused] client createOrder REVERT ErrPaused tx=0x73f26086e989515d217d0d0f9e2d23ccde2e45cfee41ae64a173f0603fbbb72c block=70058293
+  expected revert ErrPaused: PASS
+  mined and reverted in block 70058293: PASS
+  not out of gas (25340 of 1500000): PASS
+  evidence: 268-core2-create-while-paused.json
+[269 core2-deposit-while-paused] client depositEscrow REVERT ErrPaused tx=0xef6e43bd2a4d14f5f89524ee9d95c78d0d5b70f9034a2455ea4a488b6b588643 block=70058305
+  expected revert ErrPaused: PASS
+  mined and reverted in block 70058305: PASS
+  not out of gas (28899 of 1500000): PASS
+  evidence: 269-core2-deposit-while-paused.json
+[270 core2-set-policy-while-paused] client setForfeitPolicy ok tx=0xb62e13cff0ecb5b926092ccb5476d4a93dd1b3f65f32fec4d4ebcab08ba0107d block=70058317 gas=35053
+  ForfeitPolicySet orderId=1 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+  evidence: 270-core2-set-policy-while-paused.json
+[271 core2-outsider-schedules-unpause] outsider schedulePause REVERT ErrUnauthorized tx=0xe29eb1272076331d264e4904d70af33487555d2f53de02e9424d2c21c57ff7e8 block=70058329
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 70058329: PASS
+  not out of gas (23787 of 1500000): PASS
+  evidence: 271-core2-outsider-schedules-unpause.json
+[272 core2-schedule-unpause] newgov schedulePause ok tx=0x36ccb6602bc42d4c1d9b641ac701a7fa33b92149fec651219616cb586b781643 block=70058341 gas=49797
+  PauseScheduled pauseState=False eta=1797019937 actor=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events PauseScheduled (saw PauseScheduled): PASS
+  evidence: 272-core2-schedule-unpause.json
+[273 core2-execute-unpause-before-eta] outsider executePause REVERT ErrTimelockNotReady tx=0xe6d093a27a9201d9814846b9886cf2e260445df2340f73dab9969c03f370c643 block=70058353
+  expected revert ErrTimelockNotReady: PASS
+  mined and reverted in block 70058353: PASS
+  not out of gas (23605 of 1500000): PASS
+  evidence: 273-core2-execute-unpause-before-eta.json

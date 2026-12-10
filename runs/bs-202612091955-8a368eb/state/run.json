@@ -33,10 +33,10 @@
   },
   "nonce_next": {
     "gov": 39,
-    "client": 80,
+    "client": 83,
     "contractor": 50,
-    "newgov": 4,
-    "outsider": 53,
+    "newgov": 5,
+    "outsider": 56,
     "feeto": 2
   },
   "attach_block": 69621368,
@@ -1419,6 +1419,48 @@
       "nonce": 49,
       "hash": "0x1c67006bf4cadb7c4e80205b0c3aee4cd4ce22235a9a64add80a8f75e0dba445",
       "block": 69624661
+    },
+    "core2-execute-pause": {
+      "role": "outsider",
+      "nonce": 53,
+      "hash": "0x3011a579c6b54e7c5b8b1b93a7c7cb61558c7a7349932b676385e0a2f91c1713",
+      "block": 70058279
+    },
+    "core2-create-while-paused": {
+      "role": "client",
+      "nonce": 80,
+      "hash": "0x73f26086e989515d217d0d0f9e2d23ccde2e45cfee41ae64a173f0603fbbb72c",
+      "block": 70058293
+    },
+    "core2-deposit-while-paused": {
+      "role": "client",
+      "nonce": 81,
+      "hash": "0xef6e43bd2a4d14f5f89524ee9d95c78d0d5b70f9034a2455ea4a488b6b588643",
+      "block": 70058305
+    },
+    "core2-set-policy-while-paused": {
+      "role": "client",
+      "nonce": 82,
+      "hash": "0xb62e13cff0ecb5b926092ccb5476d4a93dd1b3f65f32fec4d4ebcab08ba0107d",
+      "block": 70058317
+    },
+    "core2-outsider-schedules-unpause": {
+      "role": "outsider",
+      "nonce": 54,
+      "hash": "0xe29eb1272076331d264e4904d70af33487555d2f53de02e9424d2c21c57ff7e8",
+      "block": 70058329
+    },
+    "core2-schedule-unpause": {
+      "role": "newgov",
+      "nonce": 4,
+      "hash": "0x36ccb6602bc42d4c1d9b641ac701a7fa33b92149fec651219616cb586b781643",
+      "block": 70058341
+    },
+    "core2-execute-unpause-before-eta": {
+      "role": "outsider",
+      "nonce": 55,
+      "hash": "0xe6d093a27a9201d9814846b9886cf2e260445df2340f73dab9969c03f370c643",
+      "block": 70058353
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",
