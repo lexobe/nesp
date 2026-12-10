@@ -238,7 +238,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.gate.outputs.code_ref }}
+          # The signer may fall back to the run's old approved source, which
+          # predates this auditor. The auditor has no signing environment.
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Read public state snapshot
