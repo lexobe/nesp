@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {NESPCoreEscrowModel} from "./generated/NESPCoreEscrowModel.sol";
+import {OrderState,ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+contract SpecNegativeForfeit is NESPCoreEscrowModel { function proveNegative() external {
+
+        nextOrderId = 2;
+        _order.client = address(2);
+        _order.tokenAddr = address(1);
+        _order.forfeitPolicy = ForfeitPolicy.Lock;
+        _order.state = OrderState.Disputing;
+        _order.escrow = 1;
+        _order.disputeStart = 0;
+        _order.disSec = 0;
+        lockedForfeitBalance[address(0)] = 0;
+        timeoutForfeit(1);
+        assert(lockedForfeitBalance[address(0)] == 0);
+ 
+}}

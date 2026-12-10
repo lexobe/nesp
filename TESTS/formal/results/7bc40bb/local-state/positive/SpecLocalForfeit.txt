@@ -1,0 +1,66 @@
+Warning: Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:370:9:
+    |
+370 |         bytes calldata proposerSig,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning: Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:371:9:
+    |
+371 |         bytes calldata acceptorSig
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:82:9:
+   |
+82 |         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:83:9:
+   |
+83 |         assert(!_closed() || _order.escrow == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:84:9:
+   |
+84 |         assert(_unissuedIsEmpty());
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:85:9:
+   |
+85 |         assert(
+   |         ^ (Relevant source part starts here and spans across multiple lines).
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:90:9:
+   |
+90 |         assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:91:9:
+   |
+91 |         assert(donationBalance[probe] == donBefore + (probe == _order.tokenAddr ? modelDonated : 0));
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:92:9:
+   |
+92 |         assert(lockedForfeitBalance[probe] == lockBefore + (probe == _order.tokenAddr ? modelLocked : 0));
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:93:9:
+   |
+93 |         assert(_order.forfeitPolicy == policyBefore);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalForfeitSpec.sol:94:9:
+   |
+94 |         assert(_issuedHasPolicy());
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+

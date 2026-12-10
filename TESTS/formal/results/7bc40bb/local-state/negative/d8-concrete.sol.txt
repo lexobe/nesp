@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {NESPCoreModel} from "./generated/NESPCoreModel.sol";
+import {OrderState,ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
+contract SpecNegativeTimeout is NESPCoreModel { function proveNegative() external {
+
+        require(msg.sender == address(3));
+        _orders[1].client = address(2);
+        _orders[1].contractor = address(1);
+        _orders[1].tokenAddr = address(0);
+        _orders[1].feeRecipient = address(0);
+        _orders[1].feeBps = 0;
+        _orders[1].state = OrderState.Reviewing;
+        _orders[1].escrow = 1;
+        _orders[1].readyAt = 0;
+        _orders[1].revSec = 0;
+        modelCreditsOutsideParties = 0;
+        timeoutSettle(1);
+        assert(modelCreditsOutsideParties == 0);
+ 
+}}

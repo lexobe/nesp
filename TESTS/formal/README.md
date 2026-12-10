@@ -15,6 +15,7 @@
 | `EscrowLedgerSpec.sol` | 每个入口一个 `SpecLedger<入口>` 合约，性质 P0 至 P8 |
 | `check_payouts_split.py` | 核对三个 payout 合约是 `307292f` 上 `SpecForPayouts` 的逐字拆分 |
 | `check_pool_frame.py` | 从托管账本模型的调用图核对 13 个不写池的入口满足 P4、P5 |
+| `LocalTimeoutSpec.sol`、`LocalForfeitSpec.sol`、`check_local_state.py` | 任意相关状态的局部调用补充证明；核对原证明正文、固定源码及 AST 存储访问范围，见下 |
 | `run-smtchecker.sh`、`z3shim/` | 运行器；只有 libz3 的主机用的 z3 适配 |
 | `results/` | 正式运行的日志，按适用版本分目录 |
 
@@ -116,6 +117,27 @@ D8 与 D8′ 的重跑（目录都在 `results/fd772e2/` 下）：
 - **负载**：这次运行期间主机一直有其他会话的编译与测试（实测负载 4 至 9，2 核）。查询超时按墙钟计，所以部分 unknown 可能来自 CPU 不足；重跑与聚焦重跑也在这种负载下进行。这个解释不适用于 `timeoutSettle` 的 D8：它的聚焦重跑在 187 s 时由求解器返回 unknown，早于时限。也不足以解释 `timeoutForfeit` 的锁定余额 P5：低负载下开始的整合约运行仍是 unknown。
 
 **规约修正（`e42a957`，issue #9 期间）**：`0f1e641` 为了让 `forge coverage` 的无优化构建能编译，把 `settleWithSigs` 的两个签名参数改成 `msg.data[0:0]`。变异检验发现，这样调用时 SMTChecker 把“争议已到期而签名结算成功”的路径当作不可达：去掉争议到期检查（M1）后 P3 仍报告“证明”。探针 `assert(!expired)` 放在一次成功的 `settleWithSigs` 之后，用切片时在 M1 下被“证明”，改用 `bytes calldata` 参数时得到反例。现在证明函数接收一个 `bytes calldata` 参数，同时作为两个签名传入；模型不读签名字节（变换 8），所以不丢行为。修正后同一探针在 M1 下有反例，在真实代码上得证；两个独立的 `bytes` 参数在无优化构建中仍会 stack too deep。`0f1e641` 上 `SpecLedgerSettleWithSigs` 的结果作废，issue #9 的结果采用修正后的重跑（见“历史结果”）。探针与日志在 `results/e42a957/probe-m1/`。
+
+## 局部任意状态的补充证明（issue #13）
+
+原 `DirectCreateSpec.sol`、`EscrowLedgerSpec.sol`、生成模型和生产合约保持不变。原整模型 CHC 的 unknown 数字也不改。新增两份规约使用完整原模型，在一次调用内显式初始化任意相关状态，随后逐字保留原证明正文和全部断言，没有增加 `require`、限制金额、策略、币种相等关系、订单字段、调用者或时钟。这样避开由多个 `env*` 事务重建任意初态的归纳推断。
+
+本机 solc 0.8.31、z3 4.13.3，单查询 600 s 的补充结果：
+
+| 规约 | 结果 | 与原性质的关系 |
+|---|---|---|
+| `SpecLocalTimeout.proveLocalTimeout` | D8 证明，D8′ unknown，0 反例/错误，30 s | 保留原两条断言；原 D8′ 已有其他聚焦证明。此处只新增 D8 的工具证据 |
+| `SpecLocalForfeit.proveLocalForfeit` | 原九条断言全部证明，0 unknown/反例/错误，22 s | 包括两条 P5，`probe` 等于和不等于订单币种均未限制 |
+
+**从原任意状态到局部初始化器的覆盖论证（人工推理，不由 CHC 自动证明）：**
+
+1. D8：令 `initial` 等于原 `_orders[orderId]`；三个余额参数分别取该订单币种下 client、contractor、feeRecipient 的原 `_balances` 值。当前固定代码只访问这些余额条目和这一单的字段；其他订单或余额条目不影响这次调用。若当事方地址相同，让对应参数取同一个原值，连续赋值不会丢掉任何别名情形。`pausedBefore` 任意；幽灵量按原 `_resetGhosts()` 清零。手续费乘除仍是原代码，没有抽象或金额上限。
+2. P5：令 `initial` 等于原 `_order`，`nextId` 等于原 `nextOrderId`，四个池参数分别取订单币种和 `probe` 的原捐赠/锁定值。当前固定可达代码只读写这两个键；其他键不影响调用。若两键相等，让对应参数取同一个原值，所以同币种及跨币种初态均被覆盖。随后执行原 `_begin()`，只施加原来的 P0/P2/P7 前提，幽灵总额按原方式清零。
+3. 两者的 `msg.sender`、`msg.value`（原函数均不可 payable）、`block.timestamp` 和原调用参数保持原语义。私有重入锁 `_locked` 在构造时为 1，原 harness 的外部 setter 不改它；成功调用恢复为 1，回滚保持旧值。局部规约没有引入额外锁前提。
+
+因此，对原 harness 能设置的每个初态，都能选择局部初始化器参数，令这次调用所观察的状态完全相同；原模型内的一次调用断言由补充结果及上述覆盖论证支持。这里仍信任既有模型抽象和 solc/SMT 编码；**这不是原整模型 CHC 运行的重新判定，也不是部署合约的全系统形式化证明**。输入覆盖论证须非作者复核。
+
+`check_local_state.py` 用固定源码指纹、原证明正文/辅助函数/签名/初始化器比对，以及 solc AST 的可达函数和修饰器存储访问清单守护这段论证的前提。它拒绝汇编和外部调用，不是通用等价性证明器。源码或访问范围一变，需要重读覆盖论证、重跑负例与补充证明，再更新指纹。Formal 矩阵加入两个新合约并运行该检查。日志、命令、负例及未收敛尝试见 `results/7bc40bb/local-state/`。
 
 ## 变异检验（最终版本）
 

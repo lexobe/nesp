@@ -1,0 +1,34 @@
+{
+  "date_utc": "2026-12-10",
+  "source_base": "7bc40bb888ecfcea192b77521ee0c73c864eb7f3",
+  "solc": "0.8.31+commit.fd3a2265",
+  "z3": "4.13.3",
+  "timeout_ms": 600000,
+  "source_sha256": {
+    "TESTS/formal/LocalTimeoutSpec.sol": "e09dd7ecee7e26f539a8d5e075fb8332abf72bd6f36b5779514abf654cf0380e",
+    "TESTS/formal/LocalForfeitSpec.sol": "af64a0553cd98996f46c8df7cdf608105198ca90b61a4162270247e5e59967bb",
+    "TESTS/formal/generated/NESPCoreModel.sol": "d7b91325d602081668095e2fa30e7a96cec9b8820c92679cf6b558b419850ccb",
+    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "dd8c88148114aceb1550f2163da662ea61533854b3428b215442caf4fa09243d"
+  },
+  "results": [
+    {
+      "contract": "SpecLocalTimeout",
+      "safe": 1,
+      "unknown": 1,
+      "counterexamples": 0,
+      "errors": 0,
+      "seconds": 30,
+      "proved_property": "D8",
+      "unknown_property": "D8-prime; original baseline separately proves it"
+    },
+    {
+      "contract": "SpecLocalForfeit",
+      "safe": 9,
+      "unknown": 0,
+      "counterexamples": 0,
+      "errors": 0,
+      "seconds": 22
+    }
+  ],
+  "projection_transfer": "Human argument documented in TESTS/formal/README.md; original whole-model CHC statuses remain unchanged."
+}

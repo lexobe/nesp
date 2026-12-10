@@ -1,0 +1,4 @@
+solc, the solidity compiler commandline interface
+Version: 0.8.31+commit.fd3a2265.Linux.g++
+
+z3 4.13.3 from PyPI z3-solver==4.13.3.0 (wheel SHA256 794843e4946ade1561e40a75ffc1163b45d36b493fd6cc269ad1d6a65bddb8e5).

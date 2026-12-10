@@ -1,0 +1,12 @@
+Warning: CHC: Assertion violation might happen here.
+  --> TESTS/formal/LocalTimeoutSpec.sol:38:9:
+   |
+38 |         assert(_orders[orderId].escrow == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Info: CHC: Assertion violation check is safe!
+  --> TESTS/formal/LocalTimeoutSpec.sol:37:9:
+   |
+37 |         assert(modelCreditsOutsideParties == 0);
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+

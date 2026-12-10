@@ -48,6 +48,8 @@ jobs:
           - SpecCreditLemmaContractor
           - SpecCreditLemmaFeeRecipient
           - SpecCreditLemmaClient
+          - SpecLocalTimeout
+          - SpecLocalForfeit
           - SpecLedgerCreateOrder
           - SpecLedgerCreateAndDeposit
           - SpecLedgerDepositEscrow
@@ -79,6 +81,14 @@ jobs:
           lib=$("$RUNNER_TEMP/z3/bin/python" -c 'import os, z3; print(os.path.join(os.path.dirname(z3.__file__), "lib", "libz3.so"))')
           { echo "SOLC=$RUNNER_TEMP/solc"; echo "LIBZ3=$lib"; } >> "$GITHUB_ENV"
 
+      - name: Check complete local proof bodies and storage projection premises
+        if: matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit'
+        run: python3 TESTS/formal/check_local_state.py
+
+      - name: Local-state negative controls must produce counterexamples
+        if: matrix.contract == 'SpecLocalTimeout'
+        run: python3 TESTS/formal/reproduce_local_state.py --out out/local-state-controls --negative-only
+
       - name: Prove
         env:
           SMT_TIMEOUT_MS: ${{ inputs.smt_timeout_ms || '120000' }}
@@ -107,6 +117,8 @@ jobs:
             result.json
             run.log
             out/smtchecker
+            out/local-state-controls/*.txt
+            out/local-state-controls/result.json
           retention-days: 30
 
   summary:
