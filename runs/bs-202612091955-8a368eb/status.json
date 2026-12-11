@@ -3,7 +3,7 @@
   "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
   "ci_run": "48389599375",
   "runtime_sha256": "8f8cc31eee9d5c516bfaaae507b6dbc361fc66882fba39f4c0297fe16026a16e",
-  "stage": "replayed",
+  "stage": "swept",
   "status": "running",
   "started": "2026-12-09T19:55:40+00:00",
   "attempts": {},
@@ -37,6 +37,12 @@
       "at": "2026-12-11T20:12:43+00:00",
       "actions_run": "https://github.com/lexobe/nesp/actions/runs/48866089738",
       "note": "replay under forge coverage: | Total                                  | 100.00% (278/278) | 100.00% (354/354) | 100.00% (114/114) | 100.00% (41/41) |"
+    },
+    {
+      "stage": "swept",
+      "at": "2026-12-11T20:12:59+00:00",
+      "actions_run": "https://github.com/lexobe/nesp/actions/runs/48866089738",
+      "note": "[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 710983987208637 wei tx=0x31f91f0b22a277219641ae441f4f99f00d1b0839d6d5e8a00e1c9e35920a5957, contractor 274791705487307 wei tx=0xec038037cb5900b4d6840e3af2b7326bafe5af08b8ecfd20a322b90928aabf4b, newgov 16989939804149 wei tx=0x50be73cc106428d5dfe438e1ed3d170674f30a3cd54e29fc35bdbfc17ac224fb, outsider 324407990504253 wei tx=0x457fd032bdf2fc235e7bf6a979f72d9c5a81c4e3d745c4224355217ed68e2bff, feeto 73687306723778 wei tx=0x85cef94ef96f5b6fc1fce5e3e8e312fe011ca139670e977cedb72cef19842d73"
     }
   ],
   "jobs": [
@@ -65,7 +71,7 @@
       "scripts_commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda"
     }
   ],
-  "updated": "2026-12-11T20:12:44+00:00",
+  "updated": "2026-12-11T20:13:00+00:00",
   "contracts": {
     "core": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
     "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
@@ -156,9 +162,9 @@
     ]
   },
   "event": {
-    "key": "bs-202612091955-8a368eb:stage:replayed",
-    "summary": "replay under forge coverage: | Total                                  | 100.00% (278/278) | 100.00% (354/354) | 100.00% (114/114) | 100.00% (41/41) |",
-    "at": "2026-12-11T20:12:43+00:00",
+    "key": "bs-202612091955-8a368eb:stage:swept",
+    "summary": "[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 710983987208637 wei tx=0x31f91f0b22a277219641ae441f4f99f00d1b0839d6d5e8a00e1c9e35920a5957, contractor 274791705487307 wei tx=0xec038037cb5900b4d6840e3af2b7326bafe5af08b8ecfd20a322b90928aabf4b, newgov 16989939804149 wei tx=0x50be73cc106428d5dfe438e1ed3d170674f30a3cd54e29fc35bdbfc17ac224fb, outsider 324407990504253 wei tx=0x457fd032bdf2fc235e7bf6a979f72d9c5a81c4e3d745c4224355217ed68e2bff, feeto 73687306723778 wei tx=0x85cef94ef96f5b6fc1fce5e3e8e312fe011ca139670e977cedb72cef19842d73",
+    "at": "2026-12-11T20:12:59+00:00",
     "actions_run": "https://github.com/lexobe/nesp/actions/runs/48866089738"
   },
   "replay": {
