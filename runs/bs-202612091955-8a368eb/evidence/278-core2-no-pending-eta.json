@@ -1,0 +1,21 @@
+{
+  "label": "core2-no-pending-eta",
+  "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+  "sig": "pauseEta()(uint256)",
+  "args": [],
+  "result": "0",
+  "equals": "0",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view pauseEta()",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+    "value": "0",
+    "data": "0x723ef9e3",
+    "block": 70490371,
+    "timestamp": 1797019943,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

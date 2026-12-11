@@ -1,0 +1,21 @@
+{
+  "label": "core2-no-pending-flag",
+  "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+  "sig": "pendingPause()(bool)",
+  "args": [],
+  "result": "false",
+  "equals": "false",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view pendingPause()",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+    "value": "0",
+    "data": "0x7ba538b3",
+    "block": 70490376,
+    "timestamp": 1797019944,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
