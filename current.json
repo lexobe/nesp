@@ -1,7 +1,7 @@
 {
   "network": "base-sepolia",
   "chain_id": 84532,
-  "active": "bs-202612091955-8a368eb",
+  "active": null,
   "runs": {
     "bs-202612091955-8a368eb": {
       "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
@@ -85,8 +85,8 @@
           }
         }
       },
-      "stage": "swept",
-      "status": "running",
+      "stage": "done",
+      "status": "done",
       "started": "2026-12-09T19:55:40+00:00",
       "attempts": {},
       "history": [
@@ -125,6 +125,12 @@
           "at": "2026-12-11T20:12:59+00:00",
           "actions_run": "https://github.com/lexobe/nesp/actions/runs/48866089738",
           "note": "[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 710983987208637 wei tx=0x31f91f0b22a277219641ae441f4f99f00d1b0839d6d5e8a00e1c9e35920a5957, contractor 274791705487307 wei tx=0xec038037cb5900b4d6840e3af2b7326bafe5af08b8ecfd20a322b90928aabf4b, newgov 16989939804149 wei tx=0x50be73cc106428d5dfe438e1ed3d170674f30a3cd54e29fc35bdbfc17ac224fb, outsider 324407990504253 wei tx=0x457fd032bdf2fc235e7bf6a979f72d9c5a81c4e3d745c4224355217ed68e2bff, feeto 73687306723778 wei tx=0x85cef94ef96f5b6fc1fce5e3e8e312fe011ca139670e977cedb72cef19842d73"
+        },
+        {
+          "stage": "done",
+          "at": "2026-12-11T20:13:04+00:00",
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/48866089738",
+          "note": "final state recorded"
         }
       ],
       "jobs": [
@@ -153,7 +159,7 @@
           "scripts_commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda"
         }
       ],
-      "updated": "2026-12-11T20:13:00+00:00",
+      "updated": "2026-12-11T20:13:05+00:00",
       "contracts": {
         "core": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
         "token": "0x0343cbd33bd4a96313b5e54a3532bb724d1fb9b2",
@@ -244,9 +250,9 @@
         ]
       },
       "event": {
-        "key": "bs-202612091955-8a368eb:stage:swept",
-        "summary": "[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 710983987208637 wei tx=0x31f91f0b22a277219641ae441f4f99f00d1b0839d6d5e8a00e1c9e35920a5957, contractor 274791705487307 wei tx=0xec038037cb5900b4d6840e3af2b7326bafe5af08b8ecfd20a322b90928aabf4b, newgov 16989939804149 wei tx=0x50be73cc106428d5dfe438e1ed3d170674f30a3cd54e29fc35bdbfc17ac224fb, outsider 324407990504253 wei tx=0x457fd032bdf2fc235e7bf6a979f72d9c5a81c4e3d745c4224355217ed68e2bff, feeto 73687306723778 wei tx=0x85cef94ef96f5b6fc1fce5e3e8e312fe011ca139670e977cedb72cef19842d73",
-        "at": "2026-12-11T20:12:59+00:00",
+        "key": "bs-202612091955-8a368eb:done",
+        "summary": "all stages passed",
+        "at": "2026-12-11T20:13:04+00:00",
         "actions_run": "https://github.com/lexobe/nesp/actions/runs/48866089738"
       },
       "replay": {
@@ -254,8 +260,34 @@
         "core": "| CONTRACTS/core/NESPCore.sol            | 100.00% (253/253) | 100.00% (332/332) | 100.00% (106/106) | 100.00% (32/32) |",
         "total": "| Total                                  | 100.00% (278/278) | 100.00% (354/354) | 100.00% (114/114) | 100.00% (41/41) |",
         "exit": 0
+      },
+      "final": {
+        "chain_time": 1797019981,
+        "block": 70490564,
+        "balances_wei": {
+          "gov": "4789145647931223",
+          "client": "9873999999919",
+          "contractor": "9873999999919",
+          "newgov": "9873999306919",
+          "outsider": "9873999999919",
+          "feeto": "9873999999919"
+        },
+        "core": {
+          "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+          "governance": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+          "paused": "false",
+          "pauseEta": "0",
+          "pendingPause": "false"
+        },
+        "core2": {
+          "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+          "governance": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+          "paused": "false",
+          "pauseEta": "0",
+          "pendingPause": "false"
+        }
       }
     }
   },
-  "updated": "2026-12-11T20:13:00+00:00"
+  "updated": "2026-12-11T20:13:05+00:00"
 }
