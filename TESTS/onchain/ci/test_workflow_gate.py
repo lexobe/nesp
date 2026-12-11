@@ -17,6 +17,7 @@ import unittest
 from unittest.mock import patch
 
 import testnet_ci
+from acceptance_fixture import fixture as acceptance_fixture
 
 A, B, OLD = "a" * 40, "b" * 40, "c" * 40
 PREDECESSOR = "bs-202612091955-8a368eb"
@@ -49,6 +50,9 @@ if tool=='gh':
   (p/'bytecode-manifest.json').write_text(json.dumps(m));done()
  if a[0]=='api':
   url=a[1]
+  key=url.removeprefix('repos/lexobe/nesp/')
+  if key in c.get('raw_api',{}):sys.stdout.buffer.write(base64.b64decode(c['raw_api'][key]));sys.exit(0)
+  if key in c.get('api',{}):done(c['api'][key])
   if 'matching-refs' in url:done([{'ref':'refs/heads/testnet-state','object':{'sha':'d'*40}}])
   if 'contents/current.json' in url:done({'content':base64.b64encode(pathlib.Path(c['state']).read_bytes()).decode()})
   if '/actions/runs/' in url:
@@ -100,8 +104,14 @@ class WorkflowOrder(unittest.TestCase):
             record={'commit':OLD,'ci_run':101,'runtime_sha256':'3'*64,'manifest':manifest,
                     'stage':'part-a' if active else 'done','status':'waiting' if active else 'done',
                     'contracts':{'core':'0x01','core2':'0x02'},'jobs':[{'actions_run':'https://github.com/lexobe/nesp/actions/runs/900'}]}
+            api_map,raw_api={},{}
+            if not active:
+                import base64
+                completed,_,api_map,archive=acceptance_fixture(PREDECESSOR,record)
+                record=completed['runs'][PREDECESSOR]
+                raw_api={'actions/artifacts/777/zip':base64.b64encode(archive).decode()}
             state=root/'original-state.json';state.write_text(json.dumps({'chain_id':84532,'active':PREDECESSOR if active else None,'runs':{PREDECESSOR:record}}));before=state.read_bytes()
-            cfg=root/'config.json';cfg.write_text(json.dumps(dict(old=OLD,main=B,pin=pin,predecessor=PREDECESSOR,state=str(state),new_on_main=new_on_main,new_ci=new_ci,old_trusted=old_trusted,old_ci=old_ci,old_manifest_bad=old_manifest_bad)))
+            cfg=root/'config.json';cfg.write_text(json.dumps(dict(old=OLD,main=B,pin=pin,predecessor=PREDECESSOR,state=str(state),new_on_main=new_on_main,new_ci=new_ci,old_trusted=old_trusted,old_ci=old_ci,old_manifest_bad=old_manifest_bad,api=api_map,raw_api=raw_api)))
             trace=root/'trace.jsonl'
             env={'PATH':str(bin_dir)+':/usr/bin:/bin','HOME':str(pathlib.Path.home()),'RUNNER_TEMP':str(root/'runner'),
                  'GITHUB_REPOSITORY':'lexobe/nesp','MOCK_CONFIG':str(cfg),'MOCK_TRACE':str(trace),

@@ -1,0 +1,110 @@
+{
+  "run_id": "bs-202612091955-8a368eb",
+  "state_commit": "aba215e942b21625977c1d08f177e1fab044334d",
+  "snapshot_block": 70490564,
+  "transaction_count": 244,
+  "successes": 151,
+  "expected_reverts": 93,
+  "sweep_count": 5,
+  "role_nonce_counts": {
+    "gov": 39,
+    "client": 87,
+    "contractor": 51,
+    "newgov": 6,
+    "outsider": 58,
+    "feeto": 3
+  },
+  "role_nonce_ranges": {
+    "gov": {
+      "first": 0,
+      "end_exclusive": 39,
+      "count": 39
+    },
+    "client": {
+      "first": 0,
+      "end_exclusive": 87,
+      "count": 87
+    },
+    "contractor": {
+      "first": 0,
+      "end_exclusive": 51,
+      "count": 51
+    },
+    "newgov": {
+      "first": 0,
+      "end_exclusive": 6,
+      "count": 6
+    },
+    "outsider": {
+      "first": 0,
+      "end_exclusive": 58,
+      "count": 58
+    },
+    "feeto": {
+      "first": 0,
+      "end_exclusive": 3,
+      "count": 3
+    }
+  },
+  "governance": {
+    "core": {
+      "address": "0x355cf406f859b2fd7fb0355364e7f98d37ddf774",
+      "governance": "0xf78137cdb920bf021ffce964bf4d48e729991dca",
+      "paused": 0,
+      "pauseEta": 0,
+      "pendingPause": 0
+    },
+    "core2": {
+      "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+      "governance": "0x91dd932de72414e6f0a510ef17695e6a2ce63077",
+      "paused": 0,
+      "pauseEta": 0,
+      "pendingPause": 0
+    }
+  },
+  "failures": [],
+  "passed": true,
+  "scope": "Local public-only reproduction, not GitHub acceptance or non-author final review",
+  "original_workflow": 48866089738,
+  "original_audit": {
+    "transactions": 239,
+    "successes": 146,
+    "expected_reverts": 93,
+    "failure": "five sweep nonces omitted"
+  },
+  "code_verified": 9,
+  "replay": {
+    "passed": true,
+    "steps": 280,
+    "transactions": 234,
+    "reverts": 93,
+    "core_coverage": "| CONTRACTS/core/NESPCore.sol                    | 100.00% (253/253) | 100.00% (332/332) | 100.00% (106/106) | 100.00% (32/32) |"
+  },
+  "timelocks": {
+    "passed": true,
+    "executions": [
+      {
+        "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+        "target_paused": true,
+        "scheduled_at": 1796846729,
+        "eta": 1796933129,
+        "executed_at": 1796933524,
+        "label": "core2-execute-pause"
+      },
+      {
+        "address": "0xd23baef41f6e870c5e3c41601a9fe9912fb8e103",
+        "target_paused": false,
+        "scheduled_at": 1796933537,
+        "eta": 1797019937,
+        "executed_at": 1797019939,
+        "label": "core2-execute-unpause"
+      }
+    ],
+    "scope": "canonical replay timestamps independently checked by receipt audit"
+  },
+  "repair_source_sha256": {
+    "audit_public.py": "b9b6fd58d4aa76c1d58aa8a45ce91ae3edf1667de6fcbb7780e29e504d7b5c24",
+    "audit_bundle.py": "988c06cc16ee07124b23948455cdffa8a64b0d61ae92a28322bb1bf2d8e7b874",
+    "predecessor_acceptance.py": "3a99b4a9f03d4c28f8727620ff543876dab2dceced466de3260047f39e774435"
+  }
+}

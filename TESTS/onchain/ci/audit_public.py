@@ -56,6 +56,30 @@ class Audit:
                        and logs(old["logs"]) == logs(receipt["logs"]), "conflicting stored receipts " + txhash)
         receipts[txhash] = receipt
 
+    def record_sweeps(self, data, roles, sweeps):
+        """The signer records wallet returns as rows, not protocol replays."""
+        self.check(data.get("to", "").lower() == roles["gov"].lower(), "sweep destination is not governance")
+        seen = set()
+        for row in data["rows"]:
+            role = row["role"]
+            self.check(role in roles and role != "gov" and role not in seen, "invalid/duplicate sweep role " + role)
+            seen.add(role)
+            if not row.get("tx"):
+                self.check(number(row["swept_wei"]) == 0, "missing nonzero sweep transaction " + role)
+                continue
+            txhash = row["tx"].lower()
+            self.check(bool(re.fullmatch(r"0x[0-9a-f]{64}", txhash)), "invalid sweep hash " + role)
+            self.check(row.get("ok") is True and txhash not in sweeps, "failed/duplicate sweep " + role)
+            sweeps[txhash] = row
+
+    def check_sweep(self, row, tx, receipt, roles):
+        role, h = row["role"], receipt["transactionHash"]
+        self.check(number(receipt["status"]) == 1, "sweep status " + h)
+        self.check(tx["from"].lower() == roles[role].lower(), "sweep sender " + h)
+        self.check((tx["to"] or "").lower() == roles["gov"].lower(), "sweep recipient " + h)
+        self.check(tx["input"] == "0x", "sweep calldata " + h)
+        self.check(number(tx["value"]) == number(row["swept_wei"]), "sweep amount " + h)
+
     def rpc(self, calls):
         # A batch is small enough for the public endpoint; IDs restore request order.
         body = json.dumps([{"jsonrpc": "2.0", "id": i, "method": m, "params": p}
@@ -85,7 +109,7 @@ class Audit:
         block = head["number"]
         prefix = "runs/" + run_id + "/evidence/"
         names = git("ls-tree", "-r", "--name-only", ref, prefix).splitlines()
-        receipts, steps, funding, evidence_failures = {}, {}, {}, []
+        receipts, steps, funding, sweeps, evidence_failures = {}, {}, {}, {}, []
         for name in names:
             base = pathlib.PurePosixPath(name).name
             # Explicit allowlist avoids state files, connection configuration and signatures.
@@ -99,6 +123,8 @@ class Audit:
             if isinstance(data, dict):
                 if data.get("pass") is False:
                     evidence_failures.append(name)
+                if data.get("label") == "sweep":
+                    self.record_sweeps(data, record["roles"], sweeps)
                 if isinstance(data.get("receipt"), dict):
                     self.record_receipt(receipts, data["receipt"])
                 for r in data.get("receipts", []):
@@ -115,7 +141,8 @@ class Audit:
                     steps[txhash] = step
         self.check(not evidence_failures, "failed recorded checks: " + str(evidence_failures))
         self.check(bool(steps), "no recorded transactions")
-        hashes = sorted(set(receipts) | set(steps) | set(funding))
+        self.check(not (set(sweeps) & (set(steps) | set(funding))), "sweep/protocol transaction overlap")
+        hashes = sorted(set(receipts) | set(steps) | set(funding) | set(sweeps))
         checked, successes, reverts, nonces = [], 0, 0, {}
         for start in range(0, len(hashes), 8):
             batch = hashes[start:start + 8]
@@ -127,6 +154,7 @@ class Audit:
                     self.check(False, "missing transaction or receipt " + h)
                     continue
                 self.check(receipt["transactionHash"].lower() == h, "receipt hash " + h)
+                self.check(tx["hash"].lower() == h, "transaction hash " + h)
                 self.check(tx["blockHash"] == receipt["blockHash"], "tx/receipt block hash " + h)
                 old = receipts.get(h)
                 if old:
@@ -161,13 +189,16 @@ class Audit:
                     self.check(tx["from"].lower() == record["roles"]["gov"].lower(), "funding sender " + h)
                     self.check((tx["to"] or "").lower() == record["roles"][fund["role"]].lower(), "funding recipient " + h)
                     self.check(number(tx["value"]) == number(fund["wei"]), "funding amount " + h)
+                if h in sweeps:
+                    self.check_sweep(sweeps[h], tx, receipt, record["roles"])
                 ok = number(receipt["status"]) == 1
                 nonces.setdefault(tx["from"].lower(), []).append(number(tx["nonce"]))
                 successes += int(ok)
                 reverts += int(not ok)
                 checked.append({"tx": h, "block": number(receipt["blockNumber"]),
                                 "block_hash": receipt["blockHash"], "status": number(receipt["status"]),
-                                "label": step.get("label") if step else None})
+                                "label": step.get("label") if step else "sweep-" + sweeps[h]["role"] if h in sweeps else None,
+                                "from": tx["from"], "nonce": number(tx["nonce"])})
         # Independently establish canonical blocks and timestamps for every recorded tx.
         blocks = sorted({x["block"] for x in checked})
         canonical = {}
@@ -196,6 +227,9 @@ class Audit:
             bytecode[name] = {"address": deployment["address"], "runtime_sha256": actual, "masked_sha256": digest}
         roles = record["roles"]
         balances = self.rpc([("eth_getBalance", [addr, block]) for addr in roles.values()])
+        if record.get("final") and record["stage"] == "done":
+            for role, balance in zip(roles, balances):
+                self.check(number(balance) == number(record["final"]["balances_wei"][role]), "final recorded wallet balance " + role)
         counts = self.rpc([("eth_getTransactionCount", [addr, block]) for addr in roles.values()])
         # Serial runs reuse the dedicated wallets without resetting their nonces.
         # New runs record a public block anchor before signing; legacy #13 starts at zero.
@@ -227,6 +261,7 @@ class Audit:
                 "run_stage": record["stage"], "run_status": record["status"],
                 "transactions": checked, "transaction_count": len(checked), "successes": successes,
                 "expected_reverts": reverts, "bytecode": bytecode,
+                "sweep_count": len(sweeps),
                 "role_balances_wei": {role: number(balance) for role, balance in zip(roles, balances)},
                 "role_nonce_counts": {role: number(count) for role, count in zip(roles, counts)},
                 "audit_start_block": anchor,

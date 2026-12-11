@@ -11,6 +11,8 @@ import subprocess
 from unittest.mock import patch
 
 import testnet_ci
+import predecessor_acceptance
+from acceptance_fixture import fixture
 from audit_public import Audit, snapshot_tag
 from watchdog import decide
 
@@ -52,11 +54,15 @@ class ResumeGuards(unittest.TestCase):
 
     def test_predecessor_public_audit_workflow_must_also_succeed(self):
         policy = {"predecessor_run": "old", "require_predecessor_workflow_success": True}
-        current = {"runs": {"old": {"jobs": [{"actions_run": "https://github.com/lexobe/nesp/actions/runs/123"}]}}}
+        current, _, responses, archive = fixture()
+        def read(path, binary=False):
+            return archive if binary else responses[path]
         for status, conclusion in (("in_progress", None), ("completed", "failure")):
-            with patch.object(testnet_ci, "sh", return_value=subprocess.CompletedProcess([], 0, stdout=json.dumps({"status": status, "conclusion": conclusion}))):
+            responses["actions/runs/901"].update(status=status, conclusion=conclusion)
+            with patch.object(predecessor_acceptance, "api", side_effect=read):
                 self.assertTrue(testnet_ci.predecessor_workflow_blocker(current, policy))
-        with patch.object(testnet_ci, "sh", return_value=subprocess.CompletedProcess([], 0, stdout=json.dumps({"status": "completed", "conclusion": "success"}))):
+        responses["actions/runs/901"].update(status="completed", conclusion="success")
+        with patch.object(predecessor_acceptance, "api", side_effect=read):
             self.assertEqual(testnet_ci.predecessor_workflow_blocker(current, policy), "")
 
     def test_different_candidate_keeps_old_priority_then_starts_exactly_once(self):

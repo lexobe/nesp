@@ -182,17 +182,8 @@ def predecessor_blocker(current, policy):
 def predecessor_workflow_blocker(current, policy):
     if not policy.get("require_predecessor_workflow_success"):
         return ""
-    old = current.get("runs", {}).get(policy["predecessor_run"], {})
-    jobs = old.get("jobs", [])
-    url = jobs[-1].get("actions_run", "") if jobs else ""
-    match = re.fullmatch(r"https://github.com/([^/]+/[^/]+)/actions/runs/(\d+)", url)
-    if not match or match[1] != os.environ.get("GITHUB_REPOSITORY", "lexobe/nesp"):
-        return "predecessor final workflow evidence missing; do not start another release"
-    action = json.loads(sh(["gh", "api", "repos/%s/actions/runs/%s" % (match[1], match[2])]).stdout)
-    if action.get("status") != "completed" or action.get("conclusion") != "success":
-        return "predecessor final workflow %s is %s/%s; public audit/report must succeed before a new release" % (
-            url, action.get("status"), action.get("conclusion"))
-    return ""
+    from predecessor_acceptance import blocker
+    return blocker(current, policy["predecessor_run"])
 
 
 def gate(a):
