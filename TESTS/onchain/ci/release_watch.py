@@ -24,6 +24,15 @@ RPC = "https://sepolia.base.org"
 PREDECESSOR = "bs-202612091955-8a368eb"
 
 
+def validate_terminal(q, hc_env):
+    terminal = json.loads(subprocess.check_output([
+        q["hc_binary"], "get", q["terminal"], "--json"], text=True, timeout=30, env=hc_env))
+    if not (terminal.get("state") == "live" and terminal.get("name") == q["terminal_name"]
+            and terminal.get("parent") == q["coordinator"] and terminal.get("cwd") == q["terminal_workspace"]
+            and (not q.get("terminal_thread") or q["terminal_thread"] in terminal.get("argv", []))):
+        raise RuntimeError("original Tony terminal identity changed; no replacement launch")
+
+
 def gh(path):
     return json.loads(subprocess.check_output(["gh", "api", path], text=True, timeout=60))
 
@@ -125,11 +134,7 @@ def poll(root, emit, hc_env):
             if wake and not entry.get("wake_attempted"):
                 entry["wake_attempted"] = True
                 save(path, q)
-                terminal = json.loads(subprocess.check_output([
-                    q["hc_binary"], "get", q["terminal"], "--json"], text=True, timeout=30, env=hc_env))
-                if not (terminal.get("state") == "live" and terminal.get("name") == q["terminal_name"]
-                        and terminal.get("parent") == q["coordinator"] and terminal.get("cwd") == q["terminal_workspace"]):
-                    raise RuntimeError("original Tony terminal identity changed; no replacement launch")
+                validate_terminal(q, hc_env)
                 prompt = ("Tony，#20持久队列有新事件：" + message + " 证据：" + entry["url"]
                           + "。继续本线程已授权的#20实施/验收，先读#20最新记录及独立工作树，按真实链上ETA完成；"
                           "旧#13继续独立保护，不force_new、不复用地址/回执，不动主网/付费/凭据。"
@@ -195,19 +200,11 @@ def poll(root, emit, hc_env):
         busy = any(r["status"] != "completed" for r in runs)
         result = select(q, current, busy=busy)
         if result["action"] == "deploy":
-            jobs = current["runs"][PREDECESSOR].get("jobs", [])
-            url = jobs[-1].get("actions_run", "") if jobs else ""
-            match = re.fullmatch(r"https://github.com/lexobe/nesp/actions/runs/(\d+)", url)
-            if not match:
-                announce("blocked:old-workflow-evidence", "#20排队：旧run最终Actions证据缺失，需要先核实旧审计/报告，未派发新版。")
-                result = {"action": "wait", "reason": "old-workflow-evidence-missing"}
-            else:
-                old_action = gh("repos/" + REPO + "/actions/runs/" + match[1])
-                if old_action.get("status") != "completed":
-                    result = {"action": "wait", "reason": "old-audit-workflow-still-running"}
-                elif old_action.get("conclusion") != "success":
-                    announce("blocked:old-workflow-failed", "#20排队：旧run最后工作流未成功，须先处理旧验收具体结果，不派发新版。证据：" + url)
-                    result = {"action": "wait", "reason": "old-audit-workflow-not-successful"}
+            from predecessor_acceptance import blocker
+            refused = blocker(current, PREDECESSOR)
+            if refused:
+                announce("blocked:predecessor-acceptance", "#20排队：" + refused + "；须精确绑定旧run最终审计/回放/资金治理与非作者结论，不用无关success替代。")
+                result = {"action": "wait", "reason": "predecessor-final-acceptance-required"}
         rid = result.get("run_id")
         record = current.get("runs", {}).get(rid, {})
         sent_after = min((x["at"] for x in q["dispatches"].values()), default="")

@@ -1,0 +1,77 @@
+{
+  "run_id": "bs-202612091955-8a368eb",
+  "state_commit": "aba215e942b21625977c1d08f177e1fab044334d",
+  "failed_audit_workflow": 48866089738,
+  "wallets": [
+    {
+      "role": "client",
+      "tx": "0x31f91f0b22a277219641ae441f4f99f00d1b0839d6d5e8a00e1c9e35920a5957",
+      "nonce": 86,
+      "audit_nonce_count": 87,
+      "block": 70490490,
+      "before_wei": 720983987208637,
+      "value_wei": 710983987208637,
+      "total_fee_wei": 126000000081,
+      "after_wei": 9873999999919,
+      "recorded_row_balance": 720983987208637,
+      "recorded_final_wei": 9873999999919,
+      "missing_from_failed_audit": true
+    },
+    {
+      "role": "contractor",
+      "tx": "0xec038037cb5900b4d6840e3af2b7326bafe5af08b8ecfd20a322b90928aabf4b",
+      "nonce": 50,
+      "audit_nonce_count": 51,
+      "block": 70490503,
+      "before_wei": 284791705487307,
+      "value_wei": 274791705487307,
+      "total_fee_wei": 126000000081,
+      "after_wei": 9873999999919,
+      "recorded_row_balance": 284791705487307,
+      "recorded_final_wei": 9873999999919,
+      "missing_from_failed_audit": true
+    },
+    {
+      "role": "newgov",
+      "tx": "0x50be73cc106428d5dfe438e1ed3d170674f30a3cd54e29fc35bdbfc17ac224fb",
+      "nonce": 5,
+      "audit_nonce_count": 6,
+      "block": 70490517,
+      "before_wei": 26989939804149,
+      "value_wei": 16989939804149,
+      "total_fee_wei": 126000693081,
+      "after_wei": 9873999306919,
+      "recorded_row_balance": 26989939804149,
+      "recorded_final_wei": 9873999306919,
+      "missing_from_failed_audit": true
+    },
+    {
+      "role": "outsider",
+      "tx": "0x457fd032bdf2fc235e7bf6a979f72d9c5a81c4e3d745c4224355217ed68e2bff",
+      "nonce": 57,
+      "audit_nonce_count": 58,
+      "block": 70490531,
+      "before_wei": 334407990504253,
+      "value_wei": 324407990504253,
+      "total_fee_wei": 126000000081,
+      "after_wei": 9873999999919,
+      "recorded_row_balance": 334407990504253,
+      "recorded_final_wei": 9873999999919,
+      "missing_from_failed_audit": true
+    },
+    {
+      "role": "feeto",
+      "tx": "0x85cef94ef96f5b6fc1fce5e3e8e312fe011ca139670e977cedb72cef19842d73",
+      "nonce": 2,
+      "audit_nonce_count": 3,
+      "block": 70490545,
+      "before_wei": 83687306723778,
+      "value_wei": 73687306723778,
+      "total_fee_wei": 126000000081,
+      "after_wei": 9873999999919,
+      "recorded_row_balance": 83687306723778,
+      "recorded_final_wei": 9873999999919,
+      "missing_from_failed_audit": true
+    }
+  ]
+}
