@@ -75,6 +75,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      issues: read     # fetch the exact final non-author comment bound by hash
     outputs:
       act: ${{ steps.gate.outputs.act }}
       mode: ${{ steps.gate.outputs.mode }}

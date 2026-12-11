@@ -30,6 +30,8 @@ class Recovery(unittest.TestCase):
         self.assertIn("!(github.event_name == 'workflow_dispatch' &&",gate)
         for name in ('audit_run_id','audit_state_commit','audit_source_workflow'):
             self.assertIn("inputs."+name+" != ''",gate)
+        self.assertIn('issues: read',gate)
+        self.assertNotIn('issues: write',gate)
         deploy=text.split('\n  deploy:',1)[1].split('\n  report-deploy:',1)[0]
         run=text.split('\n  run:',1)[1].split('\n  report:',1)[0]
         self.assertIn("needs.gate.outputs.act == 'true'",deploy)
