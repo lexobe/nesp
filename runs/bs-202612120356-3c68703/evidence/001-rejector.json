@@ -1,0 +1,25 @@
+{
+  "label": "rejector",
+  "role": "outsider",
+  "target": "TESTS/helpers/Fixtures.sol:EthRejectingCaller",
+  "args": [],
+  "result": {
+    "deployedTo": "0x6299f4ffedfebb6a9e3ac0e65f1b5553be2fe3b8",
+    "transactionHash": "0x4471049c066be58d5d241adb742272b416298eb9abde1a83ac908cea94238236"
+  },
+  "replay": {
+    "kind": "create",
+    "label": "rejector",
+    "artifact": "TESTS/helpers/Fixtures.sol:EthRejectingCaller",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0x6299f4ffedfebb6a9e3ac0e65f1b5553be2fe3b8",
+    "value": "0",
+    "data": "0x",
+    "block": 70630224,
+    "timestamp": 1797047913,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x4471049c066be58d5d241adb742272b416298eb9abde1a83ac908cea94238236",
+    "logs": []
+  }
+}

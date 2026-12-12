@@ -1,0 +1,68 @@
+{
+  "types": {
+    "EIP712Domain": [
+      {
+        "name": "name",
+        "type": "string"
+      },
+      {
+        "name": "version",
+        "type": "string"
+      },
+      {
+        "name": "chainId",
+        "type": "uint256"
+      },
+      {
+        "name": "verifyingContract",
+        "type": "address"
+      }
+    ],
+    "Settlement": [
+      {
+        "name": "orderId",
+        "type": "uint256"
+      },
+      {
+        "name": "tokenAddr",
+        "type": "address"
+      },
+      {
+        "name": "amountToSeller",
+        "type": "uint256"
+      },
+      {
+        "name": "proposer",
+        "type": "address"
+      },
+      {
+        "name": "acceptor",
+        "type": "address"
+      },
+      {
+        "name": "nonce",
+        "type": "uint256"
+      },
+      {
+        "name": "deadline",
+        "type": "uint256"
+      }
+    ]
+  },
+  "primaryType": "Settlement",
+  "domain": {
+    "name": "NESP",
+    "version": "1",
+    "chainId": 84532,
+    "verifyingContract": "0x3265184df14cabee884be34219df15dfb6e7d3bd"
+  },
+  "message": {
+    "orderId": 4,
+    "tokenAddr": "0x0000000000000000000000000000000000000000",
+    "amountToSeller": 1000000000000,
+    "proposer": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "acceptor": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "nonce": 0,
+    "deadline": 1797134380
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "label": "rejectv",
+  "role": "gov",
+  "target": "TESTS/helpers/Fixtures.sol:RejectAllValidator",
+  "args": [],
+  "result": {
+    "deployedTo": "0x041f18ad74183ad1bc487aab134f12b275520aaa",
+    "transactionHash": "0xfe634f9a96122ffc9a04f2b19111a31c645dbec09c1e4a4e780dd2e83d792e67"
+  },
+  "replay": {
+    "kind": "create",
+    "label": "rejectv",
+    "artifact": "TESTS/helpers/Fixtures.sol:RejectAllValidator",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x041f18ad74183ad1bc487aab134f12b275520aaa",
+    "value": "0",
+    "data": "0x",
+    "block": 70630260,
+    "timestamp": 1797047920,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xfe634f9a96122ffc9a04f2b19111a31c645dbec09c1e4a4e780dd2e83d792e67",
+    "logs": []
+  }
+}
