@@ -1,0 +1,22 @@
+{
+  "run_id": "bs-202612091955-8a368eb",
+  "chain_id": 84532,
+  "state_commit": "aba215e942b21625977c1d08f177e1fab044334d",
+  "run_record_sha256": "cf85a33ac5a05381812f4db814e79bfcbf670d57f2d15e4c71f14322cdc23629",
+  "source_workflow_run": 48866089738,
+  "source_workflow_attempt": 1,
+  "audit_workflow_run": 48881854367,
+  "audit_workflow_attempt": 1,
+  "audit_code_commit": "a67c60b68cedd1a47bc98456dc51c23b30a5317b",
+  "deployment_commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
+  "deployment_ci_run": 48389599375,
+  "final_block": 70490564,
+  "schema": 1,
+  "status": "accepted",
+  "scope": "final-public",
+  "audit_artifact_id": 16572647673,
+  "audit_artifact_sha256": "8ee33c061f9cd6222cade0a61499cf6582597beb01c0830b1c431a3c915771d1",
+  "reviewed_by": "nesp_audit",
+  "review_url": "https://github.com/lexobe/nesp/issues/13#issuecomment-7643295888",
+  "review_body_sha256": "307e8cc0494df508a7b7e442725d5171f573f563a37d554f7383637e0b93736e"
+}
