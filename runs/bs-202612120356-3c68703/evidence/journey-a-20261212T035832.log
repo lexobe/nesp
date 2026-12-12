@@ -365,3 +365,200 @@
   expected revert ErrInvalidState: PASS
   mined and reverted in block 70631409: PASS
   not out of gas (28853 of 1500000): PASS
+[110 u4-approve-initialized] client approveReceipt REVERT ErrInvalidState tx=0x672940bfc0b49d11db9d6caf12c2f980688b4c64353fb9f40d6268c735ff91ce block=70631421
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631421: PASS
+  not out of gas (29004 of 1500000): PASS
+[111 u4-dispute-initialized] client raiseDispute REVERT ErrInvalidState tx=0xd55fc6d920ff45cc12af47dea09889bb2a59b1357462f8aa403dfba9b98f2ae2 block=70631433
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631433: PASS
+  not out of gas (29025 of 1500000): PASS
+[112 u4-extend-due-initialized] client extendDue REVERT ErrInvalidState tx=0xf903ca9c3fe44ac3d2353d8396210f93ebce0523862a73fcfb8e682e73284e43 block=70631445
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631445: PASS
+  not out of gas (26187 of 1500000): PASS
+[113 u4-extend-review-initialized] contractor extendReview REVERT ErrInvalidState tx=0x8344809c2fb840e6d3876d0a2f03c0103b22672f3f344565fe6e19079d84eacb block=70631457
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631457: PASS
+  not out of gas (26365 of 1500000): PASS
+[114 u4-timeout-settle-initialized] outsider timeoutSettle REVERT ErrInvalidState tx=0x8bdbe923110de7c9d7e23dae7fd8a6de8b910545a905a52380b83e93f0705f62 block=70631469
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631469: PASS
+  not out of gas (28854 of 1500000): PASS
+[115 u4-settle-initialized] outsider settleWithSigs REVERT ErrInvalidState tx=0xc72ece74f558c6cfe80f4e14d36cf072ffa419b401a52c3c9c659721c9686825 block=70631481
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631481: PASS
+  not out of gas (31360 of 1500000): PASS
+[116 u4-forfeit-initialized] outsider timeoutForfeit REVERT ErrInvalidState tx=0x37116afb33e358ea4e192d47388cbe680a0144a63460b738283506ca658d2133 block=70631493
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631493: PASS
+  not out of gas (28830 of 1500000): PASS
+[117 u4-outsider-cancel-initialized] outsider cancelOrder REVERT ErrUnauthorized tx=0xdf3b150a8b5f7574847140571898031e05dc78658ee942c89ba0af8b8304865d block=70631505
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 70631505: PASS
+  not out of gas (33113 of 1500000): PASS
+[118 u4-contractor-cancel-unfunded] contractor cancelOrder ok tx=0x36875de9ef1d48d86b5766be0ea8de6fca77251d183d36cbcbec6688cc7b8ed6 block=70631517 gas=37005
+  Cancelled orderId=15 cancelledBy=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events Cancelled (saw Cancelled): PASS
+[119 u5-create] client createOrder ok tx=0x5f51e43ad7356d4dd0bd61ebd0e1da96c8737843a8b7eff9d72afc33f84bde55 block=70631529 gas=171833
+  OrderCreated orderId=16 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=16 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+[120 u5-gift] outsider depositEscrow ok tx=0x2ca468f3f649eeb7fbb970f6bf914e9850c42a5b0fe3112716f56e11b36ad837 block=70631541 gas=56039
+  EscrowDeposited orderId=16 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.from=outsider: PASS
+[121 u5-gifter-cancel] outsider cancelOrder REVERT ErrUnauthorized tx=0xbff15d75571c4750ea845a131fddd2253238867c34cc44dd82fce8503941c5af block=70631553
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 70631553: PASS
+  not out of gas (33113 of 1500000): PASS
+[122 u5-client-cancel-initialized] client cancelOrder ok tx=0xc15e02719b35e7dc6555c49f7ac25101c627140d9d5375bbfb6049303d7f12ad block=70631565 gas=41052
+  BalanceCredited orderId=16 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=16 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.to=client: PASS
+  expect BalanceCredited.amount=1000000000000: PASS
+[123 u5-gifter-credited-nothing] withdrawableOf 0x0000000000000000000000000000000000000000 0x96211B8C00003070DA8740c280791774Ec0CAf7B = 0, want 0: PASS
+[124 u6-create] client createAndDeposit ok tx=0x5d5c08628f4e5cd02a107c99e5c7be9682f3219f713893176b1c4a5047acc4c6 block=70631578 gas=198416
+  OrderCreated orderId=17 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  EscrowDeposited orderId=17 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=17 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+[125 u6-accept] contractor acceptOrder ok tx=0x3646dd31e342fbeabeb994c74545d2439135d1d08b62b8d911116f2dafc7608f block=70631591 gas=40012
+  Accepted orderId=17 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+[126 u6-ready] contractor markReady ok tx=0xb189ff65b58fe9ef3559e061a1aef036ba7562e7e80ef52462a030d1aeaeaaf6 block=70631603 gas=38197
+  ReadyMarked orderId=17 readyAt=1797048189
+  events ReadyMarked (saw ReadyMarked): PASS
+[127 u6-extend-review-reviewing] contractor extendReview ok tx=0x8aa9de9ae2a5d96652289700c19e8c7118758aae728bd133f03642532d296d73 block=70631615 gas=33554
+  ReviewExtended orderId=17 oldRevSec=86400 newRevSec=172800 actor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ReviewExtended (saw ReviewExtended): PASS
+[128 u6-contractor-cancel-reviewing] contractor cancelOrder ok tx=0x8c3f83076e66b2482cf6714ccf47059e13e192985518b8e3c80554374e8d47bb block=70631627 gas=47640
+  BalanceCredited orderId=17 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=17 cancelledBy=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+[129 d1-create] client createAndDeposit ok tx=0x2ef2cf54f82ea03327ce6a1c3072b084aaf154c537a6ad214fa32694728e47b6 block=70631639 gas=198416
+  OrderCreated orderId=18 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  EscrowDeposited orderId=18 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=18 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+[130 d1-accept] contractor acceptOrder ok tx=0xd75bae2a4c90135fc7f5ba514bfd49b6de54fb5e9048a0d9ae4b88b4886a4c63 block=70631651 gas=40012
+  Accepted orderId=18 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+[131 d1-settle-executing] outsider settleWithSigs REVERT ErrInvalidState tx=0x1640ba1a2264fab3f4f886153f532cf3a9bbb0e988a43b7ff13d61147a8db1a4 block=70631663
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631663: PASS
+  not out of gas (31360 of 1500000): PASS
+[132 d1-outsider-dispute] outsider raiseDispute REVERT ErrUnauthorized tx=0xf1e2146fff1e98feffcc590b7c77c53efc7a06ac79fdd91826ed4ed1f6a27001 block=70631675
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 70631675: PASS
+  not out of gas (35896 of 1500000): PASS
+[133 d1-dispute] client raiseDispute ok tx=0x3ef9852c85d0f71f18020cfac35e51c1b6891bdd20a3a1f0e153319c388fda67 block=70631687 gas=38652
+  DisputeRaised orderId=18 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events DisputeRaised (saw DisputeRaised): PASS
+  expect DisputeRaised.by=client: PASS
+[134 d1-deposit-disputing] client depositEscrow REVERT ErrFrozen tx=0x2dc640ebef7c844bfc42a2b0db1e03e58b02c7e7521bbc6c72c7ccb39eef9b2f block=70631699
+  expected revert ErrFrozen: PASS
+  mined and reverted in block 70631699: PASS
+  not out of gas (33356 of 1500000): PASS
+[138 d1-deadline-passed] outsider settleWithSigs REVERT ErrExpired tx=0x9e61c44de8660724fde6f469603444740ef59e34e811cfc9499bab52bb042bfb block=70631714
+  expected revert ErrExpired: PASS
+  mined and reverted in block 70631714: PASS
+  not out of gas (35971 of 1500000): PASS
+[139 d1-over-escrow] outsider settleWithSigs REVERT ErrOverEscrow tx=0x17d592aceea13e486c50077d511e0a80398aa801cf53c3669b8a10fac3a360f7 block=70631726
+  expected revert ErrOverEscrow: PASS
+  mined and reverted in block 70631726: PASS
+  not out of gas (38151 of 1500000): PASS
+[140 d1-outsider-as-proposer] outsider settleWithSigs REVERT ErrUnauthorized tx=0xd939372e3ac2ccff6b0cdf5b3277b23f6c87400bd8bc743ab5a6042533f0d449 block=70631738
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 70631738: PASS
+  not out of gas (42465 of 1500000): PASS
+[141 d1-wrong-nonce] outsider settleWithSigs REVERT ErrReplay tx=0x9eaeb2489e988cded701e55026444dfeedd66ca3a380883298fd591305e6bf2c block=70631750
+  expected revert ErrReplay: PASS
+  mined and reverted in block 70631750: PASS
+  not out of gas (44917 of 1500000): PASS
+[142 d1-forged-proposer-sig] outsider settleWithSigs REVERT ErrBadSig tx=0xf702cceb4d00a0c8111fffdbd8193d9aa6c1aaf913fc1ab1565b7f9899ef5d3c block=70631762
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 70631762: PASS
+  not out of gas (72416 of 1500000): PASS
+[143 d1-forged-acceptor-sig] outsider settleWithSigs REVERT ErrBadSig tx=0x2aea8a0a701b12fe8b32d2d1d71b5e704c93f0efa6bb47399624d55d1e037609 block=70631774
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 70631774: PASS
+  not out of gas (78950 of 1500000): PASS
+[144 d1-settle] outsider settleWithSigs ok tx=0xe87936bd31ec77a8f7642b8f3f072ef5e0e3cda3f32fda53e4262e4270e54040 block=70631786 gas=92548
+  AmountSettled orderId=18 proposer=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) acceptor=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amountToSeller=1000000000000 nonce=0
+  BalanceCredited orderId=18 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Payout
+  Settled orderId=18 amountToSeller=1000000000000 escrow=1000000000000 actor=Negotiated
+  events AmountSettled,BalanceCredited,Settled (saw AmountSettled,BalanceCredited,Settled): PASS
+  expect Settled.actor=Negotiated: PASS
+[145 d1-nonce-used] nonces 18 0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252 = 1, want 1: PASS
+[146 d1-replay] outsider settleWithSigs REVERT ErrInvalidState tx=0x51c65d0594dde69591092bef40feb53fdcc36b13f40448635c2cc5cc49e9b575 block=70631799
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631799: PASS
+  not out of gas (33736 of 1500000): PASS
+[147 d1-deposit-settled] client depositEscrow REVERT ErrFrozen tx=0x344e86cf539d2e7325009923f7cd3a6c5eb2b03a2ca914a0047d635d701df117 block=70631811
+  expected revert ErrFrozen: PASS
+  mined and reverted in block 70631811: PASS
+  not out of gas (33522 of 1500000): PASS
+[148 d1-cancel-settled] client cancelOrder REVERT ErrInvalidState tx=0x080eb1b98e420e3d54fbe03c13fd07f633223cab5a5bf41a7452e33c1d143920 block=70631823
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70631823: PASS
+  not out of gas (28910 of 1500000): PASS
+[149 d2-create] client createAndDeposit ok tx=0x1c5cf8e1c027d6589d5d894965a377392ba21768d53ed61c548b2830a122c123 block=70631835 gas=204176
+  OrderCreated orderId=19 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0xf437675214dbbfd8ed937a6ed3231a914745e4f7(feeto) feeBps=100
+  EscrowDeposited orderId=19 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=19 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+[150 d2-accept] contractor acceptOrder ok tx=0x33c49a9ad1ef8ca38d285fee79cf9473dd4e97c3201dde4b7e46854b3abdfd04 block=70631847 gas=40012
+  Accepted orderId=19 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+[151 d2-ready] contractor markReady ok tx=0x3d25257cd9634b8f3d3307295c0170ceec9e253332674b17cf83c3146f47cac7 block=70631860 gas=38197
+  ReadyMarked orderId=19 readyAt=1797048240
+  events ReadyMarked (saw ReadyMarked): PASS
+[152 d2-dispute-reviewing] contractor raiseDispute ok tx=0x6a97f710fc5ec4dae1d4724e175dc4f87156c13161bb7b0197ab62c42e8a4204 block=70631872 gas=42958
+  DisputeRaised orderId=19 by=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events DisputeRaised (saw DisputeRaised): PASS
+  expect DisputeRaised.by=contractor: PASS
+[155 d2-settle-nothing-to-seller] contractor settleWithSigs ok tx=0x0a76ae8b9e2f66ce52b98da80f0c3fc1e8fa3d65ae95f949046b09d0b6204355 block=70631886 gas=90162
+  AmountSettled orderId=19 proposer=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) acceptor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) amountToSeller=0 nonce=0
+  BalanceCredited orderId=19 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Settled orderId=19 amountToSeller=0 escrow=1000000000000 actor=Negotiated
+  events AmountSettled,BalanceCredited,Settled (saw AmountSettled,BalanceCredited,Settled): PASS
+[156 w1-wallet-creates] outsider execute ok tx=0x5cdcebeee27e613ae88a93f9a3bd680e4b4e61ca300e8c7cb3eacc6a9b269890 block=70631898 gas=176626
+  OrderCreated orderId=20 client=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=20 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect OrderCreated.client=wallet: PASS
+[157 w1-wallet-is-client] order 20
+  client       0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet), want wallet: PASS
+[158 w1-gift] outsider depositEscrow ok tx=0x255b475948376be7a04f47f7b199a78a68fb1a8f6418a31b9a018c35354455ff block=70631912 gas=56039
+  EscrowDeposited orderId=20 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+[159 w1-accept] contractor acceptOrder ok tx=0x5a8cf25c9779a3c63589be6a4a3e029813020a88d7fc7482124654baae818f06 block=70631924 gas=40012
+  Accepted orderId=20 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+[160 w1-dispute] contractor raiseDispute ok tx=0xba70d565df56737f3f7a3794b5b0a77e534005da16973748b17ca54367274da6 block=70631936 gas=40789
+  DisputeRaised orderId=20 by=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events DisputeRaised (saw DisputeRaised): PASS
+[164 w1-non-owner-set-mode] contractor setMode REVERT wallet: not owner tx=0xbdae87340f722fdc012b5c9b0abde9f35c1d759ae36745582fd80f025bb0cb39 block=70631951
+  expected revert wallet: not owner: PASS
+  mined and reverted in block 70631951: PASS
+  not out of gas (21604 of 1500000): PASS
+[165 w1-non-owner-execute] contractor execute REVERT wallet: not owner tx=0xa4a7feab63763490eb83d58e1cc64a1a6feb1c7f4b67bd8a0b222a0b0094c481 block=70631963
+  expected revert wallet: not owner: PASS
+  mined and reverted in block 70631963: PASS
+  not out of gas (23070 of 1500000): PASS
+[166 w1-not-owner-signature] contractor settleWithSigs REVERT ErrBadSig tx=0x7fc593acb3c23f67a8d41bcfaf1d8b209e548d6999675e6889aef9c8320f9ea2 block=70631975
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 70631975: PASS
+  not out of gas (75439 of 1500000): PASS
+[167 w1-malformed-signature] contractor settleWithSigs REVERT ErrBadSig tx=0xee07d0833610cf696d3aace73f1c0f01db65921ef2dc8244d1b7d95d1a195d1a block=70631987
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 70631987: PASS
+  not out of gas (70861 of 1500000): PASS
+[168 w1-mode-1] outsider setMode ok tx=0x32c8074fea02dba39fcce0b538d1497d6e6bdeeaa8f20953d93f9fa4967f6639 block=70631999 gas=43661
+[169 w1-mode-1-refuses] contractor settleWithSigs REVERT ErrBadSig tx=0xc63e418378f94d9ccaa3154a6f746354431dd340cf85bce0416b0bd0d92e62e2 block=70632011
+  expected revert ErrBadSig: PASS
+  mined and reverted in block 70632011: PASS
+  not out of gas (71674 of 1500000): PASS
+[170 w1-mode-2] outsider setMode ok tx=0x1416239a898278fc779052cb397f84d711ad7e82b97584ccd5c9e74f469e76f3 block=70632023 gas=26561
