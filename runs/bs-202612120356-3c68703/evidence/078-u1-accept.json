@@ -1,0 +1,97 @@
+{
+  "label": "u1-accept",
+  "action": {
+    "role": "contractor",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "sig": "acceptOrder(uint256)",
+    "args": [
+      "12"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x560a7e",
+    "logs": [
+      {
+        "address": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+        "topics": [
+          "0xb76abbe4f718d3a5437da4640abcd02e3a2e2975873bd4b168d55f8df507780b",
+          "0x000000000000000000000000000000000000000000000000000000000000000c"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000e8d4a51000",
+        "blockHash": "0xffdc3db216ce7b00b161970f83e3bef013057355bf113a4e38311f783c9414bd",
+        "blockNumber": "0x435be86",
+        "blockTimestamp": "0x6b1cc70e",
+        "transactionHash": "0xd2d56d41fe601ab2feda9a56ef90d13e3c1526d3bead61fc5dda94b6000b533d",
+        "transactionIndex": "0x5",
+        "logIndex": "0x18",
+        "removed": false,
+        "blockTimestampMs": "0x1a268698eb0"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000002000000000000000000000000000000020000000200000000000000000000000000000000000000000000000000000800000000000000000000000000000000800000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000004000000000000000000000000000000000",
+    "transactionHash": "0xd2d56d41fe601ab2feda9a56ef90d13e3c1526d3bead61fc5dda94b6000b533d",
+    "transactionIndex": "0x5",
+    "blockHash": "0xffdc3db216ce7b00b161970f83e3bef013057355bf113a4e38311f783c9414bd",
+    "blockNumber": "0x435be86",
+    "gasUsed": "0x9c4c",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "contractAddress": null,
+    "l1GasPrice": "0x2b81",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x127ba",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x352",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 65,
+  "events": [
+    {
+      "event": "Accepted",
+      "address": "core",
+      "args": {
+        "orderId": "12",
+        "escrow": "1000000000000"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "u1-accept",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "value": "0",
+    "data": "0xef18e9ed000000000000000000000000000000000000000000000000000000000000000c",
+    "block": 70631046,
+    "timestamp": 1797048078,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xd2d56d41fe601ab2feda9a56ef90d13e3c1526d3bead61fc5dda94b6000b533d",
+    "logs": [
+      {
+        "emitter": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+        "topics": [
+          "0xb76abbe4f718d3a5437da4640abcd02e3a2e2975873bd4b168d55f8df507780b",
+          "0x000000000000000000000000000000000000000000000000000000000000000c"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000e8d4a51000"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events Accepted (saw Accepted)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
