@@ -1,0 +1,11 @@
+{
+  "network": "base-sepolia",
+  "chainId": 84532,
+  "deployer": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+  "timestamp": 1797047814,
+  "contracts": {
+    "NESPCore": "0x3265184df14caBEe884Be34219Df15dfB6E7d3bd",
+    "TestToken": "0x17b4d9A74e867F97Ad91Fc1588340CFAC384C385",
+    "FeeValidator": "0x84D83eE7BDBc33dB7a8F730EBb9ac36a25572C7c"
+  }
+}

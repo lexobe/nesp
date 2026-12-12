@@ -1,0 +1,173 @@
+{
+  "run_id": "bs-202612120356-3c68703",
+  "network": "base-sepolia",
+  "chain_id": "84532",
+  "rpc": "https://sepolia.base.org",
+  "rehearsal": false,
+  "started": "2026-12-12T03:56:52",
+  "roles": {
+    "gov": {
+      "addr": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+      "index": 0
+    },
+    "client": {
+      "addr": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+      "index": 1
+    },
+    "contractor": {
+      "addr": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+      "index": 2
+    },
+    "newgov": {
+      "addr": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+      "index": 3
+    },
+    "outsider": {
+      "addr": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+      "index": 4
+    },
+    "feeto": {
+      "addr": "0xf437675214dBbFD8ed937A6eD3231a914745e4f7",
+      "index": 5
+    }
+  },
+  "nonce_next": {
+    "gov": 52,
+    "client": 87,
+    "contractor": 51,
+    "newgov": 6,
+    "outsider": 58,
+    "feeto": 3
+  },
+  "attach_block": 70629721,
+  "contracts": {
+    "core": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "token": "0x17b4d9a74e867f97ad91fc1588340cfac384c385",
+    "validator": "0x84d83ee7bdbc33db7a8f730ebb9ac36a25572c7c"
+  },
+  "sent": {
+    "deploy-0": {
+      "role": "gov",
+      "nonce": 39,
+      "hash": "0xe6d213825c65ec693e4096dee9c108a3ea460f8af30a07e0cbeec1a22356974c",
+      "block": 70629748
+    },
+    "deploy-1": {
+      "role": "gov",
+      "nonce": 40,
+      "hash": "0xf07fee3325797ab808423a3e7bcc30284dcbcb03efc90b94baeba6736ac4f622",
+      "block": 70629762
+    },
+    "deploy-2": {
+      "role": "gov",
+      "nonce": 41,
+      "hash": "0xf5cfc07b5e48ce4cb293b948ae2db2ea7ebf7a938676acec0f13ef720de111aa",
+      "block": 70629777
+    },
+    "deploy-3": {
+      "role": "gov",
+      "nonce": 42,
+      "hash": "0x4cba8fa251a7760ca2313fbf7986da6672e38eecc888d3fa587af87a99f9cfae",
+      "block": 70629790
+    },
+    "deploy-4": {
+      "role": "gov",
+      "nonce": 43,
+      "hash": "0xe78c4d387ba53bce0087e336670feb108ae2b8b34baa272dc943495ca0cb7fd3",
+      "block": 70629805
+    },
+    "fund-client": {
+      "role": "gov",
+      "nonce": 44,
+      "hash": "0xa1e1e0829dd9b7f115d081e6f9e7a8c8c27659947289d744a17325ebf46196f6",
+      "block": 70629822
+    },
+    "fund-contractor": {
+      "role": "gov",
+      "nonce": 45,
+      "hash": "0x33e4ee462d744279e7ca900e6648b5dc27086f61b7752d5856f13a29985065b6",
+      "block": 70629835
+    },
+    "fund-newgov": {
+      "role": "gov",
+      "nonce": 46,
+      "hash": "0x0d44b0d8367a42d5ca3966e86734aa0d37daa3dfc03564dbe226b478bbe6ee0c",
+      "block": 70629849
+    },
+    "fund-outsider": {
+      "role": "gov",
+      "nonce": 47,
+      "hash": "0x3cc796e825925ee916fc7a2267782231a5f0ef757909a7bf49512c829e7cd0cc",
+      "block": 70629863
+    },
+    "fund-feeto": {
+      "role": "gov",
+      "nonce": 48,
+      "hash": "0x457104a0aa740c0be554d01fbbc26f9f592827d14798407c028ad59b7533288d",
+      "block": 70629877
+    },
+    "mint-client": {
+      "role": "gov",
+      "nonce": 49,
+      "hash": "0x98328bd06dd1380f68bfb6a61d85112ddfa9f7387f687098acd77bf70c650202",
+      "block": 70629892
+    },
+    "mint-contractor": {
+      "role": "gov",
+      "nonce": 50,
+      "hash": "0xe8e8c9f64c871f86cff827c5a047a771b79090f0eb06c395511cc37e767012ee",
+      "block": 70629908
+    },
+    "mint-outsider": {
+      "role": "gov",
+      "nonce": 51,
+      "hash": "0x251bdd023740ef7a4599ebcf413df9cdd5b42178e22a7378bcef267d08325db4",
+      "block": 70629924
+    }
+  },
+  "deployment_record": "evidence/000-deployment-record.json",
+  "setup_done": [
+    "deploy",
+    "fund-client",
+    "fund-contractor",
+    "fund-newgov",
+    "fund-outsider",
+    "fund-feeto",
+    "mint-client",
+    "mint-contractor",
+    "mint-outsider",
+    "journal"
+  ],
+  "funding": [
+    {
+      "role": "client",
+      "wei": "960971390000083",
+      "tx": "0xa1e1e0829dd9b7f115d081e6f9e7a8c8c27659947289d744a17325ebf46196f6"
+    },
+    {
+      "role": "contractor",
+      "wei": "314655640000081",
+      "tx": "0x33e4ee462d744279e7ca900e6648b5dc27086f61b7752d5856f13a29985065b6"
+    },
+    {
+      "role": "newgov",
+      "wei": "18586340693081",
+      "tx": "0x0d44b0d8367a42d5ca3966e86734aa0d37daa3dfc03564dbe226b478bbe6ee0c"
+    },
+    {
+      "role": "outsider",
+      "wei": "417527185000082",
+      "tx": "0x3cc796e825925ee916fc7a2267782231a5f0ef757909a7bf49512c829e7cd0cc"
+    },
+    {
+      "role": "feeto",
+      "wei": "72160745000081",
+      "tx": "0x457104a0aa740c0be554d01fbbc26f9f592827d14798407c028ad59b7533288d"
+    }
+  ],
+  "build": {
+    "git": "3c68703",
+    "contracts_dirty": false,
+    "fingerprint": "3c98b14f1f08bd52"
+  }
+}
