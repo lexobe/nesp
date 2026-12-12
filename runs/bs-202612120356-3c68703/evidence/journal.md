@@ -1391,3 +1391,4 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x3265
   core                    3000000000001        1000000000000000000                      0                      0
   donationBalance eth=0 token=0
   lockedForfeitBalance eth=1000000000000 token=1000000000000000000
+[333 core2-pause-eta] call pauseEta()(uint256)  -> 1797134773 [1.797e9]
