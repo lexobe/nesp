@@ -33,10 +33,10 @@
   },
   "nonce_next": {
     "gov": 79,
-    "client": 185,
-    "contractor": 106,
+    "client": 198,
+    "contractor": 109,
     "newgov": 10,
-    "outsider": 116,
+    "outsider": 124,
     "feeto": 5
   },
   "attach_block": 70629721,
@@ -1593,6 +1593,150 @@
       "nonce": 184,
       "hash": "0x2c4728a64279f5cc66106d7838ac0302654c63807c6acf607d68aa6ef22f032a",
       "block": 70633237
+    },
+    "op-a-accept": {
+      "role": "contractor",
+      "nonce": 106,
+      "hash": "0xf1083c65d7be6e0f2891039fe19a2b2bb63d8d1b0267739adcb43e62f34a13fd",
+      "block": 70633251
+    },
+    "op-b-cannot-change-after-a-accept": {
+      "role": "client",
+      "nonce": 185,
+      "hash": "0x290a6c8d63dbd194a4c47d3951617c0650b3da58add8ad5c7bca886f868fa361",
+      "block": 70633263
+    },
+    "op-a-ready": {
+      "role": "contractor",
+      "nonce": 107,
+      "hash": "0x524c0a4a538553bc5d72a22fd6ece7f1dfb0df8da04ac97cf18109961b34218a",
+      "block": 70633275
+    },
+    "op-change-reviewing": {
+      "role": "client",
+      "nonce": 186,
+      "hash": "0xd7b0286d20c5b6a00ef3e8206e1be4e03c3271fc0df81206fefa30c7a1d0f176",
+      "block": 70633287
+    },
+    "op-dispute": {
+      "role": "client",
+      "nonce": 187,
+      "hash": "0x4f64939559fd8c64a092cc96dcf8cdad1ddcc43b2316933b1a630a19f6d20c3a",
+      "block": 70633299
+    },
+    "op-change-disputing": {
+      "role": "client",
+      "nonce": 188,
+      "hash": "0xed6f1263a26d99dfa222b1b20b61155d3d7ca7c77c8b4c0687b1cbfa5472655e",
+      "block": 70633311
+    },
+    "op-original-signatures-still-valid": {
+      "role": "outsider",
+      "nonce": 116,
+      "hash": "0x37eec6306a128a2a2cdba2c3f10bb8efc57366d4cc0e05ee54dd0d04d83c5beb",
+      "block": 70633323
+    },
+    "op-change-settled": {
+      "role": "client",
+      "nonce": 189,
+      "hash": "0x131dd630bad59dad208d0ff1595597d04d1f633916675d2f7e434dd99291a8d6",
+      "block": 70633335
+    },
+    "op-change-forfeited": {
+      "role": "client",
+      "nonce": 190,
+      "hash": "0x97fcc5f99e8073eb2353cbaa84c5c8bbd2e1294cd8d63675ed51d3e8bef11200",
+      "block": 70633346
+    },
+    "op-a-withdraw": {
+      "role": "contractor",
+      "nonce": 108,
+      "hash": "0x51816ff896ee1fde85c3ba689e25e2d1f02278ba66dc9d1d9daa26d5b30b7b84",
+      "block": 70633358
+    },
+    "op-token-open": {
+      "role": "client",
+      "nonce": 191,
+      "hash": "0x96b43436afe527256fb4b6956a1c2dc1ef2cec255a00877eead478a10b4c17ea",
+      "block": 70633370
+    },
+    "op-token-assign": {
+      "role": "client",
+      "nonce": 192,
+      "hash": "0xbc054ae035fa8611cb32db00a8149839541a0b87f08ad8dea1b783c3ff73e329",
+      "block": 70633384
+    },
+    "op-token-cancel": {
+      "role": "client",
+      "nonce": 193,
+      "hash": "0xc06f3757f4f907e85105b5493f244a50a9aa842a81e192e21d6a9650fd719332",
+      "block": 70633396
+    },
+    "op-token-refund": {
+      "role": "client",
+      "nonce": 194,
+      "hash": "0xc9f661ab5a74663fa98919e27f1df927f1c53dc5d79e3cd69e18976ff71782ef",
+      "block": 70633408
+    },
+    "op-wallet-client-open": {
+      "role": "outsider",
+      "nonce": 117,
+      "hash": "0xa22ae27717f92720f0b2377f16d3d4cfb5286c07f78f664e20b9915090e5c8e0",
+      "block": 70633420
+    },
+    "op-wallet-client-gift": {
+      "role": "outsider",
+      "nonce": 118,
+      "hash": "0x6b2add1537e45e89afc11ba997eaa456805b382f411027c10090da9c73787f71",
+      "block": 70633432
+    },
+    "op-wallet-client-assign": {
+      "role": "outsider",
+      "nonce": 119,
+      "hash": "0x45128de003c096b4af03cb08188b63d52c24e8be3ad3ba40ba5c7888b25ef3fd",
+      "block": 70633444
+    },
+    "op-wallet-client-cancel": {
+      "role": "outsider",
+      "nonce": 120,
+      "hash": "0x76bddb79e8799a729f4df6c4164f06e1f12492a983d394a9d047c5e2758dc4bd",
+      "block": 70633457
+    },
+    "op-wallet-client-refund": {
+      "role": "outsider",
+      "nonce": 121,
+      "hash": "0x1e0b1ecea038ae3ff1f14e2c87193e99bd40ea27d2c4ce97c732ef20098eef04",
+      "block": 70633469
+    },
+    "op-wallet-seller-open": {
+      "role": "client",
+      "nonce": 195,
+      "hash": "0xbbedbcfabdbb7f6e98d675af369fb1dd15453e2b3dd18dcf879d4505fd496c38",
+      "block": 70633481
+    },
+    "op-wallet-seller-assign": {
+      "role": "client",
+      "nonce": 196,
+      "hash": "0x215d2f1ea166a48d5a046e596a2e3cdf7d957f1e8f7f9a6481aace303f54400c",
+      "block": 70633493
+    },
+    "op-wallet-seller-accept": {
+      "role": "outsider",
+      "nonce": 122,
+      "hash": "0xe4306d1a036d14290919a3832afc4413a7132bb3c344f40e16677701cb4e9f78",
+      "block": 70633505
+    },
+    "op-wallet-seller-approve": {
+      "role": "client",
+      "nonce": 197,
+      "hash": "0x9c137fb1b36638adb3e256eac82db30c9cd62fed9152b680651f29480c4af7b0",
+      "block": 70633518
+    },
+    "op-wallet-seller-withdraw": {
+      "role": "outsider",
+      "nonce": 123,
+      "hash": "0xa27d5f6fd8bf7d883722421c30375669bcd0505e4d36c039375323c2e1ee53aa",
+      "block": 70633530
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",

@@ -1,0 +1,24 @@
+{
+  "label": "op-client-nonce-unchanged",
+  "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+  "sig": "nonces(uint256,address)(uint256)",
+  "args": [
+    "26",
+    "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7"
+  ],
+  "result": "0",
+  "equals": "0",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view nonces(uint256,address)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "value": "0",
+    "data": "0x2a81d49d000000000000000000000000000000000000000000000000000000000000001a0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "block": 70633248,
+    "timestamp": 1797048518,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

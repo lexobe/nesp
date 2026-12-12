@@ -1,0 +1,69 @@
+{
+  "label": "op-final-balances",
+  "rows": [
+    {
+      "who": "gov",
+      "address": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+      "eth_wei": "2940422722107963",
+      "token": "1000000000000000000000000",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    },
+    {
+      "who": "client",
+      "address": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+      "eth_wei": "902517312395928",
+      "token": "999998000000000000000000",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    },
+    {
+      "who": "contractor",
+      "address": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+      "eth_wei": "313801658108464",
+      "token": "1000001000000000000000000",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    },
+    {
+      "who": "newgov",
+      "address": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+      "eth_wei": "27288725772108",
+      "token": "0",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    },
+    {
+      "who": "outsider",
+      "address": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+      "eth_wei": "400636458879045",
+      "token": "1000000000000000000000000",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    },
+    {
+      "who": "feeto",
+      "address": "0xf437675214dBbFD8ed937A6eD3231a914745e4f7",
+      "eth_wei": "83687306852547",
+      "token": "0",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    },
+    {
+      "who": "core",
+      "address": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+      "eth_wei": "3000000000001",
+      "token": "1000000000000000000",
+      "withdrawable_eth": "0",
+      "withdrawable_token": "0"
+    }
+  ],
+  "donationBalance": {
+    "eth": "0",
+    "token": "0"
+  },
+  "lockedForfeitBalance": {
+    "eth": "1000000000000",
+    "token": "1000000000000000000"
+  }
+}

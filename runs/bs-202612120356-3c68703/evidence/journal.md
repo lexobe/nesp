@@ -1249,3 +1249,145 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x3265
   escrow       1000000000000, want 1000000000000: PASS
   forfeitPolicy Lock, want Lock: PASS
   state        Initialized, want Initialized: PASS
+[304 op-client-nonce-unchanged] nonces 26 0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7 = 0, want 0: PASS
+[305 op-a-accept] contractor acceptOrder ok tx=0xf1083c65d7be6e0f2891039fe19a2b2bb63d8d1b0267739adcb43e62f34a13fd block=70633251 gas=40012
+  Accepted orderId=26 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 305-op-a-accept.json
+[306 op-b-cannot-change-after-a-accept] client setContractor REVERT ErrInvalidState tx=0x290a6c8d63dbd194a4c47d3951617c0650b3da58add8ad5c7bca886f868fa361 block=70633263
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70633263: PASS
+  not out of gas (31459 of 1500000): PASS
+  evidence: 306-op-b-cannot-change-after-a-accept.json
+[307 op-a-ready] contractor markReady ok tx=0x524c0a4a538553bc5d72a22fd6ece7f1dfb0df8da04ac97cf18109961b34218a block=70633275 gas=38197
+  ReadyMarked orderId=26 readyAt=1797048523
+  events ReadyMarked (saw ReadyMarked): PASS
+  evidence: 307-op-a-ready.json
+[308 op-change-reviewing] client setContractor REVERT ErrInvalidState tx=0xd7b0286d20c5b6a00ef3e8206e1be4e03c3271fc0df81206fefa30c7a1d0f176 block=70633287
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70633287: PASS
+  not out of gas (31459 of 1500000): PASS
+  evidence: 308-op-change-reviewing.json
+[309 op-dispute] client raiseDispute ok tx=0x4f64939559fd8c64a092cc96dcf8cdad1ddcc43b2316933b1a630a19f6d20c3a block=70633299 gas=40821
+  DisputeRaised orderId=26 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events DisputeRaised (saw DisputeRaised): PASS
+  evidence: 309-op-dispute.json
+[310 op-change-disputing] client setContractor REVERT ErrInvalidState tx=0xed6f1263a26d99dfa222b1b20b61155d3d7ca7c77c8b4c0687b1cbfa5472655e block=70633311
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70633311: PASS
+  not out of gas (31459 of 1500000): PASS
+  evidence: 310-op-change-disputing.json
+[311 op-original-signatures-still-valid] outsider settleWithSigs ok tx=0x37eec6306a128a2a2cdba2c3f10bb8efc57366d4cc0e05ee54dd0d04d83c5beb block=70633323 gas=109491
+  AmountSettled orderId=26 proposer=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) acceptor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) amountToSeller=1000000000000 nonce=0
+  BalanceCredited orderId=26 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Payout
+  Settled orderId=26 amountToSeller=1000000000000 escrow=1000000000000 actor=Negotiated
+  events AmountSettled,BalanceCredited,Settled (saw AmountSettled,BalanceCredited,Settled): PASS
+  evidence: 311-op-original-signatures-still-valid.json
+[312 op-change-settled] client setContractor REVERT ErrInvalidState tx=0x131dd630bad59dad208d0ff1595597d04d1f633916675d2f7e434dd99291a8d6 block=70633335
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70633335: PASS
+  not out of gas (31459 of 1500000): PASS
+  evidence: 312-op-change-settled.json
+[313 op-change-forfeited] client setContractor REVERT ErrInvalidState tx=0x97fcc5f99e8073eb2353cbaa84c5c8bbd2e1294cd8d63675ed51d3e8bef11200 block=70633346
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 70633346: PASS
+  not out of gas (31459 of 1500000): PASS
+  evidence: 313-op-change-forfeited.json
+[314 op-a-withdraw] contractor withdraw ok tx=0x51816ff896ee1fde85c3ba689e25e2d1f02278ba66dc9d1d9daa26d5b30b7b84 block=70633358 gas=33137
+  BalanceWithdrawn to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  evidence: 314-op-a-withdraw.json
+[315 op-token-open] client createAndDeposit ok tx=0x96b43436afe527256fb4b6956a1c2dc1ef2cec255a00877eead478a10b4c17ea block=70633370 gas=199004
+  OrderCreated orderId=27 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x17b4d9a74e867f97ad91fc1588340cfac384c385(token) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x3265184df14cabee884be34219df15dfb6e7d3bd(core) value=1000000000000000000
+  EscrowDeposited orderId=27 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=27 policy=1
+  events OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet): PASS
+  evidence: 315-op-token-open.json
+[316 op-token-pending] order 27
+  contractor   0x0000000000000000000000000000000000000000(ETH/zero), want 0x0000000000000000000000000000000000000000: PASS
+  tokenAddr    0x17b4d9a74e867f97ad91fc1588340cfac384c385(token), want 0x17b4d9a74e867f97ad91fc1588340cfac384c385: PASS
+  escrow       1000000000000000000, want 1000000000000000000: PASS
+[317 op-token-assign] client setContractor ok tx=0xbc054ae035fa8611cb32db00a8149839541a0b87f08ad8dea1b783c3ff73e329 block=70633384 gas=53136
+  ContractorSet orderId=27 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 317-op-token-assign.json
+[318 op-token-cancel] client cancelOrder ok tx=0xc06f3757f4f907e85105b5493f244a50a9aa842a81e192e21d6a9650fd719332 block=70633396 gas=58152
+  BalanceCredited orderId=27 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x17b4d9a74e867f97ad91fc1588340cfac384c385(token) amount=1000000000000000000 kind=Refund
+  Cancelled orderId=27 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.to=client: PASS
+  evidence: 318-op-token-cancel.json
+[319 op-token-refund] client withdraw ok tx=0xc9f661ab5a74663fa98919e27f1df927f1c53dc5d79e3cd69e18976ff71782ef block=70633408 gas=44143
+  Transfer from=0x3265184df14cabee884be34219df15dfb6e7d3bd(core) to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) value=1000000000000000000
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x17b4d9a74e867f97ad91fc1588340cfac384c385(token) amount=1000000000000000000
+  events Transfer,BalanceWithdrawn (saw Transfer,BalanceWithdrawn): PASS
+  evidence: 319-op-token-refund.json
+[320 op-wallet-client-open] outsider execute ok tx=0xa22ae27717f92720f0b2377f16d3d4cfb5286c07f78f664e20b9915090e5c8e0 block=70633420 gas=156486
+  OrderCreated orderId=28 client=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=28 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect OrderCreated.client=wallet: PASS
+  evidence: 320-op-wallet-client-open.json
+[321 op-wallet-client-gift] outsider depositEscrow ok tx=0x6b2add1537e45e89afc11ba997eaa456805b382f411027c10090da9c73787f71 block=70633432 gas=56039
+  EscrowDeposited orderId=28 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  evidence: 321-op-wallet-client-gift.json
+[322 op-wallet-client-assign] outsider execute ok tx=0x45128de003c096b4af03cb08188b63d52c24e8be3ad3ba40ba5c7888b25ef3fd block=70633444 gas=57751
+  ContractorSet orderId=28 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 322-op-wallet-client-assign.json
+[323 op-wallet-client-fields] order 28
+  client       0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet), want 0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3: PASS
+  contractor   0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor), want 0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+[324 op-wallet-client-cancel] outsider execute ok tx=0x76bddb79e8799a729f4df6c4164f06e1f12492a983d394a9d047c5e2758dc4bd block=70633457 gas=62761
+  BalanceCredited orderId=28 to=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=28 cancelledBy=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.to=wallet: PASS
+  evidence: 324-op-wallet-client-cancel.json
+[325 op-wallet-client-refund] outsider execute ok tx=0x1e0b1ecea038ae3ff1f14e2c87193e99bd40ea27d2c4ce97c732ef20098eef04 block=70633469 gas=37801
+  BalanceWithdrawn to=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  expect BalanceWithdrawn.to=wallet: PASS
+  evidence: 325-op-wallet-client-refund.json
+[326 op-wallet-seller-open] client createAndDeposit ok tx=0xbbedbcfabdbb7f6e98d675af369fb1dd15453e2b3dd18dcf879d4505fd496c38 block=70633481 gas=178276
+  OrderCreated orderId=29 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  EscrowDeposited orderId=29 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=29 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+  evidence: 326-op-wallet-seller-open.json
+[327 op-wallet-seller-assign] client setContractor ok tx=0x215d2f1ea166a48d5a046e596a2e3cdf7d957f1e8f7f9a6481aace303f54400c block=70633493 gas=53136
+  ContractorSet orderId=29 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 327-op-wallet-seller-assign.json
+[328 op-wallet-seller-accept] outsider execute ok tx=0xe4306d1a036d14290919a3832afc4413a7132bb3c344f40e16677701cb4e9f78 block=70633505 gas=44621
+  Accepted orderId=29 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 328-op-wallet-seller-accept.json
+[329 op-wallet-seller-fixed] order 29
+  contractor   0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet), want 0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3: PASS
+  state        Executing, want Executing: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+[330 op-wallet-seller-approve] client approveReceipt ok tx=0x9c137fb1b36638adb3e256eac82db30c9cd62fed9152b680651f29480c4af7b0 block=70633518 gas=63699
+  BalanceCredited orderId=29 to=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Payout
+  Settled orderId=29 amountToSeller=1000000000000 escrow=1000000000000 actor=Client
+  events BalanceCredited,Settled (saw BalanceCredited,Settled): PASS
+  evidence: 330-op-wallet-seller-approve.json
+[331 op-wallet-seller-withdraw] outsider execute ok tx=0xa27d5f6fd8bf7d883722421c30375669bcd0505e4d36c039375323c2e1ee53aa block=70633530 gas=37801
+  BalanceWithdrawn to=0xdfb70aa24c0b585cc6c4dcd4fceb40279df16ab3(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  expect BalanceWithdrawn.to=wallet: PASS
+  evidence: 331-op-wallet-seller-withdraw.json
+[332 op-final-balances] balances (wei)
+  who                               eth                      token       withdrawable_eth     withdrawable_token
+  gov                  2940422722107963  1000000000000000000000000                      0                      0
+  client                902517312395928   999998000000000000000000                      0                      0
+  contractor            313801658108464  1000001000000000000000000                      0                      0
+  newgov                 27288725772108                          0                      0                      0
+  outsider              400636458879045  1000000000000000000000000                      0                      0
+  feeto                  83687306852547                          0                      0                      0
+  core                    3000000000001        1000000000000000000                      0                      0
+  donationBalance eth=0 token=0
+  lockedForfeitBalance eth=1000000000000 token=1000000000000000000
