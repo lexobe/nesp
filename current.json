@@ -1,7 +1,7 @@
 {
   "network": "base-sepolia",
   "chain_id": 84532,
-  "active": null,
+  "active": "bs-202612120356-3c68703",
   "runs": {
     "bs-202612091955-8a368eb": {
       "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
@@ -287,7 +287,106 @@
           "pendingPause": "false"
         }
       }
+    },
+    "bs-202612120356-3c68703": {
+      "commit": "3c68703d2ef604c8d057a341c776738d3d6c01fb",
+      "ci_run": "48639263182",
+      "runtime_sha256": "5feaf6c353f5a3ad3298bac530b2331036bd1d1229e76c2a2ef712b4ce55d8fc",
+      "manifest": {
+        "commit": "3c68703d2ef604c8d057a341c776738d3d6c01fb",
+        "forge": [
+          "forge Version: 1.10.1",
+          "Commit SHA: 7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378"
+        ],
+        "hash": "sha256 of the decoded bytes",
+        "contracts": {
+          "NESPCore": {
+            "creation_size": 15202,
+            "creation_sha256": "e1fdd395dffabb0f61c7d93eab45306336e8c50ebab6b97333e4ae9183d11c41",
+            "runtime_size": 14829,
+            "runtime_sha256": "5feaf6c353f5a3ad3298bac530b2331036bd1d1229e76c2a2ef712b4ce55d8fc",
+            "immutables": [
+              {
+                "id": "137",
+                "start": 922,
+                "length": 32
+              },
+              {
+                "id": "137",
+                "start": 3590,
+                "length": 32
+              }
+            ],
+            "runtime_masked_sha256": "5feaf6c353f5a3ad3298bac530b2331036bd1d1229e76c2a2ef712b4ce55d8fc",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          },
+          "MockERC20": {
+            "creation_size": 2628,
+            "creation_sha256": "e14388677c73c547d5d9f26e69ab2656a310331783514cdf062a348ebbdaddcc",
+            "runtime_size": 1884,
+            "runtime_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "immutables": [],
+            "runtime_masked_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          },
+          "AlwaysYesValidator": {
+            "creation_size": 232,
+            "creation_sha256": "93a244f22c4f5df3f1d0f22a52948ea2d1718a244af45fe6e3f03b4854a5c52f",
+            "runtime_size": 204,
+            "runtime_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "immutables": [],
+            "runtime_masked_sha256": "b7f3d3bb9814f25bfd8955917072940e7ec3c9d467ad30ab7e21c97c09d1bcdf",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          },
+          "MockERC1271Wallet": {
+            "creation_size": 1926,
+            "creation_sha256": "9fa9ca2aa68dbdad0bcf70e8725440bca598f142222d713fb1b3c4f80d5d9833",
+            "runtime_size": 1774,
+            "runtime_sha256": "9a7d3c104a3bdf79504a03787e350a43ac1340426f567512b0f6cf0e6ffd745e",
+            "immutables": [
+              {
+                "id": "2655",
+                "start": 235,
+                "length": 32
+              },
+              {
+                "id": "2655",
+                "start": 564,
+                "length": 32
+              },
+              {
+                "id": "2655",
+                "start": 667,
+                "length": 32
+              },
+              {
+                "id": "2655",
+                "start": 815,
+                "length": 32
+              }
+            ],
+            "runtime_masked_sha256": "9a7d3c104a3bdf79504a03787e350a43ac1340426f567512b0f6cf0e6ffd745e",
+            "compiler": "0.8.24+commit.e11b9ed9"
+          }
+        }
+      },
+      "stage": "new",
+      "status": "running",
+      "started": "2026-12-12T03:56:50+00:00",
+      "attempts": {},
+      "history": [],
+      "jobs": [
+        {
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/48927864466",
+          "started": "2026-12-12T03:56:50+00:00",
+          "stage": "new",
+          "scripts_commit": "3c68703d2ef604c8d057a341c776738d3d6c01fb"
+        }
+      ],
+      "issue": 20,
+      "audit_start_block": 70629710,
+      "updated": "2026-12-12T03:56:50+00:00"
     }
   },
-  "updated": "2026-12-11T20:13:05+00:00"
+  "updated": "2026-12-12T03:56:50+00:00"
 }
