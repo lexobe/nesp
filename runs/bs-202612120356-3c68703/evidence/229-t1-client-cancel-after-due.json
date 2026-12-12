@@ -1,0 +1,134 @@
+{
+  "label": "t1-client-cancel-after-due",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "sig": "cancelOrder(uint256)",
+    "args": [
+      "1"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x5810ab",
+    "logs": [
+      {
+        "address": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+        "topics": [
+          "0xde7139913c4bbc9323ff6a629cfdc419da57e0a235904b81ea21d18c5e3e610e",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8d4a510000000000000000000000000000000000000000000000000000000000000000001",
+        "blockHash": "0xc9d1875a5f314c4d30e45ce416caf239e8e8136d913a623f8ee936d3dc24ef17",
+        "blockNumber": "0x435c459",
+        "blockTimestamp": "0x6b1cc838",
+        "transactionHash": "0x3a48888d6563f12f3b9002535b2b8d2ad646782a368e81d21df3489368e1f514",
+        "transactionIndex": "0x7",
+        "logIndex": "0x1b",
+        "removed": false,
+        "blockTimestampMs": "0x1a2686e1b88"
+      },
+      {
+        "address": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+        "topics": [
+          "0x26deca31ff8139a06c52453ce8985d34f7648a6d9af1d283c4063d052c355a0f",
+          "0x0000000000000000000000000000000000000000000000000000000000000001"
+        ],
+        "data": "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+        "blockHash": "0xc9d1875a5f314c4d30e45ce416caf239e8e8136d913a623f8ee936d3dc24ef17",
+        "blockNumber": "0x435c459",
+        "blockTimestamp": "0x6b1cc838",
+        "transactionHash": "0x3a48888d6563f12f3b9002535b2b8d2ad646782a368e81d21df3489368e1f514",
+        "transactionIndex": "0x7",
+        "logIndex": "0x1c",
+        "removed": false,
+        "blockTimestampMs": "0x1a2686e1b88"
+      }
+    ],
+    "logsBloom": "0x00000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040008000000000000000000000000000000000000800080040000000010000000000000000000000000000010000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000010000000000000000000000000000020000000400000000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000040000000000000000000000000000000000000000",
+    "transactionHash": "0x3a48888d6563f12f3b9002535b2b8d2ad646782a368e81d21df3489368e1f514",
+    "transactionIndex": "0x7",
+    "blockHash": "0xc9d1875a5f314c4d30e45ce416caf239e8e8136d913a623f8ee936d3dc24ef17",
+    "blockNumber": "0x435c459",
+    "gasUsed": "0xaa26",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "contractAddress": null,
+    "l1GasPrice": "0x1fbc",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0xdde5",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x284",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 162,
+  "events": [
+    {
+      "event": "BalanceCredited",
+      "address": "core",
+      "args": {
+        "orderId": "1",
+        "to": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)",
+        "tokenAddr": "0x0000000000000000000000000000000000000000(ETH/zero)",
+        "amount": "1000000000000",
+        "kind": "Refund"
+      }
+    },
+    {
+      "event": "Cancelled",
+      "address": "core",
+      "args": {
+        "orderId": "1",
+        "cancelledBy": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "t1-client-cancel-after-due",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+    "value": "0",
+    "data": "0x514fcac70000000000000000000000000000000000000000000000000000000000000001",
+    "block": 70632537,
+    "timestamp": 1797048376,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x3a48888d6563f12f3b9002535b2b8d2ad646782a368e81d21df3489368e1f514",
+    "logs": [
+      {
+        "emitter": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+        "topics": [
+          "0xde7139913c4bbc9323ff6a629cfdc419da57e0a235904b81ea21d18c5e3e610e",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e8d4a510000000000000000000000000000000000000000000000000000000000000000001"
+      },
+      {
+        "emitter": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+        "topics": [
+          "0x26deca31ff8139a06c52453ce8985d34f7648a6d9af1d283c4063d052c355a0f",
+          "0x0000000000000000000000000000000000000000000000000000000000000001"
+        ],
+        "data": "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

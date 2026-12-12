@@ -31,7 +31,7 @@
   ],
   "issue": 20,
   "audit_start_block": 70629710,
-  "updated": "2026-12-12T04:04:35+00:00",
+  "updated": "2026-12-12T04:06:36+00:00",
   "contracts": {
     "core": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
     "token": "0x17b4d9a74e867f97ad91fc1588340cfac384c385",
