@@ -1,0 +1,103 @@
+{
+  "label": "core2-restore-contractor-while-paused",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x1fc2a435366aa6015c6c5aa985cf6d06095338fd",
+    "sig": "setContractor(uint256,address)",
+    "args": [
+      "1",
+      "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x15454c",
+    "logs": [
+      {
+        "address": "0x1fc2a435366aa6015c6c5aa985cf6d06095338fd",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252"
+        ],
+        "data": "0x",
+        "blockHash": "0xc913ce9b41502deeaa06cda64d2eea49e9053b150c053d4de4002de38c0b7d20",
+        "blockNumber": "0x43c6ea4",
+        "blockTimestamp": "0x6b1e1d7a",
+        "transactionHash": "0xaeabe0c143f373765c9ed5b1af04ce12e85edd130e27b345d1e58a4ee4344b1a",
+        "transactionIndex": "0x3",
+        "logIndex": "0x9",
+        "removed": false,
+        "blockTimestampMs": "0x1a26da32620"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000010000000000040000000000000000000000000000000000000000000000040000000040000000000000000084400000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080400000000000000000000000000000000000800000000002000000400000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xaeabe0c143f373765c9ed5b1af04ce12e85edd130e27b345d1e58a4ee4344b1a",
+    "transactionIndex": "0x3",
+    "blockHash": "0xc913ce9b41502deeaa06cda64d2eea49e9053b150c053d4de4002de38c0b7d20",
+    "blockNumber": "0x43c6ea4",
+    "gasUsed": "0x8cc4",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x1fc2a435366aa6015c6c5aa985cf6d06095338fd",
+    "contractAddress": null,
+    "l1GasPrice": "0x2088f",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0xab6b0",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x1bab",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 202,
+  "events": [
+    {
+      "event": "ContractorSet",
+      "address": "core2",
+      "args": {
+        "orderId": "1",
+        "previousContractor": "0x96211b8c00003070da8740c280791774ec0caf7b(outsider)",
+        "newContractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "core2-restore-contractor-while-paused",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x1fc2a435366aa6015c6c5aa985cf6d06095338fd",
+    "value": "0",
+    "data": "0xe357b0d5000000000000000000000000000000000000000000000000000000000000000100000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "block": 71069348,
+    "timestamp": 1797135738,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xaeabe0c143f373765c9ed5b1af04ce12e85edd130e27b345d1e58a4ee4344b1a",
+    "logs": [
+      {
+        "emitter": "0x1fc2a435366aa6015c6c5aa985cf6d06095338fd",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252"
+        ],
+        "data": "0x"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events ContractorSet (saw ContractorSet)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

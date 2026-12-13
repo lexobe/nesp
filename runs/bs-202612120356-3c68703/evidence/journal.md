@@ -1393,3 +1393,50 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x3265
   lockedForfeitBalance eth=1000000000000 token=1000000000000000000
 [333 core2-pause-eta] call pauseEta()(uint256)  -> 1797134773 [1.797e9]
 [recover] 0 unrecorded transaction(s) since block 70633557: []
+[334 wait] until 1797134773, block time 1797135722 -> 1797135722
+[335 core2-execute-pause] outsider executePause ok tx=0xa1e94f6ea5eaa7105c83326cad1128321fca6fddac26e1e8c25d6437bea30f02 block=71069271 gas=28146
+  PauseExecuted paused=True actor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events PauseExecuted (saw PauseExecuted): PASS
+  evidence: 335-core2-execute-pause.json
+[336 core2-paused] paused  = true, want true: PASS
+[337 core2-create-while-paused] client createOrder REVERT ErrPaused tx=0x662524cb2587ba94e6146a6b03e4209844c90dff054c0bcc3fc661f5d8166888 block=71069288
+  expected revert ErrPaused: PASS
+  mined and reverted in block 71069288: PASS
+  not out of gas (25318 of 1500000): PASS
+  evidence: 337-core2-create-while-paused.json
+[338 core2-deposit-while-paused] client depositEscrow REVERT ErrPaused tx=0x1adbf531854e51f4a1aada6689a2d722de946ea2b29d89d98f14d424bf999654 block=71069303
+  expected revert ErrPaused: PASS
+  mined and reverted in block 71069303: PASS
+  not out of gas (28899 of 1500000): PASS
+  evidence: 338-core2-deposit-while-paused.json
+[339 core2-set-policy-while-paused] client setForfeitPolicy ok tx=0xac5907de22e1109bc9814b411259f560717db95444f51277ec00083bcf27c3fa block=71069317 gas=35142
+  ForfeitPolicySet orderId=1 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+  evidence: 339-core2-set-policy-while-paused.json
+[340 core2-set-contractor-while-paused] client setContractor ok tx=0xb40089ce62802a90aba8c3515e4af8232f6929dbf7c859bcca609886a1527b7f block=71069333 gas=36012
+  ContractorSet orderId=1 previousContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) newContractor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 340-core2-set-contractor-while-paused.json
+[341 core2-restore-contractor-while-paused] client setContractor ok tx=0xaeabe0c143f373765c9ed5b1af04ce12e85edd130e27b345d1e58a4ee4344b1a block=71069348 gas=36036
+  ContractorSet orderId=1 previousContractor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 341-core2-restore-contractor-while-paused.json
+[342 core2-assignment-unchanged-funds] order 1
+  contractor   0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor), want 0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252: PASS
+  escrow       0, want 0: PASS
+  state        Initialized, want Initialized: PASS
+[343 core2-outsider-schedules-unpause] outsider schedulePause REVERT ErrUnauthorized tx=0xdce7c54c9cddd49a74d4bcab7e2c18207a9950ea4af45e19684f86256a337b83 block=71069365
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 71069365: PASS
+  not out of gas (23787 of 1500000): PASS
+  evidence: 343-core2-outsider-schedules-unpause.json
+[344 core2-schedule-unpause] newgov schedulePause ok tx=0xe912afafecd09a0c8966992c0114a9159695d8225a10715f9116d1d453a410b6 block=71069380 gas=49797
+  PauseScheduled pauseState=False eta=1797222144 actor=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events PauseScheduled (saw PauseScheduled): PASS
+  evidence: 344-core2-schedule-unpause.json
+[345 core2-execute-unpause-before-eta] outsider executePause REVERT ErrTimelockNotReady tx=0x5a33ff3017416ed4d6a5f733f4a0ca95c558fecaa52b735292b2e955fff39eba block=71069395
+  expected revert ErrTimelockNotReady: PASS
+  mined and reverted in block 71069395: PASS
+  not out of gas (23605 of 1500000): PASS
+  evidence: 345-core2-execute-unpause-before-eta.json

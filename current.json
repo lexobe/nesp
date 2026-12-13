@@ -370,7 +370,7 @@
           }
         }
       },
-      "stage": "part-a",
+      "stage": "part-b",
       "status": "running",
       "started": "2026-12-12T03:56:50+00:00",
       "attempts": {},
@@ -386,6 +386,12 @@
           "at": "2026-12-12T04:09:38+00:00",
           "actions_run": "https://github.com/lexobe/nesp/actions/runs/48927864466",
           "note": "journey part a passed (journey-a-20261212T035832.log)"
+        },
+        {
+          "stage": "part-b",
+          "at": "2026-12-13T04:22:29+00:00",
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/49066163274",
+          "note": "journey part b passed (journey-b-20261213T042201.log)"
         }
       ],
       "jobs": [
@@ -410,7 +416,7 @@
       ],
       "issue": 20,
       "audit_start_block": 70629710,
-      "updated": "2026-12-13T04:22:00+00:00",
+      "updated": "2026-12-13T04:22:29+00:00",
       "contracts": {
         "core": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
         "token": "0x17b4d9a74e867f97ad91fc1588340cfac384c385",
@@ -501,18 +507,12 @@
         ]
       },
       "event": {
-        "key": "bs-202612120356-3c68703:waiting:b:1797134773",
-        "summary": "part b waits for pauseEta 1797134773 (2026-12-13 04:06:13 UTC); chain time 1797048580",
-        "at": "2026-12-12T04:09:40+00:00",
-        "actions_run": "https://github.com/lexobe/nesp/actions/runs/48927864466"
-      },
-      "waiting": {
-        "part": "b",
-        "pause_eta": 1797134773,
-        "chain_time": 1797048580,
-        "at": "2026-12-12T04:09:40+00:00"
+        "key": "bs-202612120356-3c68703:stage:part-b",
+        "summary": "journey part b passed (journey-b-20261213T042201.log)",
+        "at": "2026-12-13T04:22:29+00:00",
+        "actions_run": "https://github.com/lexobe/nesp/actions/runs/49066163274"
       }
     }
   },
-  "updated": "2026-12-13T04:22:00+00:00"
+  "updated": "2026-12-13T04:22:29+00:00"
 }
