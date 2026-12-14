@@ -33,10 +33,10 @@
   },
   "nonce_next": {
     "gov": 79,
-    "client": 203,
+    "client": 206,
     "contractor": 109,
     "newgov": 11,
-    "outsider": 127,
+    "outsider": 128,
     "feeto": 5
   },
   "attach_block": 70629721,
@@ -1791,6 +1791,30 @@
       "nonce": 126,
       "hash": "0x5a33ff3017416ed4d6a5f733f4a0ca95c558fecaa52b735292b2e955fff39eba",
       "block": 71069395
+    },
+    "core2-execute-unpause": {
+      "role": "outsider",
+      "nonce": 127,
+      "hash": "0x6c6b4a65e315f137bc353fea5c49bbb2747bcbc3301e47e883777086d455ecf8",
+      "block": 71501384
+    },
+    "core2-deposit-after-unpause": {
+      "role": "client",
+      "nonce": 203,
+      "hash": "0x409e06907e9763e537a703aafbf24f267a7924fb36f4145710d5adff2ac366fc",
+      "block": 71501409
+    },
+    "core2-client-cancel-after-unpause": {
+      "role": "client",
+      "nonce": 204,
+      "hash": "0xe8835e969e4bf3c445d85676d7fd17b06bd99ce1230daf4f7ad8578b7ec67e6b",
+      "block": 71501421
+    },
+    "core2-client-withdraw-after-unpause": {
+      "role": "client",
+      "nonce": 205,
+      "hash": "0x88fab2feeb9ea7fbc5017705f04cd31cbc447669eda9adcacb46520f8ceaf5b0",
+      "block": 71501434
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",

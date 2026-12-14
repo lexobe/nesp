@@ -1442,3 +1442,29 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x3265
   evidence: 345-core2-execute-unpause-before-eta.json
 [346 core2-unpause-eta] call pauseEta()(uint256)  -> 1797222144 [1.797e9]
 [recover] 0 unrecorded transaction(s) since block 71069416: []
+[347 wait] until 1797222144, block time 1797222127 -> 1797222145
+[348 core2-execute-unpause] outsider executePause ok tx=0x6c6b4a65e315f137bc353fea5c49bbb2747bcbc3301e47e883777086d455ecf8 block=71501384 gas=26357
+  PauseExecuted paused=False actor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events PauseExecuted (saw PauseExecuted): PASS
+  evidence: 348-core2-execute-unpause.json
+[349 core2-unpaused] paused  = false, want false: PASS
+[350 core2-no-pending-eta] pauseEta  = 0, want 0: PASS
+[351 core2-no-pending-flag] pendingPause  = false, want false: PASS
+[352 core2-final-governance] governance  = 0x91dD932de72414e6f0A510eF17695e6a2Ce63077, want 0x91dD932de72414e6f0A510eF17695e6a2Ce63077: PASS
+[353 core-never-paused] paused  = false, want false: PASS
+[354 core-final-governance] governance  = 0xf78137cDb920BF021ffCe964bf4D48E729991DCA, want 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: PASS
+[355 core2-deposit-after-unpause] client depositEscrow ok tx=0x409e06907e9763e537a703aafbf24f267a7924fb36f4145710d5adff2ac366fc block=71501409 gas=56039
+  EscrowDeposited orderId=1 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.newEscrow=1000000000000: PASS
+  evidence: 355-core2-deposit-after-unpause.json
+[356 core2-client-cancel-after-unpause] client cancelOrder ok tx=0xe8835e969e4bf3c445d85676d7fd17b06bd99ce1230daf4f7ad8578b7ec67e6b block=71501421 gas=58152
+  BalanceCredited orderId=1 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=1 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.amount=1000000000000: PASS
+  evidence: 356-core2-client-cancel-after-unpause.json
+[357 core2-client-withdraw-after-unpause] client withdraw ok tx=0x88fab2feeb9ea7fbc5017705f04cd31cbc447669eda9adcacb46520f8ceaf5b0 block=71501434 gas=33137
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  evidence: 357-core2-client-withdraw-after-unpause.json
