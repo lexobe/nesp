@@ -1,0 +1,88 @@
+Compiling 61 files with Solc 0.8.24
+Solc 0.8.24 finished in 2.27s
+Compiler run successful with warnings:
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> CONTRACTS/NESP.sol
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/BaseTest.t.sol:275:5:
+    |
+275 |     function _assertState(uint256 orderId, OrderState expectedState) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/BaseTest.t.sol:283:5:
+    |
+283 |     function _assertEscrow(uint256 orderId, uint256 expectedEscrow) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/BaseTest.t.sol:291:5:
+    |
+291 |     function _assertWithdrawable(address tokenAddr, address account, uint256 expectedAmount) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/BaseTest.t.sol:299:5:
+    |
+299 |     function _assertETHBalance(address account, uint256 expectedBalance) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/BaseTest.t.sol:306:5:
+    |
+306 |     function _assertTokenBalance(address account, uint256 expectedBalance) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+  --> TESTS/onchain/OnchainReplay.t.sol:28:5:
+   |
+28 |     function _replayFiles() internal returns (string[] memory files) {
+   |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/onchain/OnchainReplay.t.sol:129:5:
+    |
+129 |     function _checkLogs(string memory s, string memory label) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> CONTRACTS/interfaces/INESP.sol
+
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:379:9:
+    |
+379 |         bytes calldata proposerSig,
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:380:9:
+    |
+380 |         bytes calldata acceptorSig
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Analysing contracts...
+Running tests...
+
+Ran 1 test for TESTS/onchain/OnchainReplay.t.sol:OnchainReplayTest
+[PASS] test_ReplayMatchesChain() (gas: 84218290)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 227.73ms (227.38ms CPU time)
+
+Ran 1 test suite in 228.44ms (227.73ms CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
+
+╭----------------------------------------+-------------------+-------------------+-------------------+-----------------╮
+| File                                   | % Lines           | % Statements      | % Branches        | % Funcs         |
++======================================================================================================================+
+| CONTRACTS/core/NESPCore.sol            | 100.00% (261/261) | 100.00% (344/344) | 100.00% (109/109) | 100.00% (33/33) |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| CONTRACTS/mocks/AlwaysYesValidator.sol | 100.00% (1/1)     | 100.00% (1/1)     | N/A (0/0)         | 100.00% (1/1)   |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| CONTRACTS/mocks/MockERC1271Wallet.sol  | 100.00% (22/22)   | 100.00% (20/20)   | 100.00% (8/8)     | 100.00% (6/6)   |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| CONTRACTS/mocks/MockERC20.sol          | 100.00% (2/2)     | 100.00% (1/1)     | N/A (0/0)         | 100.00% (2/2)   |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| Total                                  | 100.00% (286/286) | 100.00% (366/366) | 100.00% (117/117) | 100.00% (42/42) |
+╰----------------------------------------+-------------------+-------------------+-------------------+-----------------╯
+Warning: optimizer settings and `viaIR` have been disabled for accurate coverage reports.
+If you encounter "stack too deep" errors, consider using `--ir-minimum` which enables `viaIR` with minimum optimization resolving most of the errors.
+See more: https://book.getfoundry.sh/guides/best-practices/stack-too-deep

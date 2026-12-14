@@ -3,7 +3,7 @@
   "commit": "3c68703d2ef604c8d057a341c776738d3d6c01fb",
   "ci_run": "48639263182",
   "runtime_sha256": "5feaf6c353f5a3ad3298bac530b2331036bd1d1229e76c2a2ef712b4ce55d8fc",
-  "stage": "part-c",
+  "stage": "replayed",
   "status": "running",
   "started": "2026-12-12T03:56:50+00:00",
   "attempts": {},
@@ -31,6 +31,12 @@
       "at": "2026-12-14T04:22:37+00:00",
       "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398",
       "note": "journey part c passed (journey-c-20261214T042207.log)"
+    },
+    {
+      "stage": "replayed",
+      "at": "2026-12-14T04:22:43+00:00",
+      "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398",
+      "note": "replay under forge coverage: | Total                                  | 100.00% (286/286) | 100.00% (366/366) | 100.00% (117/117) | 100.00% (42/42) |"
     }
   ],
   "jobs": [
@@ -61,7 +67,7 @@
   ],
   "issue": 20,
   "audit_start_block": 70629710,
-  "updated": "2026-12-14T04:22:37+00:00",
+  "updated": "2026-12-14T04:22:43+00:00",
   "contracts": {
     "core": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
     "token": "0x17b4d9a74e867f97ad91fc1588340cfac384c385",
@@ -152,9 +158,15 @@
     ]
   },
   "event": {
-    "key": "bs-202612120356-3c68703:stage:part-c",
-    "summary": "journey part c passed (journey-c-20261214T042207.log)",
-    "at": "2026-12-14T04:22:37+00:00",
+    "key": "bs-202612120356-3c68703:stage:replayed",
+    "summary": "replay under forge coverage: | Total                                  | 100.00% (286/286) | 100.00% (366/366) | 100.00% (117/117) | 100.00% (42/42) |",
+    "at": "2026-12-14T04:22:43+00:00",
     "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398"
+  },
+  "replay": {
+    "export": "export-replay: 347 steps (289 transactions, 110 mined reverts), runtime code of 9 contracts matches the build -> /home/runner/work/nesp/nesp/TESTS/onchain/runs/testnet-bs-202612120356-3c68703.json",
+    "core": "| CONTRACTS/core/NESPCore.sol            | 100.00% (261/261) | 100.00% (344/344) | 100.00% (109/109) | 100.00% (33/33) |",
+    "total": "| Total                                  | 100.00% (286/286) | 100.00% (366/366) | 100.00% (117/117) | 100.00% (42/42) |",
+    "exit": 0
   }
 }
