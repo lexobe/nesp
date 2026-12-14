@@ -1,7 +1,7 @@
 {
   "network": "base-sepolia",
   "chain_id": 84532,
-  "active": "bs-202612120356-3c68703",
+  "active": null,
   "runs": {
     "bs-202612091955-8a368eb": {
       "commit": "8a368eb945df3e66aa7ad954b1a859ab2ec47cda",
@@ -370,8 +370,8 @@
           }
         }
       },
-      "stage": "swept",
-      "status": "running",
+      "stage": "done",
+      "status": "done",
       "started": "2026-12-12T03:56:50+00:00",
       "attempts": {},
       "history": [
@@ -410,6 +410,12 @@
           "at": "2026-12-14T04:22:56+00:00",
           "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398",
           "note": "[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 890664860277907 wei tx=0x4cc21f4ee2d252cdf88e81d30f0f6e2624994d98d6b39c54f4318f328d9e0876, contractor 303801658108464 wei tx=0x027a289565851ae9821ca6eb8cc4cb3b7ecb721a0a0c4f4055f3a2fe2aa69fa5, newgov 16989943069980 wei tx=0x9946e8b1a6809e6d9d3fb17d51d0cb5541405bf726879dc0654f4e1332f4e326, outsider 390025072918395 wei tx=0x4c94f905c3d7c89a6884ee8faeb592c462cf2f7d385352b8a595875ceedd9504, feeto 73687306852547 wei tx=0x71f8ec9f29b2c3481cfbd485461d42fd7f45e1ae570dd86aa3dffbe6f1680c4b"
+        },
+        {
+          "stage": "done",
+          "at": "2026-12-14T04:22:58+00:00",
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398",
+          "note": "final state recorded"
         }
       ],
       "jobs": [
@@ -440,7 +446,7 @@
       ],
       "issue": 20,
       "audit_start_block": 70629710,
-      "updated": "2026-12-14T04:22:56+00:00",
+      "updated": "2026-12-14T04:22:58+00:00",
       "contracts": {
         "core": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
         "token": "0x17b4d9a74e867f97ad91fc1588340cfac384c385",
@@ -531,9 +537,9 @@
         ]
       },
       "event": {
-        "key": "bs-202612120356-3c68703:stage:swept",
-        "summary": "[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 890664860277907 wei tx=0x4cc21f4ee2d252cdf88e81d30f0f6e2624994d98d6b39c54f4318f328d9e0876, contractor 303801658108464 wei tx=0x027a289565851ae9821ca6eb8cc4cb3b7ecb721a0a0c4f4055f3a2fe2aa69fa5, newgov 16989943069980 wei tx=0x9946e8b1a6809e6d9d3fb17d51d0cb5541405bf726879dc0654f4e1332f4e326, outsider 390025072918395 wei tx=0x4c94f905c3d7c89a6884ee8faeb592c462cf2f7d385352b8a595875ceedd9504, feeto 73687306852547 wei tx=0x71f8ec9f29b2c3481cfbd485461d42fd7f45e1ae570dd86aa3dffbe6f1680c4b",
-        "at": "2026-12-14T04:22:56+00:00",
+        "key": "bs-202612120356-3c68703:done",
+        "summary": "all stages passed",
+        "at": "2026-12-14T04:22:58+00:00",
         "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398"
       },
       "replay": {
@@ -541,8 +547,34 @@
         "core": "| CONTRACTS/core/NESPCore.sol            | 100.00% (261/261) | 100.00% (344/344) | 100.00% (109/109) | 100.00% (33/33) |",
         "total": "| Total                                  | 100.00% (286/286) | 100.00% (366/366) | 100.00% (117/117) | 100.00% (42/42) |",
         "exit": 0
+      },
+      "final": {
+        "chain_time": 1797222177,
+        "block": 71501545,
+        "balances_wei": {
+          "gov": "4615591563335256",
+          "client": "9873986751751",
+          "contractor": "9873986751751",
+          "newgov": "9873986751751",
+          "outsider": "9873986751751",
+          "feeto": "9873985767938"
+        },
+        "core": {
+          "address": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
+          "governance": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+          "paused": "false",
+          "pauseEta": "0",
+          "pendingPause": "false"
+        },
+        "core2": {
+          "address": "0x1fc2a435366aa6015c6c5aa985cf6d06095338fd",
+          "governance": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+          "paused": "false",
+          "pauseEta": "0",
+          "pendingPause": "false"
+        }
       }
     }
   },
-  "updated": "2026-12-14T04:22:56+00:00"
+  "updated": "2026-12-14T04:22:58+00:00"
 }
