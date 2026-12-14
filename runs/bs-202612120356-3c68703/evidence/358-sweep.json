@@ -1,0 +1,43 @@
+{
+  "label": "sweep",
+  "to": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+  "fee_reserve_wei": "10000000000000",
+  "rows": [
+    {
+      "role": "client",
+      "balance_wei": "900664860277907",
+      "swept_wei": "890664860277907",
+      "tx": "0x4cc21f4ee2d252cdf88e81d30f0f6e2624994d98d6b39c54f4318f328d9e0876",
+      "ok": true
+    },
+    {
+      "role": "contractor",
+      "balance_wei": "313801658108464",
+      "swept_wei": "303801658108464",
+      "tx": "0x027a289565851ae9821ca6eb8cc4cb3b7ecb721a0a0c4f4055f3a2fe2aa69fa5",
+      "ok": true
+    },
+    {
+      "role": "newgov",
+      "balance_wei": "26989943069980",
+      "swept_wei": "16989943069980",
+      "tx": "0x9946e8b1a6809e6d9d3fb17d51d0cb5541405bf726879dc0654f4e1332f4e326",
+      "ok": true
+    },
+    {
+      "role": "outsider",
+      "balance_wei": "400025072918395",
+      "swept_wei": "390025072918395",
+      "tx": "0x4c94f905c3d7c89a6884ee8faeb592c462cf2f7d385352b8a595875ceedd9504",
+      "ok": true
+    },
+    {
+      "role": "feeto",
+      "balance_wei": "83687306852547",
+      "swept_wei": "73687306852547",
+      "tx": "0x71f8ec9f29b2c3481cfbd485461d42fd7f45e1ae570dd86aa3dffbe6f1680c4b",
+      "ok": true
+    }
+  ],
+  "pass": true
+}
