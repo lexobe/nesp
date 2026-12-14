@@ -371,7 +371,7 @@
         }
       },
       "stage": "part-b",
-      "status": "waiting",
+      "status": "running",
       "started": "2026-12-12T03:56:50+00:00",
       "attempts": {},
       "history": [
@@ -412,11 +412,17 @@
           "started": "2026-12-13T04:21:59+00:00",
           "stage": "part-a",
           "scripts_commit": "3c68703d2ef604c8d057a341c776738d3d6c01fb"
+        },
+        {
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/49211681398",
+          "started": "2026-12-14T04:22:05+00:00",
+          "stage": "part-b",
+          "scripts_commit": "3c68703d2ef604c8d057a341c776738d3d6c01fb"
         }
       ],
       "issue": 20,
       "audit_start_block": 70629710,
-      "updated": "2026-12-13T04:22:32+00:00",
+      "updated": "2026-12-14T04:22:06+00:00",
       "contracts": {
         "core": "0x3265184df14cabee884be34219df15dfb6e7d3bd",
         "token": "0x17b4d9a74e867f97ad91fc1588340cfac384c385",
@@ -520,5 +526,5 @@
       }
     }
   },
-  "updated": "2026-12-13T04:22:32+00:00"
+  "updated": "2026-12-14T04:22:06+00:00"
 }
