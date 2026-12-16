@@ -89,8 +89,13 @@ jobs:
           SMT_TIMEOUT_MS: ${{ (matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit' || matrix.contract == 'SpecContractorAssignment' || matrix.contract == 'SpecLedgerSetContractor') && '600000' || inputs.smt_timeout_ms || '120000' }}
           CONTRACT: ${{ matrix.contract }}
         run: |
+          cmd=(TESTS/formal/run-smtchecker.sh "$CONTRACT")
+          if [[ "$CONTRACT" == SpecLedgerTimeoutSettle && "$SMT_TIMEOUT_MS" == 120000 && ! -e TESTS/formal/native-lock.json ]]; then
+            python3 -B TESTS/formal/test_timeout_settle.py
+            cmd=(python3 -B TESTS/formal/timeout_settle.py "$CONTRACT")
+          fi
           set +e
-          OUT_DIR=out/smtchecker TESTS/formal/run-smtchecker.sh "$CONTRACT" 2>&1 | tee run.log
+          OUT_DIR=out/smtchecker "${cmd[@]}" 2>&1 | tee run.log
           code=${PIPESTATUS[0]}
           set -e
           # run-smtchecker.sh pads the counts with runs of spaces
