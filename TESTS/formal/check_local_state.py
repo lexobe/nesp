@@ -19,10 +19,10 @@ from extract_model import block_end
 # Conservative integrity guard. Any semantic edit needs the projection argument
 # and negative controls reviewed again before these fingerprints are updated.
 PINS = {
-    "TESTS/formal/generated/NESPCoreModel.sol": "8351037b2c05fea51ef8f0aa1cf9bd26d3b052fe2ca9e0d0e3d4b727872de677",
-    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "8bb7cd882735229d8fa6a7d7c47859f30e5464d1f74d56aa909203e7d5a0f906",
-    "CONTRACTS/core/Types.sol": "abb833a7d4ee82dabfcfa6a2c113d7d1f2e11e7b71f81dd7532a77049951ed8b",
-    "CONTRACTS/interfaces/INESPEvents.sol": "60050b55166928aeb7d7f99089f236981a3964e5e41829d79258b57f4e93b32f",
+    "TESTS/formal/generated/NESPCoreModel.sol": "603f8ab04b0dd92e780b167ef12b9306feedf07bc2fe042a6c55f1aa74a8a497",
+    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "5e1169446b411cd82a361e14fa140cb82fb078bf6fbf508a59d855d9e1dda15e",
+    "CONTRACTS/core/Types.sol": "900934f01dd45891d17f837a80804f789624eef15bb8b8e0cce44f3ef4e5665c",
+    "CONTRACTS/interfaces/INESPEvents.sol": "853c31565cff1a76a02b6bd0e58b7ca40abbce41d70b3d4ef0ca9598130964c5",
     "TESTS/formal/LocalTimeoutSpec.sol": "55d2d596a6984f70a8655f0045a0861f90d458eed2cfbabc52df3a8601d9ebd6",
     "TESTS/formal/LocalForfeitSpec.sol": "632b3603e863c0c7577e88e1fd7328e0c1a2b62bd72ed47266851723eb6ec150",
 }
@@ -54,7 +54,7 @@ def walk(node):
             yield from walk(value)
 
 
-def check_ast(path, entry, expected):
+def ast_nodes(path):
     process = subprocess.run([os.environ.get("SOLC", "solc"), "--base-path", str(ROOT), "--ast-compact-json", str(path)],
                              capture_output=True, text=True, check=True)
     nodes = {}
@@ -62,6 +62,11 @@ def check_ast(path, entry, expected):
         if line.startswith("{"):
             tree = json.loads(line)
             nodes.update({node["id"]: node for node in walk(tree) if "id" in node})
+    return nodes
+
+
+def check_ast(path, entry, expected):
+    nodes = ast_nodes(path)
     start = [n["id"] for n in nodes.values() if n.get("nodeType") == "FunctionDefinition" and n.get("name") == entry]
     assert len(start) == 1, "entry not unique"
     seen, todo, storage = set(), start, set()
@@ -90,10 +95,49 @@ def check_ast(path, entry, expected):
     print(entry + " AST storage footprint: " + ", ".join(sorted(storage)))
 
 
+def check_repricing_frame(path):
+    """Structural supplement to the unchanged-window CHC assertions on the pinned lifecycle model."""
+    nodes = ast_nodes(path)
+    source = path.read_bytes()
+    tracked = {"_orders", "_granted"}
+    for entry, expected in {
+        "topUp": {"_orders[orderId].escrow", "_granted[orderId]"},
+        "decreaseAmount": {"_orders[orderId].escrow", "_orders[orderId].state", "_granted[orderId]"},
+    }.items():
+        todo = [n["id"] for n in nodes.values() if n.get("nodeType") == "FunctionDefinition"
+                and n.get("name") == entry]
+        assert len(todo) == 1
+        seen, writes = set(), set()
+        while todo:
+            ref = todo.pop()
+            if ref in seen:
+                continue
+            seen.add(ref)
+            for node in walk(nodes[ref]):
+                kind = node.get("nodeType")
+                assert kind != "InlineAssembly" and node.get("storageLocation") != "storage"
+                if kind == "FunctionCall":
+                    typ = node["expression"]["typeDescriptions"]["typeIdentifier"]
+                    assert "t_function_external" not in typ
+                target = nodes.get(node.get("referencedDeclaration"), {})
+                if target.get("nodeType") in ("FunctionDefinition", "ModifierDefinition"):
+                    todo.append(target["id"])
+                if node.get("lValueRequested") and any(
+                    child.get("nodeType") == "Identifier" and child.get("name") in tracked
+                    for child in walk(node)
+                ):
+                    start, size, _ = map(int, node["src"].split(":"))
+                    writes.add(source[start:start + size].decode())
+        assert writes == expected, f"{entry}: review order writes {sorted(writes)}"
+        print(entry + " AST order/grant write sites: " + ", ".join(sorted(writes)))
+
+
 def main():
+    if not __debug__: raise SystemExit("assertions disabled")
     for path, fingerprint in PINS.items():
         assert hashlib.sha256(norm((ROOT / path).read_text()).encode()).hexdigest() == fingerprint, "pinned source changed: " + path
     formal = ROOT / "TESTS/formal"
+    check_repricing_frame(formal / "generated/NESPCoreModel.sol")
     original = (formal / "DirectCreateSpec.sol").read_text()
     local = (formal / "LocalTimeoutSpec.sol").read_text()
     assert norm(unit(local, "proveLocalTimeout").split("{", 1)[0]) == norm("""
@@ -101,7 +145,12 @@ def main():
         uint256 contractorBalance, uint256 feeBalance, bool pausedBefore) external
     """), "D8 signature or modifiers changed"
     start = body(local, "proveLocalTimeout").index("_resetGhosts();")
-    assert norm(body(local, "proveLocalTimeout")[start:]) == norm(body(original, "proveSettleCreditsOnlyPartiesViaTimeout")), "D8 proof body changed"
+    # Local projection still checks D8 and D8-prime. The full model additionally
+    # checks exact state and revocation. Match the full body, including the addition.
+    extended = body(local, "proveLocalTimeout")[start:] + """
+        assert(!_granted[orderId] && _orders[orderId].state == OrderState.Settled);
+    """
+    assert norm(extended) == norm(body(original, "proveSettleCreditsOnlyPartiesViaTimeout")), "D8 proof body changed"
     assert norm(unit(local, "_resetGhosts")) == norm(unit(original, "_resetGhosts")), "ghost reset changed"
     expected_init = """
         _orders[orderId] = initial;
@@ -112,7 +161,7 @@ def main():
     """
     assert norm(body(local, "proveLocalTimeout")[:start]) == norm(expected_init), "D8 initializer changed"
     check_ast(formal / "LocalTimeoutSpec.sol", "proveLocalTimeout", {
-        "_orders", "_balances", "_locked", "paused", "modelDebitCount", "modelLastDebitFrom", "modelLastDebitAmount",
+        "_orders", "_granted", "_balances", "_locked", "paused", "modelDebitCount", "modelLastDebitFrom", "modelLastDebitAmount",
         "modelCreditCount", "modelLastCreditTo", "modelLastCreditAmount", "modelCreditsOutsideParties"})
 
     original = (formal / "EscrowLedgerSpec.sol").read_text()
@@ -123,7 +172,10 @@ def main():
     """), "P5 signature or modifiers changed"
     local_body = body(local, "proveLocalForfeit")
     start = local_body.index("(uint256 escrowBefore, bool expired) = _begin();")
-    assert norm(local_body[start:]) == norm(body(original, "proveTimeoutForfeit")), "P5 proof body changed"
+    extended = local_body[start:].replace("timeoutForfeit(ID);", """timeoutForfeit(ID);
+        assert(_order.state == OrderState.Forfeited && _order.escrow == 0 && !_granted[ID]);
+        assert(expired && modelCredited == 0 && modelDonated + modelLocked == escrowBefore);""")
+    assert norm(extended) == norm(body(original, "proveTimeoutForfeit")), "P5 proof body changed"
     expected_init = """
         _order = initial;
         nextOrderId = nextId;
@@ -136,9 +188,9 @@ def main():
     for name in ("_closed", "_expiredDispute", "_unissuedIsEmpty", "_before", "_issuedHasPolicy", "_begin"):
         assert norm(unit(local, name)) == norm(unit(original, name)), name + " helper changed"
     check_ast(formal / "LocalForfeitSpec.sol", "proveLocalForfeit", {
-        "_order", "_locked", "nextOrderId", "ID", "donationBalance", "lockedForfeitBalance",
+        "_order", "_granted", "_locked", "nextOrderId", "ID", "donationBalance", "lockedForfeitBalance",
         "modelDeposited", "modelCredited", "modelDonated", "modelLocked", "modelPaidOut"})
-    print("Both complete original proof bodies and arbitrary-state initializers match; projection justification remains a human argument.")
+    print("Both local bodies plus the exact #25 extensions and initializers match; projection justification remains a human argument.")
 
 
 if __name__ == "__main__":

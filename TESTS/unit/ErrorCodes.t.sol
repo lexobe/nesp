@@ -102,16 +102,17 @@ contract ErrorCodesTest is BaseTest {
 
         // 验证已结清
         _assertState(orderId, OrderState.Settled);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         // 尝试再次验收
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         // 尝试取消
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, 0);
 
         // 尝试发起争议
         vm.prank(client);
@@ -129,7 +130,7 @@ contract ErrorCodesTest is BaseTest {
         // thirdParty 尝试取消（只有 client/contractor 可以）
         vm.prank(thirdParty);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     /**
@@ -138,11 +139,12 @@ contract ErrorCodesTest is BaseTest {
     function test_ErrUnauthorized_ApproveReceipt() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
 
         // contractor 尝试验收（只有 client 可以）
         vm.prank(contractor);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
     }
 
     /**
@@ -179,7 +181,7 @@ contract ErrorCodesTest is BaseTest {
     }
 
     /**
-     * @notice 测试 ErrExpired: 评审超时后调用 approveReceipt
+     * @notice 测试 ErrExpired: 评审超时后调用 settle
      */
     function test_ErrExpired_ApproveReceipt() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
@@ -188,11 +190,12 @@ contract ErrorCodesTest is BaseTest {
         // 快进到评审超时
         Order memory order = core.getOrder(orderId);
         vm.warp(order.readyAt + order.revSec + 1);
+        uint256 expectedE3 = core.getOrder(orderId).escrow;
 
         // 尝试验收应该 revert
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE3);
     }
 
     /**
@@ -262,7 +265,7 @@ contract ErrorCodesTest is BaseTest {
         uint256 gasBefore = gasleft();
 
         vm.prank(thirdParty);
-        try core.cancelOrder(orderId) {
+        try core.cancelOrder(orderId, ESCROW_AMOUNT) {
             // 不应该成功
         } catch {
             // 预期 revert
@@ -287,11 +290,12 @@ contract ErrorCodesTest is BaseTest {
     function test_ErrorPriority_StateBeforeAuth() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         orderId = _executeHappyPath(); // 已结清
+        uint256 expectedE4 = core.getOrder(orderId).escrow;
 
         // 状态错误 + 权限错误 → 应该先返回 ErrInvalidState
         vm.prank(thirdParty);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE4);
     }
 
     /**
@@ -310,10 +314,11 @@ contract ErrorCodesTest is BaseTest {
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE5 = core.getOrder(orderId).escrow;
 
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE5);
 
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(client);
@@ -321,7 +326,7 @@ contract ErrorCodesTest is BaseTest {
 
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, 0);
     }
 
     /**
@@ -338,15 +343,16 @@ contract ErrorCodesTest is BaseTest {
         // 标记没收
         vm.prank(thirdParty);
         core.timeoutForfeit(orderId);
+        uint256 expectedE6 = core.getOrder(orderId).escrow;
 
         // 验证所有状态转换都被拒绝
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE6);
 
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, 0);
     }
 
     /**
@@ -357,15 +363,16 @@ contract ErrorCodesTest is BaseTest {
 
         // client 取消
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证所有状态转换都被拒绝
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(contractor);
         core.acceptOrder(orderId);
+        uint256 expectedE7 = core.getOrder(orderId).escrow;
 
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE7);
     }
 }

@@ -1,4 +1,4 @@
-# Base Sepolia 测试网 CI/CD（issues #13 / #20）
+# Base Sepolia 测试网 CI/CD（issues #13 / #20 / #25）
 
 本目录是 GitHub Actions 把 NESP 部署到 Base Sepolia（链 84532）并做公网验收的驱动。只用于公共测试网，没有主网入口，也不处理真实资金。
 
@@ -10,14 +10,14 @@
 | `.github/workflows/testnet-rehearsal.yml` | 改动流水线的 PR、手动 | `contents: read`，无密钥 | 在链 ID 84532 的本地 anvil 上用公开测试助记词完整预演 testnet.yml（`rehearse.sh`） |
 | `.github/workflows/formal.yml` | 改动合约或形式化的 PR、手动 | `contents: read`，无密钥 | 每个 Spec 合约跑一次 solc SMTChecker CHC；有反例或工具错误即失败，unknown 单列为未证明 |
 | `.github/workflows/testnet.yml` | CI 在 main 上成功（workflow_run）、每 2 小时定时、手动 | 见下 | 公网部署与验收 |
-| `.github/workflows/testnet-report.yml` | 由 testnet.yml 调用 | `issues: write`，无密钥 | 把运行的最新事件写到 #13，每个事件只写一次 |
+| `.github/workflows/testnet-report.yml` | 由 testnet.yml 调用 | `issues: write`，无密钥 | 把运行的最新事件写到对应 issue，每个事件只写一次 |
 
 testnet.yml 的作业：
 
 1. `gate`（`contents: read`、`actions: read`，无密钥）。所有新部署使用同一非秘密仓库变量 `TESTNET_CANDIDATE_COMMIT` 固定候选，且必须有该提交 push 到 main 时成功的 CI；从该运行下载字节码清单。未登记有效 pin 或显式候选不匹配时跳过新部署；活动运行恢复优先，不依赖新版 pin。读取状态分支后决定继续活动运行、部署已固定的新字节码，或不做操作。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟，时间锁到期后由下一次定时作业继续。
    `workflow_gate.py` 是工作流实际执行的完整只读顺序：先读取固定的 testnet-state/current 快照，再决定恢复或新部署。活动/限定恢复路径不解析或校验任何新 pin；需要签名时仅验证该 run 原提交在 main、记录的 CI 为同提交成功 main push，下载它的真实 CI 清单并与运行清单/运行码匹配，精确检出原提交。没有恢复任务时才检查共同 pin、新提交 main 祖先/成功 push CI 及其真实清单。两种路径任一不满足自身来源验证均不签名，坏新候选不会卡住旧恢复。状态分支没有保护，记录本身不构成信任来源。
 2. `deploy` 与 `run`（环境 `base-sepolia`，`contents: write` 只为推送状态分支，`actions: read` 只为下载清单）。只有这两个作业读得到环境密钥。`deploy` 部署、校验、给角色拨款后停止；`run` 继续 journey，直到完成或遇到时间锁。
-3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到 #13。
+3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到该次运行的 issue，未标注版本的旧运行仍为 #13。
 
 环境 `base-sepolia` 的部署分支策略只允许 main，所以 PR、fork 和其他分支的作业拿不到密钥。工作流整体 `concurrency: nesp-base-sepolia`，同一时间只有一个运行在签名。第三方 action 都固定到提交 SHA，Foundry 固定为 v1.10.1。
 
@@ -63,7 +63,15 @@ new -> attached -> part-a -> part-b -> part-c -> replayed -> swept -> done
 
 `TESTS/onchain/budget.json` 是全流程预演实测的 gas、交易数、最大 gas 上限和转出 ETH（`measure_budget.py` 生成）。`nespv budget base-sepolia` 按费率上限 0.05 gwei、1.3 倍 gas 余量、每笔 L1 费用（预言机上界，不低于 1e12 wei）乘 1.5 算出 gov 需要的总额。
 
-## #20 串行候选与持久队列
+## #25 发布顺序
+
+新版使用 `release.json` 的 issue=25 和前序 `bs-202612120356-3c68703`。候选的源码、清单和成功 push CI 绑定到同一个受审 main 提交。现有活动运行优先恢复，旧 #13、#20 的地址、记录、回放和历史报告保持隔离。
+
+#20 的部署提交为 `3c68703d2ef604c8d057a341c776738d3d6c01fb`，执行工作流为 49211681398，终态快照为 `23e1fd1376274b92dfbbcc2e658148b8e106a323`，终态区块为 71501545。按 [公开审计恢复](AUDIT-RECOVERY.md) 运行独立的仅审计工作流，以该次 `final-public-audit` 和真实非作者最终签收为依据，由维护者通过 PR 登记 `acceptances/bs-202612120356-3c68703.json`。仅有 done/done、原执行的收据审计或本机证明都不足以通过门禁。
+
+在登记和候选均获审合并、对应 main push CI 成功后，才可固定新版候选。沿用原有保护环境、预算、唯一活动运行、两期 86400 秒时间锁和全回放覆盖要求。每次公网验收独立创建运行与地址。预演仅在回环 RPC 且禁用状态推送时免查公网前序，报告归属仍取本版 issue。旧版 `release_watch.py` 只供原 #20 队列使用，不用于启动 #25。
+
+## #20 串行候选与持久队列（历史）
 
 全局锁、单个 `active` 和六个共享签名账户保持不变。`release.json` 要求
 `bs-202612091955-8a368eb` 的 stage/status 为 done，且最后一次工作流（含回执审计和报告）成功，

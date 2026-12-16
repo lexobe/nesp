@@ -1,6 +1,6 @@
 # Cancel and refund
 
-Either party can cancel an order that nobody has started. Once work starts, the contractor can still cancel, but the client can only cancel after the due window has passed without delivery. After the contractor marks the order ready, only the contractor can cancel, and only within the review window. Every cancellation credits the full escrow back to the client, who withdraws it.
+Either party can cancel an order that nobody has started. Once work starts, the contractor can still cancel, but the client can only cancel after the due window has passed without delivery. After the contractor marks the order ready, only the contractor can cancel, in the open review or dispute window. Check the current escrow, including zero. The review or dispute deadline closes cancellation at equality. Only a positive refund credits the client. A reduction to zero uses the same cancellation path and sets viaDecrease. A free completion is Settled.
 
 ## Sub-features
 
@@ -13,7 +13,7 @@ Either party can cancel an order that nobody has started. Once work starts, the 
 
 ## How to get to it (user POV)
 
-- The client's or contractor's wallet calls `cancelOrder(orderId)`.
+- The client's or contractor's wallet calls `cancelOrder(orderId, expectedE)`.
 - The client's wallet calls `withdraw(tokenAddr)` to collect refunds.
 
 ## Driving it with nespv
@@ -33,10 +33,10 @@ Preconditions:
 - **Cancel before acceptance.** An outsider is refused. The contractor cancels order 1, the escrow is credited to the client as `Refund`, and a second cancel is refused because the order is closed.
 
   ```bash
-  $NESPV expect-revert outsider-cancel ErrUnauthorized outsider core "cancelOrder(uint256)" 1
-  $NESPV send contractor-cancel-1 contractor core "cancelOrder(uint256)" 1 --events BalanceCredited,Cancelled --expect BalanceCredited.to=client --expect BalanceCredited.kind=Refund --expect Cancelled.cancelledBy=contractor
+  $NESPV expect-revert outsider-cancel ErrUnauthorized outsider core "cancelOrder(uint256,uint256)" 1 1000000000000000000
+  $NESPV send contractor-cancel-1 contractor core "cancelOrder(uint256,uint256)" 1 1000000000000000000 --events BalanceCredited,Cancelled --expect BalanceCredited.to=client --expect BalanceCredited.kind=Refund --expect Cancelled.cancelledBy=contractor
   $NESPV check-order order-1 1 state=Cancelled
-  $NESPV expect-revert cancel-again ErrInvalidState client core "cancelOrder(uint256)" 1
+  $NESPV expect-revert cancel-again ErrInvalidState client core "cancelOrder(uint256,uint256)" 1 0
   ```
 
 - **Cancel while executing and while reviewing.** The contractor accepts orders 2, 3 and 4 and marks 4 ready. The client cannot cancel order 2 before its due window ends. The contractor cancels order 3 at once. The client cannot cancel order 4 in review. After one day the client cancels order 2, the contractor can no longer cancel order 4, and order 4 settles on timeout instead.
@@ -46,12 +46,12 @@ Preconditions:
   $NESPV send accept-3 contractor core "acceptOrder(uint256)" 3 --events Accepted
   $NESPV send accept-4 contractor core "acceptOrder(uint256)" 4 --events Accepted
   $NESPV send ready-4 contractor core "markReady(uint256)" 4 --events ReadyMarked
-  $NESPV expect-revert client-cancel-early ErrInvalidState client core "cancelOrder(uint256)" 2
-  $NESPV send contractor-cancel-3 contractor core "cancelOrder(uint256)" 3 --events BalanceCredited,Cancelled --expect BalanceCredited.to=client
-  $NESPV expect-revert client-cancel-reviewing ErrUnauthorized client core "cancelOrder(uint256)" 4
+  $NESPV expect-revert client-cancel-early ErrInvalidState client core "cancelOrder(uint256,uint256)" 2 1000000000000000000
+  $NESPV send contractor-cancel-3 contractor core "cancelOrder(uint256,uint256)" 3 1000000000000000000 --events BalanceCredited,Cancelled --expect BalanceCredited.to=client
+  $NESPV expect-revert client-cancel-reviewing ErrUnauthorized client core "cancelOrder(uint256,uint256)" 4 1000000000000000000
   $NESPV warp 86400
-  $NESPV send client-cancel-2 client core "cancelOrder(uint256)" 2 --events BalanceCredited,Cancelled --expect Cancelled.cancelledBy=client
-  $NESPV expect-revert contractor-cancel-review-expired ErrExpired contractor core "cancelOrder(uint256)" 4
+  $NESPV send client-cancel-2 client core "cancelOrder(uint256,uint256)" 2 1000000000000000000 --events BalanceCredited,Cancelled --expect Cancelled.cancelledBy=client
+  $NESPV expect-revert contractor-cancel-review-expired ErrExpired contractor core "cancelOrder(uint256,uint256)" 4 1000000000000000000
   $NESPV send timeout-4 outsider core "timeoutSettle(uint256)" 4 --events BalanceCredited,Settled --expect BalanceCredited.to=contractor
   ```
 

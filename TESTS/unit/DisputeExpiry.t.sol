@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
-import {SigTestBase} from "../SigTestBase.sol";
+import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
 import {OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
@@ -24,17 +24,15 @@ contract FeeOnExitToken is ERC20 {
     }
 }
 
-contract DisputeExpiryTest is SigTestBase {
-    uint256 internal buyerPk = 0xB1;
-    uint256 internal sellerPk = 0x5E;
+contract DisputeExpiryTest is BaseTest {
     address internal buyer;
     address internal seller;
     address internal treasury;
 
     function setUp() public override {
         super.setUp();
-        buyer = vm.addr(buyerPk);
-        seller = vm.addr(sellerPk);
+        buyer = client;
+        seller = contractor;
         vm.deal(buyer, INITIAL_BALANCE);
         token.mint(buyer, INITIAL_BALANCE);
         treasury = makeAddr("treasury");
@@ -72,70 +70,41 @@ contract DisputeExpiryTest is SigTestBase {
         core.timeoutForfeit(orderId);
     }
 
-    function test_SettleWithSigs_RevertAtDisputeExpiry_EvenIfSigDeadlineLater() public {
-        uint256 id = _disputed(address(0));
-        vm.warp(_expiry(id));
-        Settlement memory s = _settlement(id, 5 ether, buyer, buyerPk, seller, sellerPk, block.timestamp + 30 days);
-
-        vm.expectRevert(NESPCore.ErrExpired.selector);
-        _submit(s);
-
-        vm.prank(thirdParty);
-        core.timeoutForfeit(id);
-        assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Forfeited));
-    }
-
-    function test_SettleWithSigs_OneSecondBeforeExpiry_Succeeds() public {
+    function test_AcceptOneSecondBeforeExpiry() public {
         uint256 id = _disputed(address(0));
         vm.warp(_expiry(id) - 1);
-        Settlement memory s = _settlement(id, 5 ether, buyer, buyerPk, seller, sellerPk, block.timestamp + 30 days);
-
-        _submit(s);
-        assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
-        assertEq(core.donationBalance(address(0)), 0, "nothing forfeited");
-    }
-
-    function test_SettleWithSigs_RevertAtExpiry_DisputeFromExecuting() public {
+        vm.prank(seller);
+        core.decreaseAmount(id, ESCROW_AMOUNT, 5 ether);
         vm.prank(buyer);
-        uint256 id = core.createAndDeposit{value: ESCROW_AMOUNT}(
-            address(0), seller, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0, ESCROW_AMOUNT
-        );
-        vm.prank(seller);
-        core.acceptOrder(id);
-        vm.prank(seller);
-        core.raiseDispute(id);
-
-        vm.warp(_expiry(id));
-        Settlement memory s = _settlement(id, 1 ether, seller, sellerPk, buyer, buyerPk, block.timestamp + 1 days);
-        vm.expectRevert(NESPCore.ErrExpired.selector);
-        _submit(s);
+        core.settle(id, 5 ether);
+        assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
+        assertEq(core.donationBalance(address(0)), 0);
     }
 
-    function testFuzz_SettleWithSigs_RevertAfterExpiry(uint256 delay, uint256 a, bool buyerProposes) public {
-        delay = bound(delay, 0, 365 days);
-        a = bound(a, 0, ESCROW_AMOUNT);
+    function testFuzz_ExpiredDisputeRejectsBothDirections(uint256 delay, uint256 a, bool buyerProposes) public {
         uint256 id = _disputed(address(0));
-        vm.warp(_expiry(id) + delay);
-        Settlement memory s = buyerProposes
-            ? _settlement(id, a, buyer, buyerPk, seller, sellerPk, block.timestamp + 1 days)
-            : _settlement(id, a, seller, sellerPk, buyer, buyerPk, block.timestamp + 1 days);
-
+        vm.warp(_expiry(id) + bound(delay, 0, 365 days));
+        a = bound(a, 1, ESCROW_AMOUNT);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        _submit(s);
-
+        if (buyerProposes) {
+            vm.prank(buyer);
+            core.depositEscrow{value: a}(id, ESCROW_AMOUNT, a);
+        } else {
+            vm.prank(seller);
+            core.decreaseAmount(id, ESCROW_AMOUNT, ESCROW_AMOUNT - a);
+        }
         core.timeoutForfeit(id);
-        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT, "escrow forfeited");
-        assertEq(core.withdrawableOf(address(0), buyer), 0, "buyer credited");
-        assertEq(core.withdrawableOf(address(0), seller), 0, "seller credited");
+        assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
+        assertEq(core.withdrawableOf(address(0), buyer), 0);
+        assertEq(core.withdrawableOf(address(0), seller), 0);
     }
 
     function test_AfterExpiry_OnlyGovernanceCanTakeEscrow() public {
         uint256 id = _forfeited(address(0));
         assertEq(core.donationBalance(address(0)), ESCROW_AMOUNT);
 
-        Settlement memory s = _settlement(id, 5 ether, buyer, buyerPk, seller, sellerPk, block.timestamp + 1 days);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        _submit(s);
+        core.settle(id, 5 ether);
 
         address[3] memory others = [buyer, seller, thirdParty];
         for (uint256 i = 0; i < others.length; i++) {

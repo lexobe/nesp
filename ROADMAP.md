@@ -13,7 +13,7 @@ M2 — ERC Draft Stabilization
 M3 — Reference Implementation (alpha)
 - Implement core state machine and invariants
 - Foundry tests for §10 cases
-- EIP-712/1271 settlement flow
+- Direct settlement and explicit repricing (#24). Historical signatures remain version-bound.
 
 M4 — Integrations & UX
 - Optional 2771/4337 subject resolution examples

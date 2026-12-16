@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""D8 by decomposition: approveReceipt and timeoutSettle credit only the order's client, contractor and feeRecipient.
+"""D8 by decomposition: settle and timeoutSettle credit only the order's client, contractor and feeRecipient.
 
-D8 (TESTS/formal/README.md) is the assert modelCreditsOutsideParties == 0 in SpecApprovePayouts (line 231) and
-SpecTimeoutPayouts (line 241) of DirectCreateSpec.sol. CHC proves it for approveReceipt at 600 s, but leaves it unknown
-for timeoutSettle at every budget tried (up to 7200 s), and leaves unknown a lemma that calls _settle with no guard.
-The fee arithmetic in _settle (a product and a division) is the likely cause. D8 does not depend on any amount, so
+D8 checks modelCreditsOutsideParties == 0 in SpecApprovePayouts and SpecTimeoutPayouts.
+For the current CHC results see TESTS/formal/README.md. D8 does not depend on any amount, so
 it is argued here in two parts that leave the arithmetic out:
 
   C  (CHC, TESTS/formal/SettlePartiesSpec.sol) From any state the env* setters reach, _credit(orderId, _orders[orderId].X, token,
@@ -60,9 +58,9 @@ from extract_model import block_end  # noqa: E402
 
 MODEL = ROOT / "TESTS/formal/generated/NESPCoreModel.sol"
 SPEC = ROOT / "TESTS/formal/DirectCreateSpec.sol"
-ENTRIES = {"approveReceipt": "SpecApprovePayouts", "timeoutSettle": "SpecTimeoutPayouts"}
-PINNED_MODEL = ("approveReceipt", "timeoutSettle", "nonReentrant", "_settle", "_credit", "_modelRecordCredit")
-PIN = "0b0943da2c10a839ffb8e98de6952c56e7149693cc1c2c51f0a67564ede59c46"  # at fd772e2 (model) and the spec as of issue #13
+ENTRIES = {"settle": "SpecApprovePayouts", "timeoutSettle": "SpecTimeoutPayouts"}
+PINNED_MODEL = ("_checkAmountWindow", "_deadline", "settle", "timeoutSettle", "nonReentrant", "_settle", "_credit", "_modelRecordCredit")
+PIN = "58ef08c97267050f8a513c45f3471eaf33e59e07f8dea0504ce52b133e563447"  # issue #25 full escrow only, refunds via _cancel
 COUNTER = "modelCreditsOutsideParties"
 PARTIES = ("client", "contractor", "feeRecipient")
 CONDITION = " && ".join("to != _orders[orderId].%s" % p for p in PARTIES)
@@ -279,9 +277,11 @@ def main(argv):
             problems.append("S4: contract %s not found" % contract)
             continue
         text = spec[m.start():block_end(spec, m.start())]
-        fn = re.search(r"function (\w+)\(uint256 orderId\) external \{", text)
+        extra = ", uint256 expectedE" if entry == "settle" else ""
+        args = "orderId, expectedE" if entry == "settle" else "orderId"
+        fn = re.search(r"function (\w+)\(uint256 orderId" + extra + r"\) external \{", text)
         body = norm(text[fn.end():]) if fn else ""
-        want = norm("_resetGhosts(); %s(orderId); assert(%s == 0);" % (entry, COUNTER))
+        want = norm("_resetGhosts(); %s(%s); assert(%s == 0);" % (entry, args, COUNTER))
         if not body.startswith(want) or assigned(text, COUNTER):
             problems.append("S4: %s does not reset, call %s once and assert %s == 0 first" % (contract, entry, COUNTER))
         else:

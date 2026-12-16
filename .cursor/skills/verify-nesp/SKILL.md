@@ -1,6 +1,6 @@
 ---
 name: verify-nesp
-description: "Drive NESPCore on a private Anvil the way a client and a contractor do: create an order, escrow ETH, accept, mark ready, approve, cancel, and withdraw. Use when a change touches CONTRACTS/core/NESPCore.sol order flow, escrow, settlement, or withdraw and the proof has to be real transactions, not a forge test."
+description: "Drive NESPCore on a private Anvil the way a client and a contractor do: create an order, escrow ETH, accept, mark ready, settle, cancel, and withdraw. Use when a change touches CONTRACTS/core/NESPCore.sol order flow, escrow, settlement, or withdraw and the proof has to be real transactions, not a forge test."
 ---
 
 # Verify NESP
@@ -12,6 +12,15 @@ Other surfaces this skill does not drive: `forge test`, `python3 TESTS/evmbench/
 This skill drives the client and contractor ETH paths. It does not replace the property skills next to it: `verify-deposit-reentrancy`, `verify-state-machine`, `verify-access-control`, `verify-fund-conservation`, `verify-timing`, `verify-edge-cases`, and `verify-reentrancy`. The source those skills read is `CONTRACTS/core/NESPCore.sol` on this branch, including `nonReentrant` on `depositEscrow` and `createAndDeposit`, and `ErrOrderNotFound` before the transfer in `_depositEscrow`.
 
 Two runs can exist together. Each `NESP_VERIFY_RUN_ID` gets its own Anvil port, pid, and `/tmp/nesp-verify/$NESP_VERIFY_RUN_ID` directory. Do not drive an Anvil this run did not start. If `doctor` is not `doctor=ok`, stop.
+
+
+## Issue 25
+
+For offline acceptance use the [versioned replay and proof checklist](../../../TESTS/README.md). Run `python3 -B TESTS/onchain/index_versions.py` from the repository root with the fixed local compiler. Index pre-24 negotiated amounts, #24 FullRefund and #25 free, paid or cancelled outcomes separately. Never merge records by order ID alone. Verify historical receipts against their original ABI and source fingerprint.
+
+
+
+Use [the fixed table](../../../SPEC/commons/permissions-25.md) for all order writes. Only `cancelOrder(uint256,uint256)` is current. Check the caller, previous phase, actual refund and viaDecrease flag in Cancelled. Both cancellation paths emit one Refund credit if positive and no Settled. Use separate free and paid totals derived from Settled gross. Verify only against a matching fresh build, and retain prior runs with their original ABIs. The local command and replay scope are in [the #25 report](../../../TESTS/README.md).
 
 ## Launch
 

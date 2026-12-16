@@ -29,6 +29,7 @@ Preconditions:
   $NESPV send create-2 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
   $NESPV send set-lock-2 client core "$SET_FORFEIT_POLICY" 2 2 --events ForfeitPolicySet --expect ForfeitPolicySet.policy=2
   for i in 1 2; do $NESPV send accept-$i contractor core "acceptOrder(uint256)" $i --events Accepted; done
+  for i in 1 2; do $NESPV send ready-$i contractor core "markReady(uint256)" $i --events ReadyMarked; done
   for i in 1 2; do $NESPV send dispute-$i client core "raiseDispute(uint256)" $i --events DisputeRaised; done
   $NESPV warp 604800
   for i in 1 2; do $NESPV send forfeit-$i outsider core "timeoutForfeit(uint256)" $i --events Forfeited; done
@@ -60,7 +61,7 @@ Preconditions:
   $NESPV send execute-pause outsider core "executePause()" --events PauseExecuted --expect PauseExecuted.paused=true
   $NESPV check paused core "paused()(bool)" --equals true
   $NESPV expect-revert create-while-paused ErrPaused client core "$CREATE_ORDER" $ETH $CONTRACTOR 0 0 0 $ETH 0
-  $NESPV expect-revert deposit-while-paused ErrPaused client core "depositEscrow(uint256,uint256)" 1 1000 --value 1000
+  $NESPV expect-revert deposit-while-paused ErrPaused client core "depositEscrow(uint256,uint256)" 3 1000 --value 1000
   $NESPV send set-policy-while-paused client core "$SET_FORFEIT_POLICY" 3 2 --events ForfeitPolicySet --expect ForfeitPolicySet.policy=2
   $NESPV check-order order-3-lock 3 state=Initialized escrow=0 forfeitPolicy=Lock
   $NESPV send schedule-unpause gov core "schedulePause(bool)" false --events PauseScheduled

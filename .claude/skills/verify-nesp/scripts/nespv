@@ -51,7 +51,7 @@ STATES = ["Initialized", "Executing", "Reviewing", "Disputing", "Settled", "Forf
 POLICIES = ["Default", "Donate", "Lock"]  # ForfeitPolicy (WP §2.6); an order holds Donate or Lock
 ENUMS = {
     "OrderState": STATES,
-    "SettleActor": ["Client", "Timeout", "Negotiated"],
+    "SettleActor": ["Client", "Timeout", "Contractor"],
     "BalanceKind": ["Payout", "Refund", "Fee"],
 }
 ORDER_FIELDS = [
@@ -727,6 +727,8 @@ def read_order(st, oid, target="core"):
 
 
 def proc_cmdline(pid):
+    if sys.platform == "darwin":
+        return sh(["ps", "-ww", "-p", str(pid), "-o", "command="], check=False).stdout
     try:
         return pathlib.Path("/proc/%d/cmdline" % pid).read_bytes().replace(b"\0", b" ").decode()
     except OSError:
@@ -1175,7 +1177,7 @@ def write_env(st):
             "export SET_FORFEIT_POLICY='setForfeitPolicy(uint256,uint8)'",
             "export SET_CONTRACTOR='setContractor(uint256,address)'",
             "export WITHDRAW_DONATION='withdrawDonation(address,address,uint256)'",
-            "export SETTLE_WITH_SIGS='settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)'",
+
         ] + ["export %s='%s'" % (k.upper(), v) for k, v in st["contracts"].items()] + [
             "export %s='%s'" % (r.upper(), st["roles"][r]["addr"]) for r in ROLES] + [
             "export NESPV_NETWORK='%s'" % st.get("network", "local"), "export CHAIN_ID='%s'" % chain_id_of(st)]
@@ -1235,8 +1237,14 @@ def cmd_doctor(argv):
 
     if is_local(st):
         check("anvil process %s is ours" % st.get("pid"), ours(st), proc_cmdline(st.get("pid", 0)).strip()[:80])
-        ss = sh(["ss", "-ltnpH", "sport = :%s" % st["port"]], check=False).stdout
-        check("port %s owned by pid %s" % (st["port"], st["pid"]), ("pid=%s," % st["pid"]) in ss, ss.strip()[:100])
+        if sys.platform == "darwin":
+            owner = sh(["lsof", "-nP", "-a", "-p", str(st["pid"]),
+                        "-iTCP@127.0.0.1:%s" % st["port"], "-sTCP:LISTEN", "-Fp"], check=False).stdout
+            owned = "p%s" % st["pid"] in owner.splitlines()
+        else:
+            owner = sh(["ss", "-ltnpH", "sport = :%s" % st["port"]], check=False).stdout
+            owned = "pid=%s," % st["pid"] in owner
+        check("port %s owned by pid %s" % (st["port"], st["pid"]), owned, owner.strip()[:100])
         check("rpc is loopback", st["rpc"].startswith("http://127.0.0.1:"), st["rpc"])
     else:
         check("network %s is a known testnet" % st["network"], st["network"] in NETWORKS, st["rpc"])
@@ -1474,38 +1482,6 @@ def cmd_field(argv):
     return 0
 
 
-def cmd_sign(argv):
-    if len(argv) != 8:
-        die("usage: nespv sign LABEL ROLE ORDER_ID AMOUNT_TO_SELLER PROPOSER ACCEPTOR NONCE DEADLINE")
-    st = load()
-    guard_chain(st)
-    lab, role, oid, amount, proposer, acceptor, nonce, deadline = argv
-    token = read_order(st, oid)["tokenAddr"].split("(")[0]
-    typed = {
-        "types": {
-            "EIP712Domain": [{"name": "name", "type": "string"}, {"name": "version", "type": "string"},
-                             {"name": "chainId", "type": "uint256"}, {"name": "verifyingContract", "type": "address"}],
-            "Settlement": [{"name": "orderId", "type": "uint256"}, {"name": "tokenAddr", "type": "address"},
-                           {"name": "amountToSeller", "type": "uint256"}, {"name": "proposer", "type": "address"},
-                           {"name": "acceptor", "type": "address"}, {"name": "nonce", "type": "uint256"},
-                           {"name": "deadline", "type": "uint256"}],
-        },
-        "primaryType": "Settlement",
-        "domain": {"name": "NESP", "version": "1", "chainId": int(chain_id_of(st)), "verifyingContract": st["contracts"]["core"]},
-        "message": {"orderId": int(oid), "tokenAddr": token, "amountToSeller": int(amount), "proposer": proposer,
-                    "acceptor": acceptor, "nonce": int(nonce), "deadline": int(deadline)},
-    }
-    n = seq(st)
-    tf = ev(st, "%s-%s.typed.json" % (n, lab))
-    tf.write_text(json.dumps(typed, indent=2))
-    sig = sh(["cast", "wallet", "sign", "--data", "--from-file", str(tf)] + key_args(st, role)).stdout.strip()
-    ev(st, "%s-%s.sig.txt" % (n, lab)).write_text(sig + "\n")
-    journal(st, "[%s %s] %s signed Settlement order=%s amount=%s proposer=%s acceptor=%s nonce=%s deadline=%s" % (
-        n, lab, role, oid, amount, label(st, proposer), label(st, acceptor), nonce, deadline))
-    print(sig)
-    return 0
-
-
 def cmd_deploy(argv):
     if len(argv) < 3:
         die("usage: nespv deploy LABEL ROLE PATH:CONTRACT [CONSTRUCTOR_ARGS...]")
@@ -1650,7 +1626,7 @@ def cmd_cleanup(argv):
 COMMANDS = {
     "launch": cmd_launch, "doctor": cmd_doctor, "send": cmd_send, "expect-revert": cmd_expect_revert,
     "call": cmd_call, "check": cmd_check, "check-order": cmd_check_order, "order": cmd_order, "balances": cmd_balances, "now": cmd_now, "warp": cmd_warp,
-    "sign": cmd_sign, "deploy": cmd_deploy, "cleanup": cmd_cleanup,
+    "deploy": cmd_deploy, "cleanup": cmd_cleanup,
     "attach": cmd_attach, "expect-revert-deploy": cmd_expect_revert_deploy, "wait-until": cmd_wait_until, "field": cmd_field,
     "last": cmd_last, "export-replay": cmd_export_replay,
     "budget": cmd_budget, "recover": cmd_recover, "checkpoint": cmd_checkpoint, "sweep": cmd_sweep,

@@ -27,11 +27,11 @@ interface INESPEvents {
     event DueExtended(uint256 indexed orderId, uint48 oldDueSec, uint48 newDueSec, address actor);
     event ReviewExtended(uint256 indexed orderId, uint48 oldRevSec, uint48 newRevSec, address actor);
     event Settled(uint256 indexed orderId, uint256 amountToSeller, uint256 escrow, SettleActor actor);
-    event AmountSettled(
-        uint256 indexed orderId, address proposer, address acceptor, uint256 amountToSeller, uint256 nonce
-    );
+    event AmountAdjusted(uint256 indexed orderId, address indexed actor, uint256 previousAmount, uint256 newAmount);
     event Forfeited(uint256 indexed orderId, address tokenAddr, uint256 amount);
-    event Cancelled(uint256 indexed orderId, address cancelledBy);
+    event Cancelled(
+        uint256 indexed orderId, address cancelledBy, OrderState previousState, uint256 refund, bool viaDecrease
+    );
     event BalanceCredited(uint256 indexed orderId, address indexed to, address tokenAddr, uint256 amount, BalanceKind kind);
     event BalanceWithdrawn(address indexed to, address tokenAddr, uint256 amount);
     event DonationWithdrawn(address indexed tokenAddr, address to, uint256 amount, address actor);

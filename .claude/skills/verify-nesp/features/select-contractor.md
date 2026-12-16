@@ -17,7 +17,7 @@ The buyer can publish and fund an unassigned order, choose or replace a wallet w
 
 ## Driving it with nespv
 
-Preconditions: a fresh local launch using the #20 build, doctor passed, and the exported run environment sourced. The test network, if used instead, must be a new independently accepted deployment with its own run; never run this recipe against the old #13 address.
+Preconditions: a fresh local launch using the #25 build, doctor passed, and the exported run environment sourced. The test network, if used instead, must be a new independently accepted deployment with its own run; never run this recipe against the old #13 address.
 
 - Buyer funds an unassigned order and nobody else acquires acceptance rights.
 
@@ -37,7 +37,7 @@ $NESPV balances choose-before
 $NESPV send choose-a client core "$SET_CONTRACTOR" $ORDER $CONTRACTOR --events ContractorSet --expect ContractorSet.previousContractor=$ZERO --expect ContractorSet.newContractor=contractor
 $NESPV send choose-b client core "$SET_CONTRACTOR" $ORDER $OUTSIDER --events ContractorSet
 $NESPV expect-revert choose-a-replaced ErrUnauthorized contractor core "acceptOrder(uint256)" $ORDER
-$NESPV expect-revert choose-a-cannot-cancel ErrUnauthorized contractor core "cancelOrder(uint256)" $ORDER
+$NESPV expect-revert choose-a-cannot-cancel ErrUnauthorized contractor core "cancelOrder(uint256,uint256)" $ORDER $AMOUNT
 $NESPV send choose-clear client core "$SET_CONTRACTOR" $ORDER $ZERO --events ContractorSet
 $NESPV send choose-a-again client core "$SET_CONTRACTOR" $ORDER $CONTRACTOR --events ContractorSet
 $NESPV check-order choose-unchanged-terms $ORDER client=$CLIENT contractor=$CONTRACTOR escrow=$AMOUNT forfeitPolicy=Donate state=Initialized
@@ -50,7 +50,7 @@ $NESPV balances choose-after
 $NESPV send choose-accept contractor core "acceptOrder(uint256)" $ORDER --events Accepted
 $NESPV expect-revert choose-too-late ErrInvalidState client core "$SET_CONTRACTOR" $ORDER $OUTSIDER
 $NESPV check-order choose-frozen $ORDER contractor=$CONTRACTOR escrow=$AMOUNT state=Executing
-$NESPV send choose-approve client core "approveReceipt(uint256)" $ORDER --events BalanceCredited,Settled
+$NESPV send choose-approve client core "settle(uint256,uint256)" $ORDER $AMOUNT --events BalanceCredited,Settled
 $NESPV send choose-withdraw contractor core "withdraw(address)" $ETH --events BalanceWithdrawn
 $NESPV check-order choose-complete $ORDER contractor=$CONTRACTOR escrow=0 state=Settled
 ```
@@ -60,5 +60,5 @@ $NESPV check-order choose-complete $ORDER contractor=$CONTRACTOR escrow=0 state=
 - Zero contractor means unassigned, not nonexistent; existence still uses client.
 - Any third party may fund an order; refunds still belong to client. Current escrow does not prove the buyer personally contributed it or cannot cancel.
 - Nonzero wallets may be EOAs or contracts; only the explicit self-dealing rule rejects selecting client.
-- A→B→A introduces no assignment round and does not invalidate an unused signature; original signature/state/nonce/deadline checks still apply.
+- A→B→A creates no assignment round. Acceptance itself gives A no collection right.
 - Ordering is on chain: reassignment first rejects A's accept; A's accept first rejects reassignment. Off-chain reads and an upper-layer binding do not make two transactions atomic.

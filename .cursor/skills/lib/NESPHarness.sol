@@ -99,37 +99,8 @@ abstract contract NESPHarness is Test {
     }
 
     function _toDisputing(uint256 id) internal {
-        _accept(id);
+        _toReviewing(id);
         _dispute(id);
-    }
-
-    function _sign(
-        uint256 pk,
-        uint256 orderId,
-        address tokenAddr,
-        uint256 amount,
-        address proposer,
-        address acceptor,
-        uint256 nonce,
-        uint256 deadline
-    ) internal view returns (bytes memory) {
-        bytes32 structHash = keccak256(
-            abi.encode(
-                core.SETTLEMENT_TYPEHASH(), orderId, tokenAddr, amount, proposer, acceptor, nonce, deadline
-            )
-        );
-        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", core.DOMAIN_SEPARATOR(), structHash));
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
-        return abi.encodePacked(r, s, v);
-    }
-
-    function _settleSigned(uint256 id, address tokenAddr, uint256 amount) internal {
-        uint256 nonce = core.nonces(id, client);
-        uint256 deadline = block.timestamp + 1000;
-        bytes memory clientSig = _sign(CLIENT_PK, id, tokenAddr, amount, client, contractor, nonce, deadline);
-        bytes memory contractorSig = _sign(CONTRACTOR_PK, id, tokenAddr, amount, client, contractor, nonce, deadline);
-        vm.prank(stranger);
-        core.settleWithSigs(id, amount, client, contractor, nonce, deadline, clientSig, contractorSig);
     }
 
     function _users() internal view returns (address[] memory users) {

@@ -14,7 +14,7 @@ After funding, the contractor accepts the order, does the work and marks it read
 ## How to get to it (user POV)
 
 - The contractor's wallet calls `acceptOrder` and `markReady`.
-- The client's wallet calls `approveReceipt` and `extendDue`.
+- The client's wallet calls `settle(id, expectedE)` and `extendDue`.
 - The contractor's wallet calls `extendReview`.
 - Any wallet or keeper bot calls `timeoutSettle` once the review window has passed.
 - Each payee calls `withdraw(tokenAddr)`.
@@ -34,14 +34,14 @@ Preconditions:
   $NESPV send create-3 client core "$CREATE_AND_DEPOSIT" $ETH $CONTRACTOR 0 0 0 $ETH 0 1000000000000000000 --value 1000000000000000000 --events OrderCreated,EscrowDeposited,ForfeitPolicySet
   ```
 
-- **Accept and approve from Executing.** Only the contractor can accept. Only the client can approve. Approval credits the whole escrow to the contractor as `Payout`, settles with actor `Client`, and the contractor withdraws 1 ETH.
+- **Accept and approve from Executing.** Only the contractor can accept. Without an increase only the client can pay early. Approval credits the whole escrow to the contractor as `Payout`, settles with actor `Client`, and the contractor withdraws 1 ETH.
 
   ```bash
   $NESPV expect-revert outsider-accept ErrUnauthorized outsider core "acceptOrder(uint256)" 1
   $NESPV send accept-1 contractor core "acceptOrder(uint256)" 1 --events Accepted
   $NESPV check-order order-1-executing 1 state=Executing
-  $NESPV expect-revert contractor-approve ErrUnauthorized contractor core "approveReceipt(uint256)" 1
-  $NESPV send approve-1 client core "approveReceipt(uint256)" 1 --events BalanceCredited,Settled --expect BalanceCredited.to=contractor --expect BalanceCredited.kind=Payout --expect Settled.actor=Client
+  $NESPV expect-revert contractor-approve ErrUnauthorized contractor core "settle(uint256,uint256)" 1 1000000000000000000
+  $NESPV send approve-1 client core "settle(uint256,uint256)" 1 1000000000000000000 --events BalanceCredited,Settled --expect BalanceCredited.to=contractor --expect BalanceCredited.kind=Payout --expect Settled.actor=Client
   $NESPV check-order order-1-settled 1 state=Settled escrow=0
   $NESPV send withdraw-contractor-eth contractor core "withdraw(address)" $ETH --events BalanceWithdrawn --expect BalanceWithdrawn.amount=1000000000000000000
   ```
@@ -53,7 +53,7 @@ Preconditions:
   $NESPV send ready-2 contractor core "markReady(uint256)" 2 --events ReadyMarked
   $NESPV expect-revert early-timeout ErrInvalidState outsider core "timeoutSettle(uint256)" 2
   $NESPV warp 86400
-  $NESPV expect-revert late-approve ErrExpired client core "approveReceipt(uint256)" 2
+  $NESPV expect-revert late-approve ErrExpired client core "settle(uint256,uint256)" 2 4000000000000000000
   $NESPV send timeout-2 outsider core "timeoutSettle(uint256)" 2 --events BalanceCredited,BalanceCredited,Settled --expect Settled.actor=Timeout --expect BalanceCredited.kind=Fee
   $NESPV check contractor-token-due core "withdrawableOf(address,address)(uint256)" $TOKEN $CONTRACTOR --equals 3900000000000000000
   $NESPV check feeto-token-due core "withdrawableOf(address,address)(uint256)" $TOKEN $FEETO --equals 100000000000000000
@@ -72,7 +72,7 @@ Preconditions:
   $NESPV expect-revert client-extend-review ErrUnauthorized client core "extendReview(uint256,uint48)" 3 172800
   $NESPV send extend-review-3 contractor core "extendReview(uint256,uint48)" 3 172800 --events ReviewExtended --expect ReviewExtended.newRevSec=172800
   $NESPV warp 90000
-  $NESPV send approve-3 client core "approveReceipt(uint256)" 3 --events BalanceCredited,Settled --expect Settled.actor=Client
+  $NESPV send approve-3 client core "settle(uint256,uint256)" 3 1000000000000000000 --events BalanceCredited,Settled --expect Settled.actor=Client
   $NESPV check-order order-3 3 state=Settled escrow=0 dueSec=172800 revSec=172800
   ```
 
@@ -87,8 +87,8 @@ Preconditions:
 
 ## Gotchas
 
-- `approveReceipt` works from Executing too. The client does not have to wait for `markReady`.
-- `markReady` and `approveReceipt` stop working exactly at the end of their windows (`now >= start + window` reverts `ErrExpired`). Warp past the boundary, not to it.
+- `settle(id, expectedE)` works from Executing too. The client does not have to wait for `markReady`.
+- At the execution deadline delivery closes, but the client may still pay. At the review deadline only timeout settlement remains.
 - `warp` moves the clock for every order on the node. Plan order ids and windows so one feature's warps do not expire another order early.
 - Settlement sets `escrow` to 0 and reports the old amount in `Settled.escrow`. Funds proof still comes from `withdrawableOf` and `withdraw`, because a zero escrow does not show who was paid.
 - The fee is `amountToSeller * feeBps / 10000`, rounded down, and goes to the fee recipient only when the order was created with a fee.

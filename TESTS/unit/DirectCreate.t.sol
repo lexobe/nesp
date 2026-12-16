@@ -100,25 +100,6 @@ contract DirectCreateTest is BaseTest {
         }
     }
 
-    function _signSettlement(
-        uint256 pk,
-        uint256 orderId,
-        address tokenAddr,
-        uint256 amountToSeller,
-        address proposer,
-        address acceptor,
-        uint256 nonce,
-        uint256 deadline
-    ) internal view returns (bytes memory) {
-        bytes32 structHash = keccak256(
-            abi.encode(
-                core.SETTLEMENT_TYPEHASH(), orderId, tokenAddr, amountToSeller, proposer, acceptor, nonce, deadline
-            )
-        );
-        bytes32 digest = keccak256(abi.encodePacked("\x19\x01", core.DOMAIN_SEPARATOR(), structHash));
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
-        return abi.encodePacked(r, s, v);
-    }
 
     // ------------------------------------------------------------------
     // buyer identity, payer and events of the direct entries
@@ -182,10 +163,10 @@ contract DirectCreateTest is BaseTest {
 
         vm.prank(owner);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         vm.prank(owner, owner);
-        wallet.execute(address(core), 0, abi.encodeCall(core.cancelOrder, (orderId)));
+        wallet.execute(address(core), 0, abi.encodeCall(core.cancelOrder, (orderId, ESCROW_AMOUNT)));
         _assertWithdrawable(address(0), address(wallet), ESCROW_AMOUNT);
         _assertWithdrawable(address(0), owner, 0);
     }
@@ -410,7 +391,7 @@ contract DirectCreateTest is BaseTest {
         assertEq(core.getOrder(orderId).escrow, ESCROW_AMOUNT + 1 ether);
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT + 1 ether);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT + 1 ether);
         _assertWithdrawable(address(0), outsider, 0);
         _assertWithdrawable(address(0), thirdParty, 0);
@@ -425,24 +406,25 @@ contract DirectCreateTest is BaseTest {
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     function test_Outsider_NoPermission_Executing() public {
         uint256 orderId = _giftedOrderETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         vm.prank(outsider);
-        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(orderId);
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
@@ -459,16 +441,17 @@ contract DirectCreateTest is BaseTest {
         vm.warp(core.getOrder(orderId).startTime + DUE_SEC);
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     function test_Outsider_NoPermission_Reviewing() public {
         uint256 orderId = _giftedOrderETH(ESCROW_AMOUNT);
         _toReviewing(orderId);
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
@@ -476,14 +459,14 @@ contract DirectCreateTest is BaseTest {
 
         vm.prank(outsider);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     function test_Client_CancelInitialized_RefundAndWithdraw_ETH() public {
         uint256 orderId = _giftedOrderETH(ESCROW_AMOUNT);
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertState(orderId, OrderState.Cancelled);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT);
         _assertWithdrawable(address(0), outsider, 0);
@@ -502,7 +485,7 @@ contract DirectCreateTest is BaseTest {
         uint256 orderId = _giftedOrderERC20(ESCROW_AMOUNT);
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertWithdrawable(address(token), client, ESCROW_AMOUNT);
         _assertWithdrawable(address(token), outsider, 0);
 
@@ -515,9 +498,10 @@ contract DirectCreateTest is BaseTest {
     function test_Client_ApproveReceipt_PaysContractor() public {
         uint256 orderId = _giftedOrderETH(ESCROW_AMOUNT);
         _toReviewing(orderId);
+        uint256 expectedE3 = core.getOrder(orderId).escrow;
 
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE3);
         _assertState(orderId, OrderState.Settled);
         _assertWithdrawable(address(0), contractor, ESCROW_AMOUNT);
         _assertWithdrawable(address(0), client, 0);
@@ -530,7 +514,7 @@ contract DirectCreateTest is BaseTest {
         vm.warp(core.getOrder(orderId).startTime + DUE_SEC);
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT);
         _assertWithdrawable(address(0), outsider, 0);
     }
@@ -549,7 +533,7 @@ contract DirectCreateTest is BaseTest {
         _toExecuting(orderId);
 
         vm.prank(contractor);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT);
         _assertWithdrawable(address(0), outsider, 0);
     }
@@ -559,7 +543,7 @@ contract DirectCreateTest is BaseTest {
         _toReviewing(orderId);
 
         vm.prank(contractor);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertWithdrawable(address(token), client, ESCROW_AMOUNT);
         _assertWithdrawable(address(token), outsider, 0);
     }
@@ -578,6 +562,8 @@ contract DirectCreateTest is BaseTest {
         uint256 orderId = _giftedOrderETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
 
+        vm.prank(contractor);
+        core.markReady(orderId);
         vm.prank(client);
         core.raiseDispute(orderId);
         _assertState(orderId, OrderState.Disputing);
@@ -589,59 +575,6 @@ contract DirectCreateTest is BaseTest {
         _assertWithdrawable(address(0), outsider, 0);
     }
 
-    function test_Outsider_CannotSettleWithSigs() public {
-        uint256 outsiderPk = 0xC0FFEE;
-        address signingOutsider = vm.addr(outsiderPk);
-        vm.deal(signingOutsider, INITIAL_BALANCE);
-
-        vm.prank(client);
-        uint256 orderId = core.createOrder(address(0), contractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
-        vm.prank(signingOutsider);
-        core.depositEscrow{value: ESCROW_AMOUNT}(orderId, ESCROW_AMOUNT);
-        _toDisputing(orderId);
-
-        uint256 deadline = block.timestamp + 1 hours;
-        bytes memory sig = _signSettlement(outsiderPk, orderId, address(0), 0, signingOutsider, contractor, 0, deadline);
-        vm.prank(signingOutsider);
-        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.settleWithSigs(orderId, 0, signingOutsider, contractor, 0, deadline, sig, sig);
-    }
-
-    function test_Client_SettleWithSigs_RefundToClient() public {
-        uint256 clientPk = 0xA11CE;
-        uint256 contractorPk = 0xB0B;
-        address sClient = vm.addr(clientPk);
-        address sContractor = vm.addr(contractorPk);
-        vm.deal(sClient, INITIAL_BALANCE);
-
-        vm.prank(sClient);
-        uint256 orderId = core.createOrder(address(0), sContractor, DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
-        vm.prank(outsider);
-        core.depositEscrow{value: ESCROW_AMOUNT}(orderId, ESCROW_AMOUNT);
-        vm.prank(sContractor);
-        core.acceptOrder(orderId);
-        vm.prank(sClient);
-        core.raiseDispute(orderId);
-
-        uint256 amount = 4 ether;
-        uint256 deadline = block.timestamp + 1 hours;
-        bytes memory sigC = _signSettlement(clientPk, orderId, address(0), amount, sClient, sContractor, 0, deadline);
-        bytes memory sigK = _signSettlement(contractorPk, orderId, address(0), amount, sClient, sContractor, 0, deadline);
-
-        vm.prank(outsider);
-        core.settleWithSigs(orderId, amount, sClient, sContractor, 0, deadline, sigC, sigK);
-
-        _assertState(orderId, OrderState.Settled);
-        _assertWithdrawable(address(0), sContractor, amount);
-        _assertWithdrawable(address(0), sClient, ESCROW_AMOUNT - amount);
-        _assertWithdrawable(address(0), outsider, 0);
-    }
-
-    // ------------------------------------------------------------------
-    // WP §6.4: what an outside registrar reads from getOrder
-    // ------------------------------------------------------------------
-
-    /// An id that was never issued decodes as an all-zero Order; client == address(0) identifies it.
     function test_ReadCheck_UnknownOrderIsAllZero() public {
         _createETHOrder();
         uint256[3] memory ids = [uint256(0), core.nextOrderId(), type(uint256).max];
@@ -673,13 +606,14 @@ contract DirectCreateTest is BaseTest {
 
         uint256 b = _createAndDepositETH(ESCROW_AMOUNT);
         _toReviewing(b);
+        uint256 expectedE4 = core.getOrder(b).escrow;
         vm.prank(client);
-        core.approveReceipt(b);
+        core.settle(b, expectedE4);
         assertEq(uint8(core.getOrder(b).state), 4, "Settled");
 
         uint256 c = _createETHOrder();
         vm.prank(contractor);
-        core.cancelOrder(c);
+        core.cancelOrder(c, 0);
         assertEq(uint8(core.getOrder(c).state), 6, "Cancelled");
     }
 
@@ -699,8 +633,9 @@ contract DirectCreateTest is BaseTest {
         core.setFeeValidator(address(new AlwaysYesValidator()));
         vm.stopPrank();
         _toReviewing(id);
+        uint256 expectedE5 = core.getOrder(id).escrow;
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, expectedE5);
 
         Order memory afterO = core.getOrder(id);
         assertEq(afterO.client, before.client);
@@ -718,8 +653,9 @@ contract DirectCreateTest is BaseTest {
         assertEq(core.getOrder(id).feeBps, 0);
         _toReviewing(id);
         vm.recordLogs();
+        uint256 expectedE6 = core.getOrder(id).escrow;
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, expectedE6);
         Vm.Log[] memory logs = _coreLogs(vm.getRecordedLogs());
         for (uint256 i = 0; i < logs.length; i++) {
             if (logs[i].topics[0] == INESPEvents.BalanceCredited.selector) {

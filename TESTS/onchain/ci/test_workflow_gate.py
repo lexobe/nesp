@@ -20,7 +20,7 @@ import testnet_ci
 from acceptance_fixture import fixture as acceptance_fixture
 
 A, B, OLD = "a" * 40, "b" * 40, "c" * 40
-PREDECESSOR = "bs-202612091955-8a368eb"
+PREDECESSOR = "bs-202612120356-3c68703"
 SCRIPT = pathlib.Path(__file__).with_name("workflow_gate.py")
 
 FAKE_CLI = r'''
@@ -38,7 +38,7 @@ if tool=='git':
  if a[:2]==['merge-base','--is-ancestor']:
   sys.exit(0 if (a[2]==c['old'] and c['old_trusted']) or (a[2]==c['pin'] and c['new_on_main']) else 1)
  if a[:2]==['cat-file','-e']:done()
- if a[0]=='show':done({'issue':20,'predecessor_run':c['predecessor'],'require_predecessor_success':True,'require_predecessor_workflow_success':True})
+ if a[0]=='show':done({'issue':25,'predecessor_run':c['predecessor'],'require_predecessor_success':True,'require_predecessor_workflow_success':True})
 if tool=='gh':
  if a==['auth','setup-git']:done()
  if a[:2]==['run','list']:

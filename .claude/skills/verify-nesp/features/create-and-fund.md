@@ -16,7 +16,7 @@ A buyer's wallet opens an escrow order with a contractor and funds it in ETH or 
 
 - A client wallet calls `createOrder` and then `depositEscrow`, or `createAndDeposit` in one transaction. A contract wallet makes the same calls from its own address.
 - Before the contractor accepts, the client wallet calls `setForfeitPolicy(orderId, 1|2)` (1 Donate, 2 Lock).
-- Anyone calls `depositEscrow` to add funds to an order that is not disputed or closed.
+- Anyone can use two-argument `depositEscrow` before acceptance. The three-argument form is an explicit buyer increase authorizing immediate collection of the entire new amount.
 - From a terminal, `cast send` as shown in `DEPLOYMENT_GUIDE.md`.
 
 ## Driving it with nespv
@@ -79,9 +79,9 @@ Preconditions:
 
   ```bash
   $NESPV send gift-4 outsider core "depositEscrow(uint256,uint256)" 4 2000000000000000000 --value 2000000000000000000 --events EscrowDeposited --expect EscrowDeposited.from=outsider
-  $NESPV expect-revert gifter-cancel ErrUnauthorized outsider core "cancelOrder(uint256)" 4
+  $NESPV expect-revert gifter-cancel ErrUnauthorized outsider core "cancelOrder(uint256,uint256)" 4 2000000000000000000
   $NESPV expect-revert gifter-accept ErrUnauthorized outsider core "acceptOrder(uint256)" 4
-  $NESPV send client-cancel client core "cancelOrder(uint256)" 4 --events BalanceCredited,Cancelled --expect BalanceCredited.to=client --expect BalanceCredited.kind=Refund --expect BalanceCredited.amount=2000000000000000000
+  $NESPV send client-cancel client core "cancelOrder(uint256,uint256)" 4 2000000000000000000 --events BalanceCredited,Cancelled --expect BalanceCredited.to=client --expect BalanceCredited.kind=Refund --expect BalanceCredited.amount=2000000000000000000
   $NESPV check gifter-withdrawable core "withdrawableOf(address,address)(uint256)" $ETH $OUTSIDER --equals 0
   $NESPV check client-withdrawable core "withdrawableOf(address,address)(uint256)" $ETH $CLIENT --equals 2000000000000000000
   $NESPV send client-withdraw client core "withdraw(address)" $ETH --events BalanceWithdrawn --expect BalanceWithdrawn.to=client

@@ -24,7 +24,7 @@ import {Order, OrderState, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
 //     Every other entry leaves the policy unchanged, so once the order has left Initialized nothing changes it;
 // P7  an issued order holds Donate or Lock, never Default (assumed before, checked after);
 // P8  withdrawDonation: only governance succeeds; the pool of its token drops by exactly the amount paid out,
-//     every other pool, every locked balance and the order are unchanged.
+//     every other pool, locked balance, order escrow, state and policy are unchanged.
 // The model's ghost totals start at zero in every prove* function, so P1 sums over any sequence of
 // calls from the empty initial state: escrow + all credits + all forfeits == all deposits.
 abstract contract EscrowLedgerHarness is NESPCoreEscrowModel {
@@ -77,6 +77,8 @@ abstract contract EscrowLedgerHarness is NESPCoreEscrowModel {
         nextOrderId = n;
     }
 
+    function envGrant(bool granted) external { _granted[ID] = granted; }
+
     function envSetPaused(bool p) external {
         paused = p;
     }
@@ -96,7 +98,7 @@ abstract contract EscrowLedgerHarness is NESPCoreEscrowModel {
     }
 
     // The pools and the policy before a call, in one memory value; used where a prove* function would
-    // otherwise run out of stack slots (settleWithSigs takes eight arguments).
+    // otherwise run out of stack slots.
     struct Before {
         uint256 escrow;
         bool expired;
@@ -129,7 +131,16 @@ abstract contract EscrowLedgerHarness is NESPCoreEscrowModel {
     }
 }
 
-contract SpecLedgerCreateOrder is EscrowLedgerHarness {
+// The fee validator only participates in creation. Its address and the verdict for any
+// (recipient, bps) must be selectable, otherwise every positive-fee creation reverts.
+abstract contract EscrowCreationHarness is EscrowLedgerHarness {
+    function envFee(address validator, address recipient, uint16 bps, bool ok) external {
+        feeValidator = validator;
+        modelFeeVerdict[validator][recipient][bps] = ok;
+    }
+}
+
+contract SpecLedgerCreateOrder is EscrowCreationHarness {
     function proveCreateOrder(
         address tokenAddr,
         address contractor,
@@ -145,6 +156,8 @@ contract SpecLedgerCreateOrder is EscrowLedgerHarness {
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
         createOrder(tokenAddr, contractor, d, r, s, fr, fb);
+        assert(_order.feeRecipient == fr && _order.feeBps == fb);
+        assert(_order.feeBps <= 10_000);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -156,8 +169,8 @@ contract SpecLedgerCreateOrder is EscrowLedgerHarness {
     }
 }
 
-contract SpecLedgerCreateAndDeposit is EscrowLedgerHarness {
-    function proveCreateAndDeposit(address tokenAddr, address contractor, uint256 amount, address probe)
+contract SpecLedgerCreateAndDeposit is EscrowCreationHarness {
+    function proveCreateAndDeposit(Order calldata terms, uint256 amount, address probe)
         external
         payable
     {
@@ -165,7 +178,10 @@ contract SpecLedgerCreateAndDeposit is EscrowLedgerHarness {
         (uint256 escrowBefore,) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
-        createAndDeposit(tokenAddr, contractor, 0, 0, 0, address(0), 0, amount);
+        createAndDeposit(terms.tokenAddr, terms.contractor, terms.dueSec, terms.revSec, terms.disSec,
+            terms.feeRecipient, terms.feeBps, amount);
+        assert(_order.feeRecipient == terms.feeRecipient && _order.feeBps == terms.feeBps);
+        assert(_order.feeBps <= 10_000);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -285,16 +301,16 @@ contract SpecLedgerExtendReview is EscrowLedgerHarness {
     }
 }
 
-// approveReceipt is proved in three cases that together cover every sender and start state.
+// settle is checked in three cases that together cover every sender and start state.
 contract SpecLedgerApproveReceipt is EscrowLedgerHarness {
-    function proveApproveReceiptByClientFromExecuting(uint256 feeChoice, address probe) external {
+    function proveApproveReceiptByClientFromExecuting(uint256 expectedE, uint256 feeChoice, address probe) external {
         require(msg.sender == _order.client && _order.state == OrderState.Executing); // case 1 of 3
         (uint256 escrowBefore, bool expired) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
         ForfeitPolicy policyBefore = _order.forfeitPolicy;
         modelFeeChoice = feeChoice;
-        approveReceipt(ID);
+        settle(ID, expectedE);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -306,14 +322,14 @@ contract SpecLedgerApproveReceipt is EscrowLedgerHarness {
         assert(_issuedHasPolicy());
     }
 
-    function proveApproveReceiptByClientFromOtherStates(uint256 feeChoice, address probe) external {
+    function proveApproveReceiptByClientFromOtherStates(uint256 expectedE, uint256 feeChoice, address probe) external {
         require(msg.sender == _order.client && _order.state != OrderState.Executing); // case 2 of 3
         (uint256 escrowBefore, bool expired) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
         ForfeitPolicy policyBefore = _order.forfeitPolicy;
         modelFeeChoice = feeChoice;
-        approveReceipt(ID);
+        settle(ID, expectedE);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -325,14 +341,14 @@ contract SpecLedgerApproveReceipt is EscrowLedgerHarness {
         assert(_issuedHasPolicy());
     }
 
-    function proveApproveReceiptByOthers(uint256 feeChoice, address probe) external {
+    function proveApproveReceiptByOthers(uint256 expectedE, uint256 feeChoice, address probe) external {
         require(msg.sender != _order.client); // case 3 of 3
         (uint256 escrowBefore, bool expired) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
         ForfeitPolicy policyBefore = _order.forfeitPolicy;
         modelFeeChoice = feeChoice;
-        approveReceipt(ID);
+        settle(ID, expectedE);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -353,6 +369,8 @@ contract SpecLedgerTimeoutSettle is EscrowLedgerHarness {
         ForfeitPolicy policyBefore = _order.forfeitPolicy;
         modelFeeChoice = feeChoice;
         timeoutSettle(ID);
+        assert(_order.state == OrderState.Settled && _order.escrow == 0 && !_granted[ID]);
+        assert(modelCredited == escrowBefore);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -365,47 +383,60 @@ contract SpecLedgerTimeoutSettle is EscrowLedgerHarness {
     }
 }
 
-contract SpecLedgerSettleWithSigs is EscrowLedgerHarness {
-    function proveSettleWithSigs(
-        uint256 amountToSeller,
-        address proposer,
-        address acceptor,
-        uint256 nonce,
-        uint256 deadline,
-        bool signaturesValid,
-        uint256 feeChoice,
-        bytes calldata sigs,
-        address probe
-    ) external {
-        Before memory b = _before(probe);
-        (b.escrow, b.expired) = _begin();
-        modelSignaturesValid = signaturesValid;
-        modelFeeChoice = feeChoice;
-        // The model reads no signature bytes: transformation (8) replaces both checks with the arbitrary verdict
-        // signaturesValid, so one calldata argument can stand for both signatures without dropping behaviour. One
-        // argument instead of two keeps this function within the stack limit of the unoptimized build that forge
-        // coverage compiles. Do not pass a slice such as msg.data[0:0] instead: with it the SMTChecker treated a
-        // settlement from an expired dispute as unreachable and proved P3 even with the expiry check removed.
-        settleWithSigs(ID, amountToSeller, proposer, acceptor, nonce, deadline, sigs, sigs);
-        assert(_order.escrow + modelCredited + modelDonated + modelLocked == b.escrow + modelDeposited);
+contract SpecLedgerTopUp is EscrowLedgerHarness {
+    function proveTopUp(uint256 expectedE, uint256 amount, address probe) external payable {
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        (uint256 escrowBefore, bool expired) = _begin();
+        topUp(ID, expectedE, amount);
+        assert(msg.sender == _order.client && expectedE == escrowBefore);
+        assert(amount > 0 && modelDeposited == amount && _order.escrow == expectedE + amount);
+        assert(contractorCanSettle(ID) && modelCredited == 0);
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
-        assert(!b.expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+        assert(!expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
         assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
-        assert(donationBalance[probe] == b.donated);
-        assert(lockedForfeitBalance[probe] == b.locked);
-        assert(_order.forfeitPolicy == b.policy);
+        assert(donationBalance[probe] == donBefore);
+        assert(lockedForfeitBalance[probe] == lockBefore);
+        assert(_order.forfeitPolicy == policyBefore);
+        assert(_issuedHasPolicy());
+    }
+}
+
+contract SpecLedgerDecrease is EscrowLedgerHarness {
+    function proveDecrease(uint256 expectedE, uint256 amount, address probe) external {
+        uint256 donBefore = donationBalance[probe];
+        uint256 lockBefore = lockedForfeitBalance[probe];
+        ForfeitPolicy policyBefore = _order.forfeitPolicy;
+        (uint256 escrowBefore, bool expired) = _begin();
+        decreaseAmount(ID, expectedE, amount);
+        assert(msg.sender == _order.contractor && escrowBefore == expectedE);
+        assert(amount < expectedE && _order.escrow == amount && !_granted[ID]);
+        assert(modelCredited == expectedE - amount && modelDeposited == 0);
+        assert((_order.state == OrderState.Cancelled) == (amount == 0));
+        assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
+        assert(!_closed() || _order.escrow == 0);
+        assert(_unissuedIsEmpty());
+        assert(!expired || (modelCredited == 0 && (_order.state == OrderState.Disputing || _order.state == OrderState.Forfeited)));
+        assert(_order.forfeitPolicy == ForfeitPolicy.Lock ? modelDonated == 0 : modelLocked == 0);
+        assert(donationBalance[probe] == donBefore);
+        assert(lockedForfeitBalance[probe] == lockBefore);
+        assert(_order.forfeitPolicy == policyBefore);
         assert(_issuedHasPolicy());
     }
 }
 
 contract SpecLedgerCancelOrder is EscrowLedgerHarness {
-    function proveCancelOrder(address probe) external {
+    function proveCancelOrder(uint256 expectedE, address probe) external {
         (uint256 escrowBefore, bool expired) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
         ForfeitPolicy policyBefore = _order.forfeitPolicy;
-        cancelOrder(ID);
+        cancelOrder(ID, expectedE);
+        assert(_order.state == OrderState.Cancelled && _order.escrow == 0 && !_granted[ID]);
+        assert(expectedE == escrowBefore && modelCredited == escrowBefore && modelDeposited == 0);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -425,6 +456,8 @@ contract SpecLedgerTimeoutForfeit is EscrowLedgerHarness {
         uint256 lockBefore = lockedForfeitBalance[probe];
         ForfeitPolicy policyBefore = _order.forfeitPolicy;
         timeoutForfeit(ID);
+        assert(_order.state == OrderState.Forfeited && _order.escrow == 0 && !_granted[ID]);
+        assert(expired && modelCredited == 0 && modelDonated + modelLocked == escrowBefore);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
         assert(!_closed() || _order.escrow == 0);
         assert(_unissuedIsEmpty());
@@ -490,7 +523,7 @@ contract SpecLedgerSetContractor is EscrowLedgerHarness {
         (uint256 escrowBefore, bool expired) = _begin();
         uint256 donBefore = donationBalance[probe];
         uint256 lockBefore = lockedForfeitBalance[probe];
-        uint256 nonceBefore = nonces[ID][probe];
+        bool granted = _granted[ID];
         Order memory beforeOrder = _order;
         setContractor(ID, selected);
         assert(_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited);
@@ -507,6 +540,6 @@ contract SpecLedgerSetContractor is EscrowLedgerHarness {
         assert(_order.client == beforeOrder.client && _order.tokenAddr == beforeOrder.tokenAddr);
         assert(_order.escrow == beforeOrder.escrow && modelDeposited == 0 && modelCredited == 0);
         assert(modelDonated == 0 && modelLocked == 0 && modelPaidOut == 0);
-        assert(nonces[ID][probe] == nonceBefore);
+        assert(_granted[ID] == granted);
     }
 }

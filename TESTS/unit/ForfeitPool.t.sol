@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
+import {INESPEvents} from "../../CONTRACTS/interfaces/INESPEvents.sol";
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
 import {Order, OrderState} from "../../CONTRACTS/core/Types.sol";
@@ -8,7 +9,7 @@ import {console2} from "forge-std/Test.sol";
 
 /**
  * @title ForfeitPoolTest
- * @notice 测试 ForfeitPool 机制（对称没收威慑）
+ * @notice 测试 ForfeitPool 机制（剩余托管额罚没）
  * @dev 验证 WP §3.4 Forfeiture Pool 的实现
  */
 contract ForfeitPoolTest is BaseTest {
@@ -146,18 +147,14 @@ contract ForfeitPoolTest is BaseTest {
         assertEq(core.donationBalance(address(0)), 0, "ForfeitPool should be empty after withdraw");
     }
 
-    /**
-     * @notice SKIPPED: Governance check disabled due to via-IR + vm.prank() bug
-     * @dev See GOVERNANCE_BUG_ANALYSIS.md
-     */
-    function testSKIP_ForfeitPool_RevertWhen_NotGovernance() public {
-        // This test is SKIPPED because governance authorization is disabled
-        // in test environment due to compiler bug
+    function test_ForfeitPool_RevertWhen_NotGovernance() public {
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        core.withdrawDonation(address(0), client, 1);
     }
 
     /**
      * @notice 测试提现0金额 ForfeitPool 应该 revert (ErrZeroAmount检查)
-     * @dev Modified: tests amount validation since governance check is disabled
      */
     function test_ForfeitPool_RevertWhen_ZeroAmount() public {
         // ForfeitPool 为空
@@ -216,21 +213,27 @@ contract ForfeitPoolTest is BaseTest {
         vm.prank(thirdParty);
         core.timeoutForfeit(orderId1);
 
-        // 创建 ERC20 订单（假设 token 已部署）
-        // 注：需要实际部署 ERC20 token 才能测试
-        // 这里只是占位，实际测试需要在集成测试中完成
+        uint256 id = _createAndDepositERC20(100);
+        _toDisputing(id);
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 60);
+        Order memory o = core.getOrder(id);
+        vm.warp(uint256(o.disputeStart) + o.disSec);
+        core.timeoutForfeit(id);
+        assertEq(core.donationBalance(address(token)), 60);
+        assertEq(core.withdrawableOf(address(token), client), 40);
 
         // 验证 ETH ForfeitPool 不受影响
         assertEq(core.donationBalance(address(0)), 10 ether, "ETH ForfeitPool should be separate");
     }
 
     // ============================================
-    // 对称威慑验证
+    // 争议终局验证
     // ============================================
 
     /**
-     * @notice 测试对称威慑：client 和 contractor 都失去资金
-     * @dev 验证 WP §4.2 的对称没收威慑机制
+     * @notice 争议超时不向双方记账
+     * @dev 验证 WP §4.2 的剩余托管额罚没机制
      */
     function test_ForfeitPool_SymmetricDeterrence() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
@@ -275,13 +278,18 @@ contract ForfeitPoolTest is BaseTest {
         assertEq(core.withdrawableOf(address(0), contractor), ESCROW_AMOUNT, "Contractor should receive full payment");
     }
 
-    /**
-     * @notice 测试签名协商可以避免没收
-     * @dev E12: Disputing → Settled（通过签名协商）
-     */
-    function test_ForfeitPool_AvoidedByNegotiation_TODO() public {
-        // 需要实现 EIP-712 签名生成
-        // TODO: 测试签名协商可以在争议超时前结清订单，避免没收
+    function test_ForfeitPool_DisputePaidBeforeExpiry() public {
+        uint256 id = _createAndDepositETH(100);
+        _toDisputing(id);
+        Order memory o = core.getOrder(id);
+        vm.warp(uint256(o.disputeStart) + o.disSec - 1);
+        vm.prank(client);
+        core.settle(id, 100);
+        vm.warp(uint256(o.disputeStart) + o.disSec);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
+        core.timeoutForfeit(id);
+        assertEq(core.donationBalance(address(0)), 0);
+        assertEq(core.withdrawableOf(address(0), contractor), 100);
     }
 
     // ============================================
@@ -350,22 +358,29 @@ contract ForfeitPoolTest is BaseTest {
     // 事件测试
     // ============================================
 
-    /**
-     * @notice 测试 Forfeited 事件
-     * @dev TODO: 需要在 BaseTest 中声明事件才能测试
-     */
-    function test_ForfeitPool_Event_Forfeited_TODO() public {
-        // 暂时跳过事件测试
-        // TODO: 在 BaseTest 中添加事件声明后取消注释
+    function test_ForfeitPool_Event_Forfeited() public {
+        uint256 id = _createAndDepositETH(100);
+        _toDisputing(id);
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 60);
+        Order memory o = core.getOrder(id);
+        vm.warp(uint256(o.disputeStart) + o.disSec);
+        vm.expectEmit(true, false, false, true, address(core));
+        emit INESPEvents.Forfeited(id, address(0), 60);
+        core.timeoutForfeit(id);
     }
 
-    /**
-     * @notice 测试 DonationWithdrawn 事件（governance 提现时）
-     * @dev TODO: 需要在 BaseTest 中声明事件才能测试
-     */
-    function test_ForfeitPool_Event_DonationWithdrawn_TODO() public {
-        // 暂时跳过事件测试
-        // TODO: 在 BaseTest 中添加事件声明后取消注释
+    function test_ForfeitPool_Event_DonationWithdrawn() public {
+        uint256 id = _createAndDepositETH(100);
+        _toDisputing(id);
+        Order memory o = core.getOrder(id);
+        vm.warp(uint256(o.disputeStart) + o.disSec);
+        core.timeoutForfeit(id);
+        vm.expectEmit(true, true, false, true, address(core));
+        emit INESPEvents.DonationWithdrawn(address(0), governance, 60, governance);
+        vm.prank(governance);
+        core.withdrawDonation(address(0), governance, 60);
+        assertEq(core.donationBalance(address(0)), 40);
     }
 
     // ============================================

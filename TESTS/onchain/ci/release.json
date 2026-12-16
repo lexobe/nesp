@@ -1,7 +1,7 @@
 {
-  "issue": 20,
-  "predecessor_run": "bs-202612091955-8a368eb",
+  "issue": 25,
+  "predecessor_run": "bs-202612120356-3c68703",
   "require_predecessor_success": true,
   "require_predecessor_workflow_success": true,
-  "note": "A different public bytecode deploys only after the original #13 run finishes successfully. Never replace it."
+  "note": "Require the completed #20 run, its verified public-only audit and its independent final acceptance on main before starting a new #25 run."
 }

@@ -5,6 +5,7 @@
 // `Order storage order = _orders[id]` is inlined; (3) the ERC-20 pull in _depositEscrow records
 // the debit; (4) custom-error reverts become string reverts; (5) the fee validator view call is an
 // arbitrary fixed verdict; (6) _credit records each credit in ghost variables.
+// The three-argument depositEscrow is named topUp in the model only.
 pragma solidity ^0.8.24;
 
 import {Order, OrderState, BalanceKind, SettleActor, ForfeitPolicy} from "../../../CONTRACTS/core/Types.sol";
@@ -15,9 +16,7 @@ contract NESPCoreModel is INESPEvents {
     error ErrUnauthorized();
     error ErrFrozen();
     error ErrExpired();
-    error ErrBadSig();
-    error ErrReplay();
-    error ErrOverEscrow();
+    error ErrInvalidAmount();
     error ErrAssetUnsupported();
     error ErrZeroAmount();
     error ErrInsufficientDonation();
@@ -28,6 +27,7 @@ contract NESPCoreModel is INESPEvents {
     error ErrTimelockNotReady();
     error ErrReentrant();
 
+    mapping(uint256 => bool) internal _granted;
     uint256 private _locked = 1;
     uint48 public constant DEFAULT_DUE_SEC = 86400; // 1d
     uint48 public constant DEFAULT_REV_SEC = 86400; // 1d
@@ -115,9 +115,8 @@ contract NESPCoreModel is INESPEvents {
         if (revSec == 0) revSec = DEFAULT_REV_SEC;
         if (disSec == 0) disSec = DEFAULT_DIS_SEC;
 
-        // Creation-time fee validation
+        if (feeBps > 10_000) revert("ErrUnauthorized");
         if (feeRecipient != address(0) && feeBps > 0) {
-            if (feeBps > 10_000) revert("ErrUnauthorized"); // reuse; Spec suggests ErrFeeBpsTooHigh
             address v = feeValidator;
             if (v == address(0)) revert("ErrUnauthorized");
             if (!_modelFeeValidate(v, feeRecipient, feeBps)) revert("ErrUnauthorized");
@@ -155,6 +154,7 @@ contract NESPCoreModel is INESPEvents {
     }
 
     function depositEscrow(uint256 orderId, uint256 amount) internal nonReentrant {
+        if (_orders[orderId].state != OrderState.Initialized) revert("ErrFrozen");
         _depositEscrow(orderId, amount, msg.sender, address(0));
     }
 
@@ -162,12 +162,6 @@ contract NESPCoreModel is INESPEvents {
         if (paused) revert("ErrPaused");
         if (_orders[orderId].client == address(0)) revert("ErrOrderNotFound");
         if (amount == 0) revert("ErrZeroAmount");
-        if (
-            _orders[orderId].state == OrderState.Disputing ||
-            _orders[orderId].state == OrderState.Settled ||
-            _orders[orderId].state == OrderState.Forfeited ||
-            _orders[orderId].state == OrderState.Cancelled
-        ) revert("ErrFrozen");
 
         if (_orders[orderId].tokenAddr == ETH_ADDRESS) {
             require(msg.value == amount, "ETH mismatch");
@@ -188,35 +182,38 @@ contract NESPCoreModel is INESPEvents {
         emit Accepted(orderId, _orders[orderId].escrow);
     }
 
-    function cancelOrder(uint256 orderId) internal nonReentrant {
+    function cancelOrder(uint256 orderId, uint256 expectedE) internal nonReentrant {
         OrderState st = _orders[orderId].state;
         if (st == OrderState.Initialized) {
             if (msg.sender != _orders[orderId].client && msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
         } else if (st == OrderState.Executing) {
             if (msg.sender == _orders[orderId].client) {
-                if (_orders[orderId].startTime == 0 || block.timestamp < uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) revert("ErrInvalidState");
+                if (block.timestamp < uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) revert("ErrInvalidState");
             } else if (msg.sender == _orders[orderId].contractor) {
                 // contractor can cancel during Executing
             } else {
                 revert("ErrUnauthorized");
             }
-        } else if (st == OrderState.Reviewing) {
-            // G1 Fix: 评审窗口到期时只允许 timeoutSettle，禁止 cancel
-            if (_orders[orderId].readyAt != 0 && block.timestamp >= uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) {
-                revert("ErrExpired");
-            }
+        } else if (st == OrderState.Reviewing || st == OrderState.Disputing) {
+            _checkAmountWindow(orderId);
             if (msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
         } else {
             revert("ErrInvalidState");
         }
+        if (_orders[orderId].escrow != expectedE) revert("ErrInvalidAmount");
+        _cancel(orderId, false);
+    }
 
-        _orders[orderId].state = OrderState.Cancelled;
+    function _cancel(uint256 orderId, bool viaDecrease) internal {
+        OrderState previousState = _orders[orderId].state;
         uint256 amount = _orders[orderId].escrow;
+        delete _granted[orderId];
+        _orders[orderId].state = OrderState.Cancelled;
+        _orders[orderId].escrow = 0;
         if (amount > 0) {
-            _orders[orderId].escrow = 0; // terminal clear
             _credit(orderId, _orders[orderId].client, _orders[orderId].tokenAddr, amount, BalanceKind.Refund);
         }
-        emit Cancelled(orderId, msg.sender);
+        emit Cancelled(orderId, msg.sender, previousState, amount, viaDecrease);
     }
 
     function markReady(uint256 orderId) internal nonReentrant {
@@ -229,27 +226,59 @@ contract NESPCoreModel is INESPEvents {
         emit ReadyMarked(orderId, _orders[orderId].readyAt);
     }
 
-    function approveReceipt(uint256 orderId) internal nonReentrant {
-        if (_orders[orderId].state != OrderState.Executing && _orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
-        if (_orders[orderId].state == OrderState.Reviewing && _orders[orderId].readyAt > 0) {
-            if (block.timestamp >= uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) revert("ErrExpired");
-        }
+    function settle(uint256 orderId, uint256 expectedE) internal nonReentrant {
+        bool buyer = msg.sender == _orders[orderId].client;
+        // After a missed delivery the buyer may still voluntarily pay.
+        if (!buyer || _orders[orderId].state != OrderState.Executing) _checkAmountWindow(orderId);
+        if (!buyer && (msg.sender != _orders[orderId].contractor || !_granted[orderId])) revert("ErrUnauthorized");
+        if (expectedE != _orders[orderId].escrow) revert("ErrInvalidAmount");
+        _settle(orderId, buyer ? SettleActor.Client : SettleActor.Contractor);
+    }
+
+    function topUp(uint256 orderId, uint256 expectedE, uint256 amount) internal nonReentrant {
+        _checkAmountWindow(orderId);
         if (msg.sender != _orders[orderId].client) revert("ErrUnauthorized");
-        _settle(orderId, _orders[orderId].escrow, SettleActor.Client);
+        if (_orders[orderId].escrow != expectedE) revert("ErrInvalidAmount");
+        _depositEscrow(orderId, amount, msg.sender, address(0));
+        _granted[orderId] = true;
+        emit AmountAdjusted(orderId, msg.sender, expectedE, _orders[orderId].escrow);
+    }
+
+    function decreaseAmount(uint256 orderId, uint256 expectedE, uint256 newE) internal nonReentrant {
+        _checkAmountWindow(orderId);
+        if (msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
+        if (_orders[orderId].escrow != expectedE || newE >= expectedE) revert("ErrInvalidAmount");
+        if (newE == 0) {
+            _cancel(orderId, true);
+        } else {
+            emit AmountAdjusted(orderId, msg.sender, expectedE, newE);
+            delete _granted[orderId];
+            _orders[orderId].escrow = newE;
+            _credit(orderId, _orders[orderId].client, _orders[orderId].tokenAddr, expectedE - newE, BalanceKind.Refund);
+        }
+    }
+
+    function _checkAmountWindow(uint256 orderId) internal view {
+        uint256 end = _deadline(orderId);
+        if (end == 0) revert("ErrInvalidState");
+        if (block.timestamp >= end) revert("ErrExpired");
+    }
+
+    function _deadline(uint256 orderId) internal view returns (uint256) {
+        if (_orders[orderId].state == OrderState.Executing) return uint256(_orders[orderId].startTime) + _orders[orderId].dueSec;
+        if (_orders[orderId].state == OrderState.Reviewing) return uint256(_orders[orderId].readyAt) + _orders[orderId].revSec;
+        if (_orders[orderId].state == OrderState.Disputing) return uint256(_orders[orderId].disputeStart) + _orders[orderId].disSec;
+        return 0;
+    }
+
+    function contractorCanSettle(uint256 orderId) internal view returns (bool) {
+        return _granted[orderId] && block.timestamp < _deadline(orderId);
     }
 
     function raiseDispute(uint256 orderId) internal nonReentrant {
-        if (_orders[orderId].state != OrderState.Executing && _orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
-
-        // WP §3.3 G.E5: Executing state requires now < startTime + D_due (non-timeout path)
-        if (_orders[orderId].state == OrderState.Executing && block.timestamp >= uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) {
-            revert("ErrExpired");
-        }
-
-        // WP §3.3 G.E10: Reviewing state requires now < readyAt + D_rev (non-timeout path)
-        if (_orders[orderId].state == OrderState.Reviewing && block.timestamp >= uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) revert("ErrExpired");
-
-        if (msg.sender != _orders[orderId].client && msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
+        if (_orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
+        _checkAmountWindow(orderId);
+        if (msg.sender != _orders[orderId].client) revert("ErrUnauthorized");
         _orders[orderId].state = OrderState.Disputing;
         _orders[orderId].disputeStart = uint48(block.timestamp);
         emit DisputeRaised(orderId, msg.sender);
@@ -258,12 +287,13 @@ contract NESPCoreModel is INESPEvents {
     function timeoutSettle(uint256 orderId) internal nonReentrant {
         if (_orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
         if (block.timestamp < uint256(_orders[orderId].readyAt) + uint256(_orders[orderId].revSec)) revert("ErrInvalidState");
-        _settle(orderId, _orders[orderId].escrow, SettleActor.Timeout);
+        _settle(orderId, SettleActor.Timeout);
     }
 
     function timeoutForfeit(uint256 orderId) internal nonReentrant {
         if (_orders[orderId].state != OrderState.Disputing) revert("ErrInvalidState");
         if (block.timestamp < uint256(_orders[orderId].disputeStart) + uint256(_orders[orderId].disSec)) revert("ErrInvalidState");
+        delete _granted[orderId];
         _orders[orderId].state = OrderState.Forfeited;
         uint256 amount = _orders[orderId].escrow;
         if (amount > 0) {
@@ -281,6 +311,7 @@ contract NESPCoreModel is INESPEvents {
     function extendDue(uint256 orderId, uint48 newDueSec) internal {
         if (msg.sender != _orders[orderId].client) revert("ErrUnauthorized");
         if (_orders[orderId].state != OrderState.Executing) revert("ErrInvalidState");
+        _checkAmountWindow(orderId);
         if (newDueSec <= _orders[orderId].dueSec) revert("ErrInvalidState");
         uint48 old = _orders[orderId].dueSec;
         _orders[orderId].dueSec = newDueSec;
@@ -290,6 +321,7 @@ contract NESPCoreModel is INESPEvents {
     function extendReview(uint256 orderId, uint48 newRevSec) internal {
         if (msg.sender != _orders[orderId].contractor) revert("ErrUnauthorized");
         if (_orders[orderId].state != OrderState.Executing && _orders[orderId].state != OrderState.Reviewing) revert("ErrInvalidState");
+        _checkAmountWindow(orderId);
         if (newRevSec <= _orders[orderId].revSec) revert("ErrInvalidState");
         uint48 old = _orders[orderId].revSec;
         _orders[orderId].revSec = newRevSec;
@@ -314,19 +346,21 @@ contract NESPCoreModel is INESPEvents {
         emit ContractorSet(orderId, previous, newContractor);
     }
 
-    function _settle(uint256 orderId, uint256 amountToSeller, SettleActor actor) internal {
+    function _settle(uint256 orderId, SettleActor actor) internal {
+        uint256 amountToSeller = _orders[orderId].escrow;
+        delete _granted[orderId];
         _orders[orderId].state = OrderState.Settled;
 
         uint256 fee = 0;
         if (_orders[orderId].feeRecipient != address(0) && _orders[orderId].feeBps > 0 && amountToSeller > 0) {
-            fee = (amountToSeller * uint256(_orders[orderId].feeBps)) / 10_000;
+            // Split before multiplying so the floor is exact even for a uint256-sized deposit.
+            fee = (amountToSeller / 10_000) * _orders[orderId].feeBps
+                + (amountToSeller % 10_000) * _orders[orderId].feeBps / 10_000;
         }
         uint256 payout = amountToSeller - fee;
-        uint256 refund = _orders[orderId].escrow > amountToSeller ? (_orders[orderId].escrow - amountToSeller) : 0;
 
         if (payout > 0) _credit(orderId, _orders[orderId].contractor, _orders[orderId].tokenAddr, payout, BalanceKind.Payout);
         if (fee > 0) _credit(orderId, _orders[orderId].feeRecipient, _orders[orderId].tokenAddr, fee, BalanceKind.Fee);
-        if (refund > 0) _credit(orderId, _orders[orderId].client, _orders[orderId].tokenAddr, refund, BalanceKind.Refund);
 
         uint256 escrowAtSettle = _orders[orderId].escrow;
         _orders[orderId].escrow = 0; // terminal clear

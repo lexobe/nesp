@@ -20,11 +20,33 @@ from watchdog import decide
 class ResumeGuards(unittest.TestCase):
     def test_rehearsal_policy_cannot_bypass_public_predecessor_guard(self):
         with patch.dict(testnet_ci.os.environ, {"TESTNET_REHEARSAL": "1", "TESTNET_STATE_PUSH": "0"}), patch.object(testnet_ci, "RPC", "http://127.0.0.1:18648"):
-            self.assertEqual(testnet_ci.release_policy(), {"issue": 20})
+            self.assertEqual(testnet_ci.release_policy(), {"issue": 25})
         for rpc, push in (("https://sepolia.base.org", "0"), ("http://127.0.0.1:18648", "1")):
             with patch.dict(testnet_ci.os.environ, {"TESTNET_REHEARSAL": "1", "TESTNET_STATE_PUSH": push}), patch.object(testnet_ci, "RPC", rpc):
                 with self.assertRaises(SystemExit):
                     testnet_ci.release_policy()
+
+    def test_public_release_requires_final_issue20_acceptance(self):
+        with patch.dict(testnet_ci.os.environ, {"TESTNET_REHEARSAL": "0"}):
+            policy = testnet_ci.release_policy()
+        predecessor = "bs-202612120356-3c68703"
+        self.assertEqual(policy["issue"], 25)
+        self.assertEqual(policy["predecessor_run"], predecessor)
+        self.assertIs(policy["require_predecessor_success"], True)
+        self.assertIs(policy["require_predecessor_workflow_success"], True)
+        current, _, api, raw = fixture(predecessor)
+        old = {"stage": "done", "status": "done"}
+        self.assertTrue(testnet_ci.predecessor_blocker(
+            {"runs": {"bs-202612091955-8a368eb": old}}, policy))
+        with patch.object(predecessor_acceptance, "api", side_effect=KeyError("missing acceptance")):
+            self.assertTrue(testnet_ci.predecessor_workflow_blocker(current, policy))
+        def read(path, binary=False):
+            if binary:
+                self.assertEqual(path, "actions/artifacts/777/zip")
+                return raw
+            return api[path]
+        with patch.object(predecessor_acceptance, "api", side_effect=read):
+            self.assertEqual(testnet_ci.predecessor_workflow_blocker(current, policy), "")
 
     def test_finished_run_audit_is_frozen_before_successor_transactions(self):
         self.assertEqual(snapshot_tag({"stage": "done", "final": {"block": 12345}}), hex(12345))
@@ -66,7 +88,7 @@ class ResumeGuards(unittest.TestCase):
             self.assertEqual(testnet_ci.predecessor_workflow_blocker(current, policy), "")
 
     def test_different_candidate_keeps_old_priority_then_starts_exactly_once(self):
-        old = "bs-202612091955-8a368eb"
+        old = "bs-202612120356-3c68703"
         with tempfile.TemporaryDirectory() as root:
             p = pathlib.Path(root, "current.json")
             manifest = pathlib.Path(root, "candidate.json")

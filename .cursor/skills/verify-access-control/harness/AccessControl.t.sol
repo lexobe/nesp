@@ -6,9 +6,8 @@ import {NESPCore} from "core/NESPCore.sol";
 import {Order, OrderState, ForfeitPolicy} from "core/Types.sol";
 
 /// @notice Who may call each entry on this branch.
-///         Pause is timelocked and governance transfers in two steps. Deposit, timeoutSettle,
-///         and timeoutForfeit are permissionless. settleWithSigs is a relayer
-///         entry: authorization is the two signatures, not msg.sender.
+///         Pre-acceptance funding and public timeouts are permissionless.
+///         Only a client-funded increase authorizes contractor collection.
 contract AccessControlSkillTest is NESPHarness {
     function _revert(address who, bytes memory data, bytes4 selector) internal {
         vm.prank(who);
@@ -43,7 +42,7 @@ contract AccessControlSkillTest is NESPHarness {
         vm.prank(client);
         core.setContractor(id, stranger);
         _revert(contractor, abi.encodeCall(core.acceptOrder, (id)), NESPCore.ErrUnauthorized.selector);
-        _revert(contractor, abi.encodeCall(core.cancelOrder, (id)), NESPCore.ErrUnauthorized.selector);
+        _revert(contractor, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         vm.prank(stranger);
         core.acceptOrder(id);
         _revert(client, change, NESPCore.ErrInvalidState.selector);
@@ -72,20 +71,24 @@ contract AccessControlSkillTest is NESPHarness {
         _revert(client, abi.encodeWithSignature("acceptOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
         _revert(stranger, abi.encodeWithSignature("acceptOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
         _revert(governance, abi.encodeWithSignature("acceptOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
-        _revert(stranger, abi.encodeWithSignature("cancelOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         vm.prank(contractor);
         core.acceptOrder(id);
 
         _revert(client, abi.encodeWithSignature("markReady(uint256)", id), NESPCore.ErrUnauthorized.selector);
         _revert(stranger, abi.encodeWithSignature("markReady(uint256)", id), NESPCore.ErrUnauthorized.selector);
-        _revert(contractor, abi.encodeWithSignature("approveReceipt(uint256)", id), NESPCore.ErrUnauthorized.selector);
-        _revert(stranger, abi.encodeWithSignature("raiseDispute(uint256)", id), NESPCore.ErrUnauthorized.selector);
+        _revert(contractor, abi.encodeCall(core.settle, (id, ONE)), NESPCore.ErrUnauthorized.selector);
+        _revert(client, abi.encodeCall(core.raiseDispute, (id)), NESPCore.ErrInvalidState.selector);
+        _revert(stranger, abi.encodeWithSignature("depositEscrow(uint256,uint256,uint256)", id, ONE, 1), NESPCore.ErrUnauthorized.selector);
+        _revert(client, abi.encodeCall(core.decreaseAmount, (id, ONE, 1)), NESPCore.ErrUnauthorized.selector);
         vm.prank(contractor);
         core.markReady(id);
-        _revert(client, abi.encodeWithSignature("cancelOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
-        _revert(stranger, abi.encodeWithSignature("cancelOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, abi.encodeCall(core.raiseDispute, (id)), NESPCore.ErrUnauthorized.selector);
+        _revert(contractor, abi.encodeCall(core.raiseDispute, (id)), NESPCore.ErrUnauthorized.selector);
+        _revert(client, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
     }
 
@@ -114,7 +117,7 @@ contract AccessControlSkillTest is NESPHarness {
         assertEq(uint256(core.getOrder(id).forfeitPolicy), uint256(ForfeitPolicy.Lock));
     }
 
-    function test_timeouts_are_permissionless_and_signature_settle_is_relayed() public {
+    function test_timeouts_are_permissionless_and_dispute_payment_is_direct() public {
         uint256 settleId = _ethOrder();
         _depositEth(settleId, ONE);
         _toReviewing(settleId);
@@ -131,11 +134,17 @@ contract AccessControlSkillTest is NESPHarness {
         core.timeoutForfeit(forfeitId);
         assertEq(uint256(core.getOrder(forfeitId).state), uint256(OrderState.Forfeited));
 
-        uint256 signed = _ethOrder();
-        _depositEth(signed, ONE);
-        _toDisputing(signed);
-        _settleSigned(signed, address(0), ONE / 2);
-        assertEq(uint256(core.getOrder(signed).state), uint256(OrderState.Settled));
+        uint256 disputed = _ethOrder();
+        _depositEth(disputed, ONE);
+        _toDisputing(disputed);
+        vm.prank(contractor);
+        core.decreaseAmount(disputed, ONE, ONE / 2);
+        bytes memory pay = abi.encodeCall(core.settle, (disputed, ONE / 2));
+        _revert(stranger, pay, NESPCore.ErrUnauthorized.selector);
+        _revert(contractor, pay, NESPCore.ErrUnauthorized.selector);
+        vm.prank(client);
+        core.settle(disputed, ONE / 2);
+        assertEq(uint256(core.getOrder(disputed).state), uint256(OrderState.Settled));
         assertEq(core.withdrawableOf(address(0), contractor), ONE + ONE / 2);
     }
 
@@ -217,7 +226,7 @@ contract AccessControlSkillTest is NESPHarness {
         _depositEth(id, ONE);
         _accept(id);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         vm.prank(stranger);
         vm.expectRevert(NESPCore.ErrZeroAmount.selector);
         core.withdraw(address(0));
@@ -229,5 +238,62 @@ contract AccessControlSkillTest is NESPHarness {
         core.withdraw(address(0));
         assertEq(contractor.balance, before + ONE);
         assertEq(core.withdrawableOf(address(0), contractor), 0);
+    }
+
+    function test_cancel_checks_current_amount_for_all_eligible_callers() public {
+        uint256 id = _ethOrder();
+        _depositEth(id, 100);
+        _stale(id, client, 99);
+        _stale(id, contractor, 101);
+        _accept(id);
+        _stale(id, contractor, 99);
+        uint256 beforeExpiry = vm.snapshotState();
+        vm.warp(core.getOrder(id).startTime + DUE);
+        _stale(id, contractor, 99);
+        _stale(id, client, 101);
+        assertTrue(vm.revertToStateAndDelete(beforeExpiry));
+        _ready(id);
+        _stale(id, contractor, 0);
+        _dispute(id);
+        bytes memory cancel = abi.encodeCall(core.cancelOrder, (id, 100));
+        _revert(client, cancel, NESPCore.ErrUnauthorized.selector);
+        _revert(stranger, cancel, NESPCore.ErrUnauthorized.selector);
+        _revert(governance, cancel, NESPCore.ErrUnauthorized.selector);
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 60);
+        _stale(id, contractor, 100);
+        vm.prank(client);
+        core.depositEscrow{value: 40}(id, 60, 40);
+        assertTrue(core.contractorCanSettle(id));
+        _stale(id, contractor, 60);
+        vm.prank(contractor);
+        core.cancelOrder(id, 100);
+        assertFalse(core.contractorCanSettle(id));
+        assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Cancelled));
+        assertEq(core.withdrawableOf(address(0), client), 140);
+    }
+
+    function _stale(uint256 id, address who, uint256 expected) internal {
+        Order memory beforeOrder = core.getOrder(id);
+        bool right = core.contractorCanSettle(id);
+        uint256 credit = core.withdrawableOf(address(0), client);
+        vm.recordLogs();
+        _revert(who, abi.encodeCall(core.cancelOrder, (id, expected)), NESPCore.ErrInvalidAmount.selector);
+        assertEq(vm.getRecordedLogs().length, 0);
+        assertEq(abi.encode(core.getOrder(id)), abi.encode(beforeOrder));
+        assertEq(core.contractorCanSettle(id), right);
+        assertEq(core.withdrawableOf(address(0), client), credit);
+    }
+
+    function test_unassigned_client_can_cancel_gifts_but_no_outside_role_is_seller() public {
+        vm.prank(client);
+        uint256 id = core.createOrder(address(0), address(0), DUE, REV, DIS, stranger, 500);
+        vm.prank(stranger);
+        core.depositEscrow{value: ONE}(id, ONE);
+        _revert(stranger, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
+        vm.prank(client);
+        core.cancelOrder(id, ONE);
+        assertEq(core.withdrawableOf(address(0), client), ONE);
+        assertEq(core.withdrawableOf(address(0), stranger), 0);
     }
 }

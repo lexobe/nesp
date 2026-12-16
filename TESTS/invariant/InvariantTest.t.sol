@@ -158,26 +158,14 @@ contract InvariantTest is StdInvariant, Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                    INV.4: SINGLE CREDIT PER ORDER
+                    INV.4: PER-ORDER ALLOCATION
     //////////////////////////////////////////////////////////////*/
 
-    /**
-     * @notice INV.4: Each order can only be credited once
-     * @dev Verified by checking that settled/cancelled/forfeited orders have escrow = 0
-     */
-    function invariant_SingleCreditPerOrder() public view {
-        uint256 nextId = core.nextOrderId();
-
-        for (uint256 i = 1; i < nextId; i++) {
-            Order memory order = core.getOrder(i);
-
-            // Terminal states must have escrow = 0 (already credited)
-            if (
-                order.state == OrderState.Settled || order.state == OrderState.Cancelled
-                    || order.state == OrderState.Forfeited
-            ) {
-                assertEq(order.escrow, 0, "INV.4 violation: terminal order has non-zero escrow");
-            }
+    function invariant_PerOrderConservation() public view {
+        assertFalse(handler.allocationMismatch(), "incorrect credit, authorization or repeated close");
+        for (uint256 i = 1; i < core.nextOrderId(); i++) {
+            assertEq(handler.incoming(i), core.getOrder(i).escrow + handler.refunded(i)
+                + handler.paid(i) + handler.forfeited(i), "order funds allocated incorrectly");
         }
     }
 
@@ -209,12 +197,13 @@ contract InvariantTest is StdInvariant, Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                    INV.11: ANCHOR IMMUTABILITY
+                    SPEC/zh/spec-full.md §§2, 3.1 — PARTIES AND ASSET
     //////////////////////////////////////////////////////////////*/
 
     /**
      * @notice Client and asset stay fixed; contractor changes only through the client's Initialized setter.
-     * @dev #20 permits unassigned Initialized orders and their cancellations, never an unassigned accepted order.
+     * @dev SIA5 allows unassigned orders until acceptance. An unassigned order can be cancelled.
+     *      The zero-client failure string retains its historical label.
      */
     function invariant_ContractorLifecycleAndImmutableAnchors() public view {
         assertFalse(handler.ghost_contractorSetterBreach(), "contractor setter permission/state breach");
@@ -237,12 +226,12 @@ contract InvariantTest is StdInvariant, Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                        INV.1: SELF-DEALING PROHIBITED
+                        SPEC/zh/spec-full.md §2 — DISTINCT PARTIES
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice INV.1: Client != contractor for all orders
-     * @dev WP §4.1 INV.1
+     * @notice The client must differ from the selected contractor.
+     * @dev SPEC/zh/spec-full.md §§2, 3.1 (SIA5). The failure string retains the historical label.
      */
     function invariant_NoSelfDealing() public view {
         uint256 nextId = core.nextOrderId();
@@ -269,8 +258,8 @@ contract InvariantTest is StdInvariant, Test {
         }
     }
 
-    function invariant_NoSignatureSettlementAfterDisputeExpiry() public view {
-        assertFalse(handler.ghost_lateSettleSucceeded(), "settleWithSigs succeeded after dispute expiry");
+    function invariant_NoAmountAcceptanceAfterDisputeExpiry() public view {
+        assertFalse(handler.ghost_lateSettleSucceeded(), "buyer settle succeeded after dispute expiry");
     }
 
     function invariant_OnlyGovernanceWithdrawsDonation() public view {
@@ -278,14 +267,12 @@ contract InvariantTest is StdInvariant, Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                    INV.12: NON-NEGATIVE BALANCES
+                    SPEC/zh/spec-full.md §4 — BALANCE READS
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice INV.12: All withdrawable balances are non-negative
-     * @dev WP §4.3 INV.12: "用户的可提余额 ≥ 0"
-     *
-     * Note: Solidity uint256 is always ≥ 0, but this checks for underflow bugs
+     * @notice Check that user and pool balances can be read for both assets.
+     * @dev These uint256 getters support INV.8 accounting. Readability alone does not establish conservation.
      */
     function invariant_NonNegativeBalances() public view {
         // Check all actors
@@ -305,18 +292,22 @@ contract InvariantTest is StdInvariant, Test {
     }
 
     /*//////////////////////////////////////////////////////////////
-                    INV.13: TERMINAL STATES FROZEN
+                    SPEC/zh/spec-full.md §3.3 — TERMINAL STATES FROZEN
     //////////////////////////////////////////////////////////////*/
 
-    /**
-     * @notice INV.13: Terminal states (Settled/Cancelled/Forfeited) are immutable
-     * @dev Once an order reaches a terminal state, it should never transition again
-     *
-     * Note: This is enforced by state machine guards, verified here through escrow = 0
-     */
     function invariant_TerminalStatesFrozen() public view {
-        // Same as INV.4 check - terminal states have escrow = 0
-        invariant_SingleCreditPerOrder();
+        for (uint256 i = 1; i < core.nextOrderId(); i++) {
+            Order memory order = core.getOrder(i);
+            bytes32 frozen = handler.closedOrder(i);
+            if (order.state == OrderState.Settled || order.state == OrderState.Cancelled
+                || order.state == OrderState.Forfeited) {
+                assertEq(order.escrow, 0);
+                assertFalse(core.contractorCanSettle(i));
+                assertEq(frozen, keccak256(abi.encode(order)), "terminal order changed");
+            } else {
+                assertEq(frozen, bytes32(0), "terminal order reopened");
+            }
+        }
     }
 
     /*//////////////////////////////////////////////////////////////
@@ -372,16 +363,16 @@ contract InvariantTest is StdInvariant, Test {
         console2.log("Outsider top-ups (ERC20):", handler.callCount_outsiderTopUpERC20());
         console2.log("acceptOrder calls:", handler.callCount_acceptOrder());
         console2.log("markReady calls:", handler.callCount_markReady());
-        console2.log("approveReceipt calls:", handler.callCount_approveReceipt());
+        console2.log("settleAsActor calls:", handler.callCount_settleAsActor());
         console2.log("raiseDispute calls:", handler.callCount_raiseDispute());
         console2.log("cancelOrder calls:", handler.callCount_cancelOrder());
         console2.log("timeoutSettle calls:", handler.callCount_timeoutSettle());
         console2.log("timeoutForfeit calls:", handler.callCount_timeoutForfeit());
         console2.log("withdraw calls:", handler.callCount_withdraw());
         console2.log("driveToDispute calls:", handler.callCount_driveToDispute());
-        console2.log("settleWithSigs calls:", handler.callCount_settleWithSigs());
-        console2.log("  with an ERC-1271 party:", handler.callCount_settleWithSigs1271());
-        console2.log("late settleWithSigs attempts:", handler.callCount_lateSettleAttempt());
+        console2.log("collectAsContractor calls:", handler.callCount_collectAsContractor());
+        console2.log("  with an ERC-1271 party:", handler.callCount_collectAsContractorWallet());
+        console2.log("late buyer settle attempts:", handler.callCount_lateSettleAttempt());
         console2.log("withdrawDonation (governance):", handler.callCount_withdrawDonation());
         console2.log("withdrawDonation attempts (others):", handler.callCount_nonGovDonationAttempt());
         console2.log("setForfeitPolicy Donate / Lock / rejected:", handler.callCount_setPolicyDonate(), handler.callCount_setPolicyLock());

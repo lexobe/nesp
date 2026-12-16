@@ -38,12 +38,14 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 3. `Driving it with control-nesp` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command and observable result.
 4. `Gotchas` lists traps that can waste or invalidate a verification run.
 
-Timeout, dispute, forfeit, signature settlement, window extension, and governance are not recipes in this map. Drive those with the sibling skills named in `../SKILL.md`. Do not report them as verified through one of the recipes below.
+For timeout, dispute, forfeiture, extension and governance use the [current feature map](../../../../.claude/skills/verify-nesp/features/README.md). Signature settlement belongs only to the pre-24 archive. Do not report them as verified through one of the recipes below.
 
 ## Features
+
+The [#25 closeout](../../../../TESTS/README.md) documents the current local replay set. Historical feature receipts remain tied to their own deployments. The full replay test checks all three #25 files under `TESTS/onchain/runs/issue25`.
 
 - [Deposit escrow](./deposit-escrow.md) covers creating an ETH order and funding it with `depositEscrow`.
 - [Create and deposit](./create-and-deposit.md) covers funding a new ETH order in the single `createAndDeposit` transaction.
 - [Accept and mark ready](./accept-and-mark-ready.md) covers the contractor accepting an order and marking it ready for review.
-- [Approve and withdraw](./approve-and-withdraw.md) covers the client approving receipt and the contractor pulling the payout.
+- [Settle and withdraw](./approve-and-withdraw.md) covers the client settling the checked amount and the contractor pulling the payout.
 - [Cancel and refund](./cancel-and-refund.md) covers the client cancelling a funded initialized order and pulling the refund.

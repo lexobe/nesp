@@ -111,7 +111,7 @@ contract GuardCoverageTest is BaseTest {
 
         uint256 cancelled = _createAndDepositETH(ESCROW_AMOUNT);
         vm.prank(client);
-        core.cancelOrder(cancelled);
+        core.cancelOrder(cancelled, ESCROW_AMOUNT);
 
         vm.warp(block.timestamp + DIS_SEC);
         vm.prank(thirdParty);
@@ -189,8 +189,9 @@ contract GuardCoverageTest is BaseTest {
         core.depositEscrow(orderId, ESCROW_AMOUNT);
         vm.stopPrank();
         _toReviewing(orderId);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         skim.configure(address(core), false, true);
         vm.prank(contractor);
@@ -216,8 +217,9 @@ contract GuardCoverageTest is BaseTest {
         core.acceptOrder(orderId);
         core.markReady(orderId);
         vm.stopPrank();
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
 
         vm.prank(sink);
         vm.expectRevert(bytes("ETH transfer failed"));
@@ -299,23 +301,24 @@ contract GuardCoverageTest is BaseTest {
     // 重入
     // ============================================
 
-    /// @notice 充值进行中，代币回调重入 12 个带 nonReentrant 的入口，全部被 ErrReentrant 拒绝；外层充值照常完成
+    /// @notice 充值进行中，代币回调重入 13 个带 nonReentrant 的入口，全部被 ErrReentrant 拒绝；外层充值照常完成
     function test_Reentry_EveryGuardedEntryRejected() public {
         ReentryProbeToken probe = new ReentryProbeToken();
         probe.mint(client, ESCROW_AMOUNT);
         vm.prank(client);
         uint256 orderId = core.createOrder(address(probe), contractor, 0, 0, 0, address(0), 0);
 
-        bytes[] memory calls = new bytes[](12);
+        bytes[] memory calls = new bytes[](13);
         calls[0] = abi.encodeCall(NESPCore.createAndDeposit, (address(0), contractor, 0, 0, 0, address(0), 0, 1));
-        calls[1] = abi.encodeCall(NESPCore.depositEscrow, (orderId, 1));
+        calls[1] = abi.encodeWithSignature("depositEscrow(uint256,uint256)", orderId, 1);
         calls[2] = abi.encodeCall(NESPCore.acceptOrder, (orderId));
-        calls[3] = abi.encodeCall(NESPCore.cancelOrder, (orderId));
+        calls[3] = abi.encodeCall(NESPCore.cancelOrder, (orderId, 0));
         calls[4] = abi.encodeCall(NESPCore.markReady, (orderId));
-        calls[5] = abi.encodeCall(NESPCore.approveReceipt, (orderId));
+        calls[5] = abi.encodeCall(NESPCore.settle, (orderId, 0));
         calls[6] = abi.encodeCall(NESPCore.raiseDispute, (orderId));
         calls[7] = abi.encodeCall(NESPCore.timeoutSettle, (orderId));
-        calls[8] = abi.encodeCall(NESPCore.settleWithSigs, (orderId, 0, client, contractor, 0, 0, "", ""));
+        calls[8] = abi.encodeWithSignature("depositEscrow(uint256,uint256,uint256)", orderId, 0, 1);
+        calls[12] = abi.encodeCall(NESPCore.decreaseAmount, (orderId, 1, 0));
         calls[9] = abi.encodeCall(NESPCore.timeoutForfeit, (orderId));
         calls[10] = abi.encodeCall(NESPCore.withdraw, (address(0)));
         calls[11] = abi.encodeCall(NESPCore.withdrawDonation, (address(0), governance, 1));
@@ -327,8 +330,8 @@ contract GuardCoverageTest is BaseTest {
         vm.stopPrank();
 
         assertEq(probe.succeeded(), 0);
-        assertEq(probe.errorCount(), 12);
-        for (uint256 i = 0; i < 12; i++) {
+        assertEq(probe.errorCount(), 13);
+        for (uint256 i = 0; i < 13; i++) {
             assertEq(probe.errors(i), abi.encodeWithSelector(NESPCore.ErrReentrant.selector));
         }
         _assertEscrow(orderId, ESCROW_AMOUNT);

@@ -1,13 +1,12 @@
-# CHC proofs of TESTS/formal (DirectCreateSpec.sol, EscrowLedgerSpec.sol, SettlePartiesSpec.sol) with the solc SMTChecker, one job per contract.
-# A contract passes only when every assert is proved; "unknown" (the solver gave up or hit the per-query timeout) is
-# reported as unknown, never as proved. The job fails on a counterexample or a tool error; unknowns get a warning and are
-# listed in the summary. Results depend on runner speed because the timeout is wall-clock time.
+# One full native solc job per proof contract. Every assertion must be proved.
+# Archive failures, unknowns and exact solver receipts for the same commit.
 name: Formal
 
 on:
   pull_request:
     paths:
       - CONTRACTS/core/**
+      - CONTRACTS/interfaces/**
       - TESTS/formal/**
       - .claude/skills/formal-escrow-ledger/**
       - .github/workflows/formal.yml
@@ -16,7 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       smt_timeout_ms:
-        description: Per-query baseline timeout in ms (local-state queries use a fixed 600000)
+        description: Pinned baseline in ms (five designated jobs use 600000)
+        type: choice
+        options: ['120000']
         default: '120000'
 
 permissions:
@@ -41,6 +42,8 @@ jobs:
       max-parallel: 4
       matrix:
         contract:
+          - SpecRepricing
+          - SpecSettlementRights
           - SpecDirectCreate
           - SpecContractorAssignment
           - SpecDirectFunding
@@ -63,7 +66,8 @@ jobs:
           - SpecLedgerExtendReview
           - SpecLedgerApproveReceipt
           - SpecLedgerTimeoutSettle
-          - SpecLedgerSettleWithSigs
+          - SpecLedgerTopUp
+          - SpecLedgerDecrease
           - SpecLedgerCancelOrder
           - SpecLedgerTimeoutForfeit
           - SpecLedgerSetForfeitPolicy
@@ -87,6 +91,16 @@ jobs:
           "$RUNNER_TEMP/z3/bin/z3" --version
           echo "$RUNNER_TEMP/z3/bin" >> "$GITHUB_PATH"
 
+      - name: Verify the complete native query map
+        if: matrix.contract == 'SpecRepricing'
+        run: |
+          python3 -B TESTS/formal/check_native_lock.py
+          python3 -B TESTS/formal/test_prove_native.py -v
+
+      - name: Check fee arithmetic and creation guard
+        if: matrix.contract == 'SpecRepricing'
+        run: python3 TESTS/formal/check_fee.py
+
       - name: Check complete local proof bodies and storage projection premises
         if: matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit'
         run: python3 TESTS/formal/check_local_state.py
@@ -97,32 +111,30 @@ jobs:
 
       - name: Prove
         env:
-          SMT_TIMEOUT_MS: ${{ (matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit' || matrix.contract == 'SpecContractorAssignment' || matrix.contract == 'SpecLedgerSetContractor') && '600000' || inputs.smt_timeout_ms || '120000' }}
+          SMT_TIMEOUT_MS: ${{ (matrix.contract == 'SpecLocalTimeout' || matrix.contract == 'SpecLocalForfeit' || matrix.contract == 'SpecRepricing' || matrix.contract == 'SpecContractorAssignment' || matrix.contract == 'SpecLedgerSetContractor') && '600000' || inputs.smt_timeout_ms || '120000' }}
           CONTRACT: ${{ matrix.contract }}
         run: |
           set +e
-          OUT_DIR=out/smtchecker TESTS/formal/run-smtchecker.sh "$CONTRACT" 2>&1 | tee run.log
+          python3 -B TESTS/formal/prove_native.py "$CONTRACT" 2>&1 | tee run.log
           code=${PIPESTATUS[0]}
           set -e
           # run-smtchecker.sh pads the counts with runs of spaces
-          counts=$(grep -oE 'proved=[0-9]+ +unproved=[0-9]+ +counterexamples=[0-9]+ +errors=[0-9]+' run.log | tail -1 | tr -s ' ')
+          counts=$(grep -oE 'proved=[0-9]+ +unproved=[0-9]+ +counterexamples=[0-9]+ +errors=[0-9]+' run.log | tail -1 | tr -s ' ' || true)
+          if [ -z "$counts" ]; then code=1; counts="missing native counts"; fi
           at=$(sed -n 's|.*unproved or violated at --> TESTS/formal/\([^:]*:[0-9]*\).*|\1|p' run.log | paste -sd ' ' -)
           python3 -c 'import json, sys; k = ["contract", "exit", "counts", "at", "timeout_ms", "commit"]; v = sys.argv[1:]; v[1] = int(v[1]); v[4] = int(v[4]); print(json.dumps(dict(zip(k, v))))' \
             "$CONTRACT" "$code" "$counts" "$at" "$SMT_TIMEOUT_MS" "$GITHUB_SHA" > result.json
           case $code in
             0) echo "$CONTRACT: every assert proved ($counts)" ;;
-            3) echo "::warning title=$CONTRACT unknown::some asserts are unknown, not proved ($counts; at $at; timeout $SMT_TIMEOUT_MS ms)" ;;
+            3) echo "::error title=$CONTRACT unknown::unproved ($counts; at $at; timeout $SMT_TIMEOUT_MS ms)" ;;
             *) echo "::error title=$CONTRACT::counterexample or tool error ($counts)"; exit 1 ;;
           esac
           if [ "$CONTRACT" = SpecLocalTimeout ] || [ "$CONTRACT" = SpecLocalForfeit ]; then
-            # These are new required supplementary properties. Unknown is not
-            # sufficient here; only timeout D8-prime may remain unknown.
+            # Keep the original explicit supplementary log checks.
             python3 TESTS/formal/reproduce_local_state.py --verify-log "out/smtchecker/$CONTRACT.log" --contract "$CONTRACT"
           fi
-          if [ "$CONTRACT" = SpecContractorAssignment ] || [ "$CONTRACT" = SpecLedgerSetContractor ]; then
-            # Newly required assignment guarantees must actually be proved; a warning is not enough.
-            test "$code" -eq 0
-          fi
+          # No exceptions for unproved assertions in any of the 31 contracts.
+          test "$code" -eq 0
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -157,5 +169,15 @@ jobs:
               python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print("| %s | %s | %s | %s | %s |" % (r["contract"], {0: "proved", 3: "UNKNOWN (not proved)"}.get(r["exit"], "FAILED (exit %d)" % r["exit"]), r["counts"], r.get("at", ""), r.get("timeout_ms", "")))' "$f"
             done
             echo
-            echo 'Unknown means the solver did not decide within the timeout; it is not a pass.'
+            echo 'Unknown means the solver did not decide. It always blocks this workflow.'
           } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PYTHON'
+          import json, os, pathlib
+          rows = [json.loads(path.read_text()) for path in pathlib.Path("results").glob("*/result.json")]
+          if len(rows) != 31 or len({r["contract"] for r in rows}) != 31:
+              raise SystemExit("Expected 31 distinct proof reports")
+          if any(r["exit"] != 0 or r["commit"] != os.environ["GITHUB_SHA"] for r in rows):
+              raise SystemExit("A proof failed or belongs to a different commit")
+          if sum(int(r["counts"].split()[0].split("=")[1]) for r in rows) != 307:
+              raise SystemExit("Expected 307 native proofs")
+          PYTHON

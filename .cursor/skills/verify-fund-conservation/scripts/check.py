@@ -16,7 +16,7 @@ SKILL = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     try:
-        results = SKILL / "results"
+        results = SKILL / "results" / "issue25"
         results.mkdir(parents=True, exist_ok=True)
         code, text = run_forge(SKILL)
         (results / "forge.txt").write_text(text)
@@ -26,7 +26,7 @@ def main() -> None:
             print("verdict=pass")
             return
         print(
-            "verdict=fail property. The trace is results/forge.txt. "
+            "verdict=fail property. The trace is results/issue25/forge.txt. "
             "Do not change CONTRACTS/ or weaken an assertion to hide a trace.",
             file=sys.stderr,
         )

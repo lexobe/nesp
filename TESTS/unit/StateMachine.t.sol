@@ -62,7 +62,7 @@ contract StateMachineTest is BaseTest {
 
         // E2: client 取消订单
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Cancelled);
@@ -78,7 +78,7 @@ contract StateMachineTest is BaseTest {
         // 修改测试：第三方无法取消
         vm.prank(thirdParty);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     // ============================================
@@ -158,16 +158,17 @@ contract StateMachineTest is BaseTest {
     }
 
     // ============================================
-    // E4: approveReceipt (Executing → Settled)
+    // E4: settle (Executing → Settled)
     // ============================================
 
     function test_E4_ApproveReceipt_FromExecuting() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         // E4: client 直接验收（从 Executing）
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Settled);
@@ -179,41 +180,33 @@ contract StateMachineTest is BaseTest {
     function test_E4_ApproveReceipt_RevertWhen_NotClient() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
 
         vm.prank(contractor);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
     }
 
     // ============================================
-    // E5: raiseDispute (Executing → Disputing)
-    // ============================================
-
-    function test_E5_RaiseDispute_ByClient() public {
-        uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
-        _toExecuting(orderId);
-
-        // E5: client 发起争议
+    // #24: Executing cannot enter Disputing, even by mutual intent.
+    function test_NoDisputeUntilReady() public {
+        uint256 id = _createAndDepositETH(ESCROW_AMOUNT);
+        _toExecuting(id);
         vm.prank(client);
-        core.raiseDispute(orderId);
-
-        // 验证状态转换
-        _assertState(orderId, OrderState.Disputing);
-
-        // 验证 disputeStart 已设置
-        Order memory order = core.getOrder(orderId);
-        assertGt(order.disputeStart, 0, "disputeStart should be set");
-    }
-
-    function test_E5_RaiseDispute_ByContractor() public {
-        uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
-        _toExecuting(orderId);
-
-        // E5: contractor 也可以发起争议
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
+        core.raiseDispute(id);
         vm.prank(contractor);
-        core.raiseDispute(orderId);
-
-        _assertState(orderId, OrderState.Disputing);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
+        core.raiseDispute(id);
+        vm.prank(contractor);
+        core.markReady(id);
+        vm.prank(contractor);
+        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        core.raiseDispute(id);
+        vm.prank(client);
+        core.raiseDispute(id);
+        _assertState(id, OrderState.Disputing);
+        assertEq(core.getOrder(id).disputeStart, block.timestamp);
     }
 
     function test_E5_RaiseDispute_RevertWhen_ThirdParty() public {
@@ -222,13 +215,13 @@ contract StateMachineTest is BaseTest {
 
         // 第三方无法发起争议
         vm.prank(thirdParty);
-        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(orderId);
     }
 
     /**
      * @notice 测试 E5: raiseDispute 在履约超时后应该 revert
-     * @dev WP §3.3 G.E5: 要求 state = Executing AND now < startTime + D_due（非超时路径）
+     * @dev 只有验收期内允许提起争议
      */
     function test_E5_RaiseDispute_RevertWhen_AfterDueTimeout() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
@@ -241,12 +234,12 @@ contract StateMachineTest is BaseTest {
 
         // client 尝试发起争议应该 revert
         vm.prank(client);
-        vm.expectRevert(NESPCore.ErrExpired.selector);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(orderId);
 
         // contractor 尝试发起争议也应该 revert
         vm.prank(contractor);
-        vm.expectRevert(NESPCore.ErrExpired.selector);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(orderId);
     }
 
@@ -263,9 +256,9 @@ contract StateMachineTest is BaseTest {
         // 快进到恰好履约超时时刻
         vm.warp(order.startTime + order.dueSec);
 
-        // client 尝试发起争议应该 revert（边界时刻仅允许 E6）
+        // client 尝试发起争议应该 revert
         vm.prank(client);
-        vm.expectRevert(NESPCore.ErrExpired.selector);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(orderId);
     }
 
@@ -282,7 +275,7 @@ contract StateMachineTest is BaseTest {
         vm.warp(order.startTime + order.dueSec + 1);
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         _assertState(orderId, OrderState.Cancelled);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT);
@@ -294,23 +287,24 @@ contract StateMachineTest is BaseTest {
 
         // E7: contractor 取消
         vm.prank(contractor);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         _assertState(orderId, OrderState.Cancelled);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT);
     }
 
     // ============================================
-    // E8: approveReceipt (Reviewing → Settled)
+    // E8: settle (Reviewing → Settled)
     // ============================================
 
     function test_E8_ApproveReceipt_FromReviewing() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toReviewing(orderId);
+        uint256 expectedE3 = core.getOrder(orderId).escrow;
 
         // E8: client 验收（从 Reviewing）
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE3);
 
         _assertState(orderId, OrderState.Settled);
         _assertWithdrawable(address(0), contractor, ESCROW_AMOUNT);
@@ -380,7 +374,7 @@ contract StateMachineTest is BaseTest {
 
         // E11: contractor 可以从 Reviewing 取消
         vm.prank(contractor);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         _assertState(orderId, OrderState.Cancelled);
         _assertWithdrawable(address(0), client, ESCROW_AMOUNT);
@@ -393,7 +387,7 @@ contract StateMachineTest is BaseTest {
         // Reviewing 状态下，client 不能取消
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     // ============================================
@@ -455,10 +449,11 @@ contract StateMachineTest is BaseTest {
         vm.prank(contractor);
         core.markReady(orderId);
         _assertState(orderId, OrderState.Reviewing);
+        uint256 expectedE4 = core.getOrder(orderId).escrow;
 
         // 4. 验收（E8）
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE4);
         _assertState(orderId, OrderState.Settled);
 
         // 5. 验证 contractor 可提现
