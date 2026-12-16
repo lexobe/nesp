@@ -19,8 +19,8 @@ from extract_model import block_end
 # Conservative integrity guard. Any semantic edit needs the projection argument
 # and negative controls reviewed again before these fingerprints are updated.
 PINS = {
-    "TESTS/formal/generated/NESPCoreModel.sol": "603f8ab04b0dd92e780b167ef12b9306feedf07bc2fe042a6c55f1aa74a8a497",
-    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "5e1169446b411cd82a361e14fa140cb82fb078bf6fbf508a59d855d9e1dda15e",
+    "TESTS/formal/generated/NESPCoreModel.sol": "1f2f4244ce64694ad54be1039f550855f802e3ea09483988e7c0b6f8e0822972",
+    "TESTS/formal/generated/NESPCoreEscrowModel.sol": "b332e7628d0acddf0248b320b7f808a0a9cd3a5cb799343ad71376ade0e8cea4",
     "CONTRACTS/core/Types.sol": "900934f01dd45891d17f837a80804f789624eef15bb8b8e0cce44f3ef4e5665c",
     "CONTRACTS/interfaces/INESPEvents.sol": "853c31565cff1a76a02b6bd0e58b7ca40abbce41d70b3d4ef0ca9598130964c5",
     "TESTS/formal/LocalTimeoutSpec.sol": "55d2d596a6984f70a8655f0045a0861f90d458eed2cfbabc52df3a8601d9ebd6",

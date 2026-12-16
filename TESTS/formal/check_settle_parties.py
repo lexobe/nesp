@@ -60,7 +60,7 @@ MODEL = ROOT / "TESTS/formal/generated/NESPCoreModel.sol"
 SPEC = ROOT / "TESTS/formal/DirectCreateSpec.sol"
 ENTRIES = {"settle": "SpecApprovePayouts", "timeoutSettle": "SpecTimeoutPayouts"}
 PINNED_MODEL = ("_checkAmountWindow", "_deadline", "settle", "timeoutSettle", "nonReentrant", "_settle", "_credit", "_modelRecordCredit")
-PIN = "58ef08c97267050f8a513c45f3471eaf33e59e07f8dea0504ce52b133e563447"  # issue #25 full escrow only, refunds via _cancel
+PIN = "28e468edad278aec14f98b05f423a80506094c6aacf603462f47ba50dde2d57e"  # issue #25 full escrow only, refunds via _cancel
 COUNTER = "modelCreditsOutsideParties"
 PARTIES = ("client", "contractor", "feeRecipient")
 CONDITION = " && ".join("to != _orders[orderId].%s" % p for p in PARTIES)

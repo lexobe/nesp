@@ -262,9 +262,7 @@ contract NESPCore is INESPEvents {
         } else if (st == OrderState.Executing) {
             if (msg.sender == order.client) {
                 if (block.timestamp < uint256(order.startTime) + uint256(order.dueSec)) revert ErrInvalidState();
-            } else if (msg.sender == order.contractor) {
-                // contractor can cancel during Executing
-            } else {
+            } else if (msg.sender != order.contractor) {
                 revert ErrUnauthorized();
             }
         } else if (st == OrderState.Reviewing || st == OrderState.Disputing) {
@@ -462,9 +460,8 @@ contract NESPCore is INESPEvents {
         if (payout > 0) _credit(orderId, order.contractor, order.tokenAddr, payout, BalanceKind.Payout);
         if (fee > 0) _credit(orderId, order.feeRecipient, order.tokenAddr, fee, BalanceKind.Fee);
 
-        uint256 escrowAtSettle = order.escrow;
         order.escrow = 0; // terminal clear
-        emit Settled(orderId, amountToSeller, escrowAtSettle, actor);
+        emit Settled(orderId, amountToSeller, amountToSeller, actor);
     }
 
     function _credit(

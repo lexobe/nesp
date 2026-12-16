@@ -205,9 +205,7 @@ contract NESPCoreEscrowModel is INESPEvents {
         } else if (st == OrderState.Executing) {
             if (msg.sender == _order.client) {
                 if (block.timestamp < uint256(_order.startTime) + uint256(_order.dueSec)) revert("ErrInvalidState");
-            } else if (msg.sender == _order.contractor) {
-                // contractor can cancel during Executing
-            } else {
+            } else if (msg.sender != _order.contractor) {
                 revert("ErrUnauthorized");
             }
         } else if (st == OrderState.Reviewing || st == OrderState.Disputing) {
@@ -379,9 +377,8 @@ contract NESPCoreEscrowModel is INESPEvents {
         if (payout > 0) _credit(orderId, _order.contractor, _order.tokenAddr, payout, BalanceKind.Payout);
         if (fee > 0) _credit(orderId, _order.feeRecipient, _order.tokenAddr, fee, BalanceKind.Fee);
 
-        uint256 escrowAtSettle = _order.escrow;
         _order.escrow = 0; // terminal clear
-        emit Settled(orderId, amountToSeller, escrowAtSettle, actor);
+        emit Settled(orderId, amountToSeller, amountToSeller, actor);
     }
 
     function _credit(

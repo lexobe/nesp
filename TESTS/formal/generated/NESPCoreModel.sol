@@ -189,9 +189,7 @@ contract NESPCoreModel is INESPEvents {
         } else if (st == OrderState.Executing) {
             if (msg.sender == _orders[orderId].client) {
                 if (block.timestamp < uint256(_orders[orderId].startTime) + uint256(_orders[orderId].dueSec)) revert("ErrInvalidState");
-            } else if (msg.sender == _orders[orderId].contractor) {
-                // contractor can cancel during Executing
-            } else {
+            } else if (msg.sender != _orders[orderId].contractor) {
                 revert("ErrUnauthorized");
             }
         } else if (st == OrderState.Reviewing || st == OrderState.Disputing) {
@@ -362,9 +360,8 @@ contract NESPCoreModel is INESPEvents {
         if (payout > 0) _credit(orderId, _orders[orderId].contractor, _orders[orderId].tokenAddr, payout, BalanceKind.Payout);
         if (fee > 0) _credit(orderId, _orders[orderId].feeRecipient, _orders[orderId].tokenAddr, fee, BalanceKind.Fee);
 
-        uint256 escrowAtSettle = _orders[orderId].escrow;
         _orders[orderId].escrow = 0; // terminal clear
-        emit Settled(orderId, amountToSeller, escrowAtSettle, actor);
+        emit Settled(orderId, amountToSeller, amountToSeller, actor);
     }
 
     function _credit(
