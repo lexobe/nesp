@@ -104,6 +104,24 @@
       "fp.xform.inline_linear_branch=true",
       "fp.spacer.random_seed=4",
       "fp.spacer.eq_prop=false"
+    ],
+    "permission-iuc0": [
+      "fp.xform.inline_linear_branch=true",
+      "fp.xform.inline_eager=false",
+      "fp.spacer.iuc=0"
+    ],
+    "cancel-i9": [
+      "rewriter.pull_cheap_ite=true",
+      "fp.spacer.q3.use_qgen=true",
+      "fp.spacer.mbqi=false",
+      "fp.spacer.ground_pobs=false",
+      "fp.xform.slice=true",
+      "fp.xform.inline_linear=true",
+      "fp.xform.inline_eager=true",
+      "fp.spacer.order_children=2",
+      "fp.xform.inline_linear_branch=true",
+      "fp.spacer.random_seed=9",
+      "fp.spacer.use_iuc=false"
     ]
   },
   "contracts": {
@@ -327,7 +345,7 @@
     },
     "SpecCreditLemmaClient": {
       "timeout_ms": 120000,
-      "profile": "default",
+      "profile": "order",
       "targets": {
         "31": {
           "assertion": "5b7073b167934f192762f184462baad02e22083211fedfe5ac21dbedf7c4a8fa",
@@ -841,7 +859,7 @@
     },
     "SpecLedgerCancelOrder": {
       "timeout_ms": 120000,
-      "profile": "cancel-eq4",
+      "profile": "cancel-i9",
       "targets": {
         "438": {
           "assertion": "a102f62506953b3fdca3ee4d44f4b17461b9f652372ba74e2c6638bb25fd7557",
@@ -2295,7 +2313,7 @@
     },
     "SpecPartyPermissions": {
       "timeout_ms": 120000,
-      "profile": "party",
+      "profile": "permission-iuc0",
       "targets": {
         "142": {
           "assertion": "29ff10d1795bd6310dc81865e4d9358718ef4cb8a597ecff79b5f7fd16f46770",
