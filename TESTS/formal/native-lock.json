@@ -88,10 +88,11 @@
     "party": [
       "fp.xform.inline_linear_branch=true",
       "fp.xform.inline_eager=false",
-      "fp.spacer.order_children=2",
-      "fp.spacer.random_seed=2"
+      "fp.spacer.mbqi=false",
+      "fp.spacer.q3.use_qgen=true",
+      "fp.spacer.ground_pobs=false"
     ],
-    "cancel-global": [
+    "cancel-eq4": [
       "rewriter.pull_cheap_ite=true",
       "fp.spacer.q3.use_qgen=true",
       "fp.spacer.mbqi=false",
@@ -100,9 +101,9 @@
       "fp.xform.inline_linear=true",
       "fp.xform.inline_eager=true",
       "fp.spacer.order_children=2",
-      "fp.spacer.random_seed=9",
       "fp.xform.inline_linear_branch=true",
-      "fp.spacer.global=true"
+      "fp.spacer.random_seed=4",
+      "fp.spacer.eq_prop=false"
     ]
   },
   "contracts": {
@@ -840,7 +841,7 @@
     },
     "SpecLedgerCancelOrder": {
       "timeout_ms": 120000,
-      "profile": "cancel-global",
+      "profile": "cancel-eq4",
       "targets": {
         "438": {
           "assertion": "a102f62506953b3fdca3ee4d44f4b17461b9f652372ba74e2c6638bb25fd7557",
