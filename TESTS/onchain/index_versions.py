@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 CORE = "CONTRACTS/core/NESPCore.sol:NESPCore"
 DIGESTS = {
     "issue24": "b7262a806d563f0e11669c59cd67e94bd68b15e6ee8d069093c9ed2ba9483fe4",
-    "issue25": "038fd5da30094efea29c5bb2628508189a76d7fd81f87f940369d7eaf4e355cf",
+    "issue25": "a8a7f7fa21ab392c2bad9e5fea1337b0543daf6d08142d4e5924df82b50a22c9",
     "pre24": "79bfa1ee562ca3087b7fb4c64bb13a2b1d9d8d29448544f2955868ebc670f8e7",
 }
 ARCHIVE = "3c68703d2ef604c8d057a341c776738d3d6c01fb"

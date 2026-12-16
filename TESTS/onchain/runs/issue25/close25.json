@@ -4,7 +4,9 @@
   "run": "close25",
   "rehearsal": true,
   "build": {
-    "fingerprint": "196bcbe04a085322"
+    "git": "628c93f",
+    "contracts_dirty": false,
+    "fingerprint": "f1e1cd3200ebf168"
   },
   "senders": [
     "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
