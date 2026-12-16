@@ -9,14 +9,15 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 WORK="${1:-$(mktemp -d)}"
-PORT="${REHEARSE_PORT:-18646}"
+NODE=.claude/skills/verify-nesp/scripts/loopback.py
+PORT=$(python3 -B "$NODE" port "${REHEARSE_PORT:-}")
 mkdir -p "$WORK/state"
 RPC="http://127.0.0.1:$PORT"
 
-anvil --chain-id 84532 --base-fee 5000000 --block-time 1 --port "$PORT" --silent &
+anvil --host 127.0.0.1 --chain-id 84532 --base-fee 5000000 --block-time 1 --port "$PORT" --silent &
 ANVIL=$!
 trap 'kill "$ANVIL" 2>/dev/null || true' EXIT
-for _ in $(seq 50); do cast chain-id --rpc-url "$RPC" >/dev/null 2>&1 && break; sleep 0.2; done
+python3 -B "$NODE" rehearsal "$ANVIL" "$PORT"
 
 umask 077
 printf 'NESP_TESTNET_MNEMONIC="test test test test test test test test test test test junk"\nBASE_SEPOLIA_RPC_URL=%s\n' "$RPC" > "$WORK/ci.env"
