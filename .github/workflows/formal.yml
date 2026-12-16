@@ -12,6 +12,8 @@ on:
       - .github/workflows/formal.yml
       - TESTS/onchain/ci/candidate_pin.py
       - TESTS/onchain/ci/workflow_gate.py
+      - TESTS/onchain/ci/runner.py
+      - TESTS/onchain/ci/test_runner.py
   workflow_dispatch:
     inputs:
       smt_timeout_ms:
@@ -27,15 +29,11 @@ concurrency:
   group: formal-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  SOLC_URL: https://binaries.soliditylang.org/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265
-  SOLC_SHA256: aac9cd0116e9ae0cd3d8f64a8641381845dc9f12e2a52653de36fb619323e557
-  Z3_SOLVER: z3-solver==4.13.3.0
-
 jobs:
   prove:
     name: CHC ${{ matrix.contract }}
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, ARM64, nesp-ci]
     timeout-minutes: 150
     strategy:
       fail-fast: false
@@ -79,17 +77,8 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - name: solc 0.8.31 (sha256 pinned) and libz3 4.13.3
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/solc" "$SOLC_URL"
-          echo "$SOLC_SHA256  $RUNNER_TEMP/solc" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/solc"
-          python3 -m venv "$RUNNER_TEMP/z3"
-          "$RUNNER_TEMP/z3/bin/pip" install -q "$Z3_SOLVER"
-          lib=$("$RUNNER_TEMP/z3/bin/python" -c 'import os, z3; print(os.path.join(os.path.dirname(z3.__file__), "lib", "libz3.so"))')
-          { echo "SOLC=$RUNNER_TEMP/solc"; echo "LIBZ3=$lib"; } >> "$GITHUB_ENV"
-          "$RUNNER_TEMP/z3/bin/z3" --version
-          echo "$RUNNER_TEMP/z3/bin" >> "$GITHUB_PATH"
+      - name: Verify preinstalled formal tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py formal --actions
 
       - name: Verify the complete native query map
         if: matrix.contract == 'SpecRepricing'
@@ -150,10 +139,16 @@ jobs:
 
   summary:
     needs: prove
-    if: always()
-    runs-on: ubuntu-24.04
+    if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, linux, ARM64, nesp-ci]
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: TESTS/onchain/ci
+      - name: Verify preinstalled summary tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py summary --actions
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: formal-*

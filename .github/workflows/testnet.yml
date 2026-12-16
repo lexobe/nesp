@@ -4,8 +4,8 @@
 # NESPCore no finished run deployed, or nothing. Only the two signing jobs run in the base-sepolia environment, whose branch
 # policy admits main alone; the mnemonic is an environment secret, so pull requests, forks and other branches never see it.
 # deploy sends the deployment and the role funding and stops; report-deploy writes that to the issue; run continues the
-# journey until it finishes or waits for a pause timelock. The schedule (every 2 hours; each tick bills a minute on a private
-# repo) picks a waiting run up once pauseEta is at most NESPV_MAX_WAIT (15 min) away, so a signing job idles at most that long
+# journey until it finishes or waits for a pause timelock. The schedule (every 2 hours) picks a waiting run up once
+# pauseEta is at most NESPV_MAX_WAIT (15 min) away, so a signing job idles at most that long
 # on chain time; a timelock therefore ends up to about two hours before the tick that continues the run.
 # Each signing job pushes the run state and evidence (never the mnemonic) to the orphan branch testnet-state, during and
 # after every stage, so a lost runner costs nothing: the next job recovers every transaction from that state and the chain.
@@ -56,7 +56,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FOUNDRY_VERSION: v1.10.1
   TESTNET_ISSUE: '13'
   FOUNDRY_DISABLE_REMOTE_LOOKUPS: '1'
   NESPV_MAX_WAIT: '900'
@@ -70,7 +69,7 @@ jobs:
         (inputs.audit_run_id != '' || inputs.audit_state_commit != '' || inputs.audit_source_workflow != '')) &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, ARM64, nesp-testnet]
     timeout-minutes: 10
     permissions:
       contents: read
@@ -91,6 +90,9 @@ jobs:
           ref: main
           persist-credentials: false
 
+      - name: Verify preinstalled state tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py state --actions
+
       # Recovery and new deployment have separate trust paths. A bad new pin
       # cannot prevent a trusted active run from reaching its original signing code.
       - name: Decide recovery or pinned release
@@ -109,7 +111,7 @@ jobs:
   deploy:
     needs: gate
     if: needs.gate.outputs.act == 'true' && needs.gate.outputs.stage == 'new'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, ARM64, nesp-testnet]
     timeout-minutes: 90
     environment: base-sepolia
     permissions:
@@ -120,7 +122,21 @@ jobs:
         with:
           ref: ${{ needs.gate.outputs.code_ref }}
           submodules: recursive
-      - uses: ./.github/actions/testnet-sign
+      # Historical code_ref may predate self-hosting. Load the runner adapter
+      # from this trusted main workflow, keeping the selected source at root.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .runner-adapter
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/testnet-sign
+            TESTS/onchain/ci
+      - name: Verify preinstalled testnet tools
+        env:
+          NESP_SELECTED_SOURCE: ${{ needs.gate.outputs.code_ref }}
+        run: /opt/nesp/venv/bin/python3 -I .runner-adapter/TESTS/onchain/ci/runner.py sign --actions
+      - uses: ./.runner-adapter/.github/actions/testnet-sign
         with:
           mode: ${{ needs.gate.outputs.mode }}
           run_id: ${{ needs.gate.outputs.run_id }}
@@ -152,7 +168,7 @@ jobs:
     if: >-
       always() && needs.gate.result == 'success' && needs.gate.outputs.act == 'true' &&
       (needs.deploy.result == 'success' || needs.deploy.result == 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, ARM64, nesp-testnet]
     timeout-minutes: 180
     environment: base-sepolia
     permissions:
@@ -163,7 +179,21 @@ jobs:
         with:
           ref: ${{ needs.gate.outputs.code_ref }}
           submodules: recursive
-      - uses: ./.github/actions/testnet-sign
+      # Historical code_ref may predate self-hosting. Load the runner adapter
+      # from this trusted main workflow, keeping the selected source at root.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: .runner-adapter
+          persist-credentials: false
+          sparse-checkout: |
+            .github/actions/testnet-sign
+            TESTS/onchain/ci
+      - name: Verify preinstalled testnet tools
+        env:
+          NESP_SELECTED_SOURCE: ${{ needs.gate.outputs.code_ref }}
+        run: /opt/nesp/venv/bin/python3 -I .runner-adapter/TESTS/onchain/ci/runner.py sign --actions
+      - uses: ./.runner-adapter/.github/actions/testnet-sign
         with:
           mode: ${{ needs.gate.outputs.mode }}
           run_id: ${{ needs.gate.outputs.run_id }}
@@ -197,7 +227,7 @@ jobs:
       ((needs.gate.result == 'success' && needs.run.result == 'success') ||
        (github.event_name == 'workflow_dispatch' &&
         (inputs.audit_run_id != '' || inputs.audit_state_commit != '' || inputs.audit_source_workflow != '')))
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, ARM64, nesp-testnet]
     timeout-minutes: 20
     permissions:
       contents: read
@@ -210,6 +240,9 @@ jobs:
           # predates this auditor. The auditor has no signing environment.
           ref: ${{ github.sha }}
           persist-credentials: false
+
+      - name: Verify preinstalled testnet tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py testnet --actions
 
       - name: Read public state snapshot
         id: public-state
@@ -262,11 +295,6 @@ jobs:
           path: deployed-source
           submodules: recursive
           persist-credentials: false
-
-      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
-        if: steps.recovery.outcome == 'success'
-        with:
-          version: ${{ env.FOUNDRY_VERSION }}
 
       - name: Independently query all recorded public transactions
         id: audit

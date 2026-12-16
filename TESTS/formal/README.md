@@ -4,7 +4,7 @@
 
 ## 复现
 
-从仓库根运行，准备 Python 3.10 以上、solc 0.8.31+commit.fd3a2265 及 Z3 4.13.3 CLI，版本及 Linux 工具摘要见 [Formal 工作流](../../.github/workflows/formal.yml)。`SOLC` 可指定编译器路径。每轮都应使用新的输出目录。
+从仓库根运行，准备 Python 3.10 以上、solc 0.8.31+commit.fd3a2265 及 Z3 4.13.3 CLI，[Formal 工作流](../../.github/workflows/formal.yml)使用预装的 Ubuntu ARM64 工具，版本、安装文件摘要和预检见[运行器说明](../onchain/ci/README.md#自托管运行器)和[校验脚本](../onchain/ci/runner.py)。`SOLC` 可指定编译器路径。每轮都应使用新的输出目录。
 
 ```sh
 python3 -B TESTS/formal/extract_model.py --check

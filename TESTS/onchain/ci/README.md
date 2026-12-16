@@ -8,18 +8,55 @@
 |---|---|---|---|
 | `.github/workflows/ci.yml` | PR、push main、手动 | `contents: read`，无密钥 | 构建、全部 forge 测试、形式化模型防漂移与池帧检查、字节码清单（产物 `bytecode-manifest`）、本地链 journey a/b/c 与回放覆盖率（NESPCore 必须 100%） |
 | `.github/workflows/testnet-rehearsal.yml` | 改动流水线的 PR、手动 | `contents: read`，无密钥 | 在链 ID 84532 的本地 anvil 上用公开测试助记词完整预演 testnet.yml（`rehearse.sh`） |
-| `.github/workflows/formal.yml` | 改动合约或形式化的 PR、手动 | `contents: read`，无密钥 | 每个 Spec 合约跑一次 solc SMTChecker CHC；有反例或工具错误即失败，unknown 单列为未证明 |
+| `.github/workflows/formal.yml` | 改动合约或形式化的 PR、手动 | `contents: read`，无密钥 | 每个 Spec 合约跑一次 solc SMTChecker CHC；反例、工具错误、缺失及 unknown 均阻断 |
 | `.github/workflows/testnet.yml` | CI 在 main 上成功（workflow_run）、每 2 小时定时、手动 | 见下 | 公网部署与验收 |
 | `.github/workflows/testnet-report.yml` | 由 testnet.yml 调用 | `issues: write`，无密钥 | 把运行的最新事件写到对应 issue，每个事件只写一次 |
 
 testnet.yml 的作业：
 
-1. `gate`（`contents: read`、`actions: read`，无密钥）。所有新部署使用同一非秘密仓库变量 `TESTNET_CANDIDATE_COMMIT` 固定候选，且必须有该提交 push 到 main 时成功的 CI；从该运行下载字节码清单。未登记有效 pin 或显式候选不匹配时跳过新部署；活动运行恢复优先，不依赖新版 pin。读取状态分支后决定继续活动运行、部署已固定的新字节码，或不做操作。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟，时间锁到期后由下一次定时作业继续。
+1. `gate`（`contents: read`、`actions: read`、`issues: read`，无密钥）。所有新部署使用同一非秘密仓库变量 `TESTNET_CANDIDATE_COMMIT` 固定候选，且必须有该提交 push 到 main 时成功的 CI；从该运行下载字节码清单。未登记有效 pin 或显式候选不匹配时跳过新部署；活动运行恢复优先，不依赖新版 pin。读取状态分支后决定继续活动运行、部署已固定的新字节码，或不做操作。运行在等暂停时间锁时，它读链上 `pauseEta` 与链上时间，离到期超过 `NESPV_MAX_WAIT`（900 秒）就不启动签名作业。这样签名作业最多空等 15 分钟，时间锁到期后由下一次定时作业继续。
    `workflow_gate.py` 是工作流实际执行的完整只读顺序：先读取固定的 testnet-state/current 快照，再决定恢复或新部署。活动/限定恢复路径不解析或校验任何新 pin；需要签名时仅验证该 run 原提交在 main、记录的 CI 为同提交成功 main push，下载它的真实 CI 清单并与运行清单/运行码匹配，精确检出原提交。没有恢复任务时才检查共同 pin、新提交 main 祖先/成功 push CI 及其真实清单。两种路径任一不满足自身来源验证均不签名，坏新候选不会卡住旧恢复。状态分支没有保护，记录本身不构成信任来源。
 2. `deploy` 与 `run`（环境 `base-sepolia`，`contents: write` 只为推送状态分支，`actions: read` 只为下载清单）。只有这两个作业读得到环境密钥。`deploy` 部署、校验、给角色拨款后停止；`run` 继续 journey，直到完成或遇到时间锁。
 3. `report-deploy` 与 `report`（`issues: write`，无密钥）把结果写到该次运行的 issue，未标注版本的旧运行仍为 #13。
 
 环境 `base-sepolia` 的部署分支策略只允许 main，所以 PR、fork 和其他分支的作业拿不到密钥。工作流整体 `concurrency: nesp-base-sepolia`，同一时间只有一个运行在签名。第三方 action 都固定到提交 SHA，Foundry 固定为 v1.10.1。
+
+## 自托管运行器
+
+所有直接作业都要求 GitHub 的 `self-hosted`、`linux`、`ARM64` 和一个专用标签。仓库不回退到 GitHub 托管机。
+
+|专用标签|作业|权限边界|
+|---|---|---|
+|`nesp-ci`|CI 构建与回放、Formal 的 prove 与 summary、本机预演|只读。PR 仅调度同仓库来源，包括汇总作业。fork 的跳过状态不能作为验收证据。|
+|`nesp-testnet`|gate、deploy、run、audit-public、两个调用复用的 report|沿用 main 条件。仅 deploy、run 使用 `base-sepolia`，只有它们可以写状态分支。report 与公开审计没有签名环境。|
+
+[标签匹配](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/use-in-a-workflow)只决定调度。运营方应对两池使用独立 VM 和不同的临时用户，每个作业使用新的无 sudo 账户、独立工作区和临时目录，作业结束后销毁。对不受信任代码使用隔离的可丢弃环境。不要挂载实际钱包、个人主目录或宿主控制接口。将测试网池限制为可信仓库和已审工作流，保留环境仅允许 main 的部署策略。仓库内的条件不能代替[运行器访问控制](https://docs.github.com/en/actions/reference/security/secure-use)。PR 仍需审查工作流变更。切换测试网须等适配提交在 main 通过原验收。
+
+### 镜像与离线工具预检
+
+预装 Ubuntu 24.04 ARM64、兼容现有固定 Actions 的运行器、Git 2.43 以上、Bash、tar、coreutils、grep、sed、iproute2 的 ss、CA 证书和可读的 /proc。工具和 venv 对作业账户只读。将 /opt/nesp/venv/bin 和 /opt/nesp/bin 放在 PATH 前端。只在制备镜像时获取工具。检出仓库和子模块、GitHub API、工件与获准的测试网访问仍需相应连接。
+
+|位置|内容|
+|---|---|
+|`/opt/nesp/bin/`|[Foundry v1.10.1](https://github.com/foundry-rs/foundry/releases/tag/v1.10.1) linux_arm64 的 forge、cast、anvil、chisel。压缩包 SHA256 为 `a040ac0f6ec0953ede57a7a130d46b43f185a5167feb69856e37ef03710b230d`。|
+|`/opt/nesp/bin/solc-0.8.24`|[Linux amd64 原件](https://binaries.soliditylang.org/linux-amd64/list.json) e11b9ed9，由 VM 中的 Rosetta 透明执行。保留原始 ELF，不能用同名包装器替换。通过 FOUNDRY_SOLC 显式供构建和 AST 检查。|
+|`/opt/nesp/bin/solc-0.8.31`|[Linux ARM64 原件](https://binaries.soliditylang.org/linux-arm64/list.json) fd3a2265。仅原生 CHC 设置 SOLC。|
+|`/opt/nesp/venv`|Python 3.12 和 [z3-solver 4.13.3.0](https://pypi.org/project/z3-solver/4.13.3.0/) manylinux_2_34_aarch64，wheel SHA256 为 `ab5057cb1f4680406a232d2c1d968daaf69fae10685baa0887b85ca8e938a5cf`。预检 bin/z3、z3py、lib/python3.12/site-packages/z3/lib/libz3.so。|
+|`/opt/nesp/tla2tools-1.7.4.jar`|沿用仓内摘要，构建作业将验证过的 JAR 复制到三个 TLC 技能的 tools 目录。|
+|`/usr/bin/java`、`/usr/bin/gh`|OpenJDK 21、GitHub CLI 2.x。|
+
+安装文件摘要与运行时版本检查由 [runner.py](runner.py) 统一维护。在目标 VM 仓库根以作业用户先运行以下命令。第一条不修改环境。第二条只测试预检拒绝条件、作业分流和依赖匹配。
+
+```sh
+/opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all
+/opt/nesp/venv/bin/python3 -B TESTS/onchain/ci/test_runner.py -v
+```
+
+实际作业使用 `--actions` 按所需角色检验宿主、工具和检出身份。检查失败即停止，不自动安装或切换工具。每个作业使用 RUNNER_TEMP 下独立的 HOME，预演 Git 身份仅限该步骤。预演只运行一次性回环 Anvil，签名环境和实际测试账户不参与。预检通过不能替代完整回归、原生证明或链上验收。
+
+PR 作业检出 GitHub 的测试合并提交，核对 HEAD 与 GITHUB_SHA。CI 构建获取完整历史用于旧版独立回放。Formal 仍按原合约矩阵、并行上限 4、每题原预算、307 项完整求解和逐组回执审计验收，unknown 也会阻断。summary 只读本次工件。不能将未调度、失败或缺失的检查计为通过。
+
+签名作业根目录仍检出 gate 选定的 code_ref，预检再核其提交。为兼容迁移前的历史版本，另从本次可信 main 工作流的 github.sha 稀疏检出 `.runner-adapter`，只使用其中的预检和复合动作。实际构建、清单、受信提交检查及 sign_job.sh 仍取自选定的根目录源码。原有历史恢复与候选 pin 分开，不能把运行器迁移提交自动当成部署候选。
 
 ## 环境配置
 

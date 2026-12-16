@@ -1,0 +1,149 @@
+"""Self-hosted workflow and toolchain regression checks, including on non-Linux developer machines."""
+from pathlib import Path
+import os
+import re
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import runner
+
+
+REPO = Path(__file__).resolve().parents[3]
+WORKFLOWS = REPO / ".github/workflows"
+PR_GUARD = "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"
+EXEC = "/opt/nesp/venv/bin/python3 -I "
+
+
+class RunnerTest(unittest.TestCase):
+    def test_pin_and_elf(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tool = Path(directory) / "sample"
+            tool.touch(mode=0o755)
+            for machine, translated in [(183, False), (62, True)]:
+                tool.write_bytes(b"\x7fELF\x02\x01" + bytes(12) + machine.to_bytes(2, "little"))
+                with patch.dict(runner.PINS, {tool: runner.digest(tool)}):
+                    with patch.object(runner, "BUILD", tool if translated else Path("other")):
+                        runner.pinned(tool)
+                    with patch.object(runner, "BUILD", Path("other") if translated else tool):
+                        with self.assertRaisesRegex(ValueError, "architecture"):
+                            runner.pinned(tool)
+                    tool.write_bytes(b"changed")
+                    with self.assertRaisesRegex(ValueError, "SHA-256"):
+                        runner.pinned(tool)
+
+    def test_platform_mismatch_fails_before_tools(self):
+        with patch.object(runner.sys, "platform", "linux"), patch.object(runner.platform, "machine", return_value="x86_64"):
+            with self.assertRaisesRegex(ValueError, "ARM64"):
+                runner.verify("all")
+        with patch.object(runner.sys, "platform", "linux"), patch.object(runner.platform, "machine", return_value="aarch64"), \
+                patch.object(runner.platform, "freedesktop_os_release", return_value={"ID": "ubuntu", "VERSION_ID": "22.04"}):
+            with self.assertRaisesRegex(ValueError, "24.04"):
+                runner.verify("formal")
+
+    def test_pinned_compiler_split(self):
+        # Validate the environment exported to downstream processes without
+        # attempting to execute a Linux binary on a developer workstation.
+        release = {"ID": "ubuntu", "VERSION_ID": "24.04"}
+        with patch.object(runner.sys, "platform", "linux"), patch.object(runner.sys, "version_info", (3, 12)), \
+                patch.object(runner.sys, "prefix", str(runner.ENV)), \
+                patch.object(runner.platform, "machine", return_value="aarch64"), \
+                patch.object(runner.platform, "freedesktop_os_release", return_value=release), \
+                patch.object(runner.shutil, "which", side_effect=lambda n: "/usr/bin/" + n), \
+                patch.object(runner, "pinned") as pins, patch.object(runner, "version"):
+            chain = runner.verify("chain")
+            self.assertEqual(chain["FOUNDRY_SOLC"], "/opt/nesp/bin/solc-0.8.24")
+            self.assertEqual(chain["FOUNDRY_OFFLINE"], "true")
+            self.assertNotIn("SOLC", chain)
+            pins.assert_any_call(runner.BUILD)
+            self.assertNotIn("FOUNDRY_SOLC", runner.verify("state"))
+            with patch.dict(runner.MODES, {"formal": {"chc"}}):
+                self.assertEqual(runner.verify("formal")["SOLC"], "/opt/nesp/bin/solc-0.8.31")
+            pins.assert_any_call(runner.CHC)
+
+    def test_checkout_identity(self):
+        with patch.dict(os.environ, GITHUB_SHA="a"*40, NESP_SELECTED_SOURCE="b"*40):
+            def check(mode, *outputs):
+                with patch.object(runner.subprocess, "check_output", side_effect=outputs):
+                    runner.checkout(mode)
+            check("sign", "a"*40, "b"*40)
+            check("build", "a"*40, "false")
+            with self.assertRaisesRegex(ValueError, "adapter"):
+                check("sign", "b"*40)
+            with self.assertRaisesRegex(ValueError, "checkout"):
+                check("sign", "a"*40, "a"*40)
+            with self.assertRaisesRegex(ValueError, "checkout"):
+                check("formal", "b"*40)
+            with self.assertRaisesRegex(ValueError, "history"):
+                check("build", "a"*40, "true")
+
+    def test_job_private_environment_and_tlc(self):
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            jar = tmp / "tlc.jar"
+            jar.write_bytes(b"test fixture")
+            prev = Path.cwd()
+            self.addCleanup(os.chdir, prev)
+            os.chdir(tmp)
+            context = dict(RUNNER_OS="Linux", RUNNER_ARCH="ARM64", RUNNER_TEMP=directory,
+                           GITHUB_PATH=str(tmp / "paths"), GITHUB_ENV=str(tmp / "env"))
+            with patch.dict(os.environ, context), patch.object(runner, "checkout"), \
+                    patch.object(runner, "JAR", jar), patch.dict(runner.PINS, {jar: runner.digest(jar)}):
+                runner.export("build", {"FOUNDRY_SOLC": str(runner.BUILD)})
+                self.assertEqual((tmp / "paths").read_text().splitlines(), [str(runner.BIN), str(runner.ENV / "bin")])
+                values = dict(line.split("=", 1) for line in (tmp / "env").read_text().splitlines())
+                self.assertEqual(Path(values["HOME"]).parent, tmp)
+                self.assertEqual(values["FOUNDRY_SOLC"], str(runner.BUILD))
+                jars = list(tmp.glob(".cursor/skills/*/tools/tlc.jar"))
+                self.assertEqual(len(jars), 3)
+                jars[0].write_bytes(b"wrong")
+                with self.assertRaisesRegex(ValueError, "TLC"):
+                    runner.export("build", {})
+
+    def test_workflow_routes_and_preflight(self):
+        routes = {
+            "ci.yml": {"test": "build", "onchain-local": "chain"},
+            "formal.yml": {"prove": "formal", "summary": "summary"},
+            "testnet-rehearsal.yml": {"rehearse": "chain"},
+            "testnet.yml": {"gate": "state", "deploy": "sign", "run": "sign", "audit-public": "testnet"},
+            "testnet-report.yml": {"report": "state"},
+        }
+        self.assertEqual({p.name for p in WORKFLOWS.glob("*.y*ml")}, set(routes))
+        for filename, expected in routes.items():
+            text = (WORKFLOWS / filename).read_text()
+            testnet = filename in ("testnet.yml", "testnet-report.yml")
+            label = "nesp-testnet" if testnet else "nesp-ci"
+            blocks = re.split(r"^  ([a-z-]+):\s*\n", text.split("\njobs:\n")[1], flags=re.M)
+            jobs = dict(zip(blocks[1::2], blocks[2::2]))
+            if filename == "testnet.yml":
+                for name in ("report", "report-deploy"):
+                    self.assertIn("uses: ./.github/workflows/testnet-report.yml", jobs.pop(name))
+            self.assertEqual(set(jobs), set(expected))
+            for job, body in jobs.items():
+                self.assertEqual(re.findall(r"^    runs-on: (.*)$", body, re.M),
+                                 [f"[self-hosted, linux, ARM64, {label}]"], job)
+                if not testnet:
+                    condition = f"always() && ({PR_GUARD})" if job == "summary" else PR_GUARD
+                    self.assertIn("    if: " + condition + "\n", body)
+                mode = expected[job]
+                prefix = ".runner-adapter/" if mode == "sign" else ""
+                command = EXEC + prefix + "TESTS/onchain/ci/runner.py " + mode + " --actions"
+                self.assertIn(command, body)
+                if mode == "sign":
+                    self.assertIn("environment: base-sepolia", body)
+                    self.assertIn("ref: ${{ needs.gate.outputs.code_ref }}", body)
+                    self.assertIn("NESP_SELECTED_SOURCE: ${{ needs.gate.outputs.code_ref }}", body)
+                    self.assertIn("ref: ${{ github.sha }}", body)
+                    self.assertLess(body.index(command), body.index("uses: ./.runner-adapter/.github/actions/testnet-sign"))
+                else:
+                    self.assertNotIn("environment: base-sepolia", body)
+                    self.assertNotIn("secrets.NESP_TESTNET_MNEMONIC", body)
+            self.assertNotRegex(text, r"pip install|foundry-toolchain@|curl -|git config --global|pull_request_target:")
+        composite = (REPO / ".github/actions/testnet-sign/action.yml").read_text()
+        self.assertNotIn("foundry-toolchain@", composite)
+        self.assertIn("bash TESTS/onchain/ci/trusted_commit.sh", composite)
+        self.assertIn("bash TESTS/onchain/ci/sign_job.sh", composite)
+
+
+if __name__ == "__main__":
+    unittest.main()

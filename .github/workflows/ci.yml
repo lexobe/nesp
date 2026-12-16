@@ -1,4 +1,4 @@
-# PR and main verification. Needs no secret and runs with a read-only token, also on pull requests from forks.
+# Read-only CI for main and same-repository PRs. Fork jobs are not scheduled.
 # Third-party actions are pinned to commit SHAs (the tag is in the comment); Foundry is pinned to a release.
 name: CI
 
@@ -15,13 +15,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  FOUNDRY_VERSION: v1.10.1
-
 jobs:
   test:
     name: Build, tests, bytecode manifest
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, ARM64, nesp-ci]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,26 +28,16 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
-        with:
-          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Verify preinstalled build tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py build --actions
 
       - name: Build
         run: forge build --sizes
 
       - name: Check the permission table and implementation witnesses for issue 25
         run: |
-          python3 -m venv "$RUNNER_TEMP/semantics"
-          "$RUNNER_TEMP/semantics/bin/pip" install -q z3-solver==4.13.3.0
-          for root in "$HOME/.svm" "${XDG_DATA_HOME:-$HOME/.local/share}/svm"; do
-            if test -x "$root/0.8.24/solc-0.8.24"; then
-              export FOUNDRY_SOLC="$root/0.8.24/solc-0.8.24"
-              break
-            fi
-          done
-          test -x "${FOUNDRY_SOLC:?forge build did not install solc 0.8.24}"
-          "$RUNNER_TEMP/semantics/bin/python" -B TESTS/formal/model25/permissions/permissions.py
-          "$RUNNER_TEMP/semantics/bin/python" -B TESTS/formal/model25/witnesses.py
+          python3 -B TESTS/formal/model25/permissions/permissions.py
+          python3 -B TESTS/formal/model25/witnesses.py
 
       - name: Unit, fuzz, invariant, deploy-script and recorded on-chain replay tests
         run: forge test -vvv
@@ -57,7 +45,10 @@ jobs:
       - name: Testnet tooling compiles
         run: |
           python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
-          bash -n .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh
+          for script in .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh; do
+            bash -n "$script"
+          done
+          python3 -B TESTS/onchain/ci/test_runner.py
           python3 TESTS/onchain/ci/test_resume_guards.py
           python3 TESTS/onchain/ci/test_release_queue.py
           python3 TESTS/onchain/ci/test_candidate_pin.py
@@ -129,7 +120,8 @@ jobs:
 
   onchain-local:
     name: Local chain journey and replay coverage
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, ARM64, nesp-ci]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,9 +129,8 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
-        with:
-          version: ${{ env.FOUNDRY_VERSION }}
+      - name: Verify preinstalled chain tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py chain --actions
 
       # Every entry point, revert site and branch as signed transactions on a disposable anvil chain (chain 31337), the
       # pause timelocks warped. The Base Sepolia run (testnet.yml) repeats this on the public chain in real time.
@@ -147,9 +138,10 @@ jobs:
         run: |
           NESPV=.claude/skills/verify-nesp/scripts/nespv
           forge build
-          $NESPV launch ci-${GITHUB_RUN_ID}
-          export NESPV_RUN="$HOME/.cache/nesp-verify/ci-${GITHUB_RUN_ID}"
+          export NESPV_RUN="$HOME/.cache/nesp-verify/ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "NESPV_RUN=$NESPV_RUN" >> "$GITHUB_ENV"
+          $NESPV launch ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
+          $NESPV doctor
           for part in a b c; do bash .claude/skills/verify-nesp/journeys/onchain-coverage.sh $part; done
 
       - name: Replay the recorded transactions under forge coverage (NESPCore must be 100%)
@@ -164,14 +156,15 @@ jobs:
           [ "$(grep -o '100.00%' <<<"$row" | wc -l)" -eq 4 ] || { echo "NESPCore replay coverage is below 100%: $row"; exit 1; }
 
       - name: Stop the chain
-        if: always()
-        run: .claude/skills/verify-nesp/scripts/nespv cleanup || true
+        if: always() && env.NESPV_RUN != ''
+        run: .claude/skills/verify-nesp/scripts/nespv cleanup
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && env.NESPV_RUN != ''
         with:
           name: onchain-local-evidence
           path: |
             ${{ env.NESPV_RUN }}/evidence
+            !${{ env.NESPV_RUN }}/evidence/anvil.log
             coverage.txt
           retention-days: 30
