@@ -663,7 +663,7 @@
     },
     "SpecLedgerApproveReceipt": {
       "timeout_ms": 120000,
-      "profile": "approve-ixq",
+      "profile": "fixed117",
       "targets": {
         "314": {
           "assertion": "7f41ddea6c0abb01ee86d08221ab938ec15d3bb241289bf7c68a0707964fa405",
