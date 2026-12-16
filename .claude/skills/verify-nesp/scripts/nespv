@@ -12,7 +12,6 @@ import pathlib
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -727,6 +726,8 @@ def read_order(st, oid, target="core"):
 
 
 def proc_cmdline(pid):
+    if sys.platform == "darwin":
+        return sh(["ps", "-ww", "-p", str(pid), "-o", "command="], check=False).stdout
     try:
         return pathlib.Path("/proc/%d/cmdline" % pid).read_bytes().replace(b"\0", b" ").decode()
     except OSError:
@@ -1100,10 +1101,8 @@ def cmd_launch(argv):
             die(tool + " is not installed. Install Foundry with foundryup.")
     (d / "state").mkdir(parents=True)
     (d / "evidence").mkdir()
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
+    from loopback import choose_port, wait_for_node
+    port = choose_port()
     log = open(d / "evidence" / "anvil.log", "w")
     proc = subprocess.Popen(
         ["anvil", "--host", "127.0.0.1", "--port", str(port), "--chain-id", CHAIN_ID, "--accounts", "10",
@@ -1113,15 +1112,10 @@ def cmd_launch(argv):
           "started": datetime.datetime.now().isoformat(timespec="seconds")}
     save(st)
     try:
-        for _ in range(100):
-            if proc.poll() is not None:
-                die("anvil exited early. See %s" % (d / "evidence" / "anvil.log"))
-            p = sh(["cast", "chain-id", "--rpc-url", st["rpc"]], check=False)
-            if p.returncode == 0 and p.stdout.strip() == CHAIN_ID:
-                break
-            time.sleep(0.1)
-        else:
-            die("anvil did not answer on %s within 10 s" % st["rpc"])
+        try:
+            wait_for_node(proc.pid, port, int(CHAIN_ID))
+        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as exc:
+            die(f"local Anvil startup failed: {exc}")
         cfg = json.loads((d / "state" / "anvil.json").read_text())
         st["roles"] = {r: {"addr": cfg["available_accounts"][i], "pk": cfg["private_keys"][i]} for i, r in enumerate(ROLES)}
         save(st)
@@ -1235,8 +1229,8 @@ def cmd_doctor(argv):
 
     if is_local(st):
         check("anvil process %s is ours" % st.get("pid"), ours(st), proc_cmdline(st.get("pid", 0)).strip()[:80])
-        ss = sh(["ss", "-ltnpH", "sport = :%s" % st["port"]], check=False).stdout
-        check("port %s owned by pid %s" % (st["port"], st["pid"]), ("pid=%s," % st["pid"]) in ss, ss.strip()[:100])
+        from loopback import owns_listener
+        check("port %s owned by pid %s" % (st["port"], st["pid"]), owns_listener(st["pid"], st["port"]))
         check("rpc is loopback", st["rpc"].startswith("http://127.0.0.1:"), st["rpc"])
     else:
         check("network %s is a known testnet" % st["network"], st["network"] in NETWORKS, st["rpc"])

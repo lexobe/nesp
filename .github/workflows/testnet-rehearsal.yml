@@ -22,7 +22,8 @@ concurrency:
 
 jobs:
   rehearse:
-    runs-on: ubuntu-24.04
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, linux, ARM64, nesp-ci]
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,14 +31,17 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
-      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
-        with:
-          version: v1.10.1
+      - name: Verify preinstalled chain tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py chain --actions
 
       - name: Rehearse gate, deploy, run, timelocks, replay, sweep
+        env:
+          GIT_AUTHOR_NAME: rehearsal
+          GIT_AUTHOR_EMAIL: rehearsal@localhost
+          GIT_COMMITTER_NAME: rehearsal
+          GIT_COMMITTER_EMAIL: rehearsal@localhost
         run: |
-          git config --global user.name rehearsal
-          git config --global user.email rehearsal@localhost
+          set -eo pipefail
           TESTS/onchain/ci/rehearse.sh "$RUNNER_TEMP/rehearsal" | tee rehearsal.log
           cat "$RUNNER_TEMP/rehearsal/report.md" >> "$GITHUB_STEP_SUMMARY"
 
