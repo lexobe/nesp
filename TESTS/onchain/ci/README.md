@@ -45,14 +45,16 @@ testnet.yml 的作业：
 |`/opt/nesp/tla2tools-1.7.4.jar`|沿用仓内摘要，构建作业将验证过的 JAR 复制到三个 TLC 技能的 tools 目录。|
 |`/usr/bin/java`、`/usr/bin/gh`|OpenJDK 21、GitHub CLI 2.x。|
 
-安装文件摘要与运行时版本检查由 [runner.py](runner.py) 统一维护。在目标 VM 仓库根以作业用户先运行以下命令。第一条不修改环境。第二条只测试预检拒绝条件、作业分流和依赖匹配。
+安装文件摘要与运行时版本检查由 [runner.py](runner.py) 统一维护。在目标 VM 仓库根以作业用户先运行以下命令。第一条不修改环境。第二条核验预检拒绝条件、作业分流、依赖与四个并存 Anvil 的回环归属，仅查询链 ID，不提交交易。
 
 ```sh
 /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all
 /opt/nesp/venv/bin/python3 -B TESTS/onchain/ci/test_runner.py -v
 ```
 
-实际作业使用 `--actions` 按所需角色检验宿主、工具和检出身份。检查失败即停止，不自动安装或切换工具。每个作业使用 RUNNER_TEMP 下独立的 HOME，预演 Git 身份仅限该步骤。预演只运行一次性回环 Anvil，签名环境和实际测试账户不参与。预检通过不能替代完整回归、原生证明或链上验收。
+实际作业使用 `--actions` 按所需角色检验宿主、工具和检出身份。检查失败即停止，不自动安装或切换工具。每个作业使用运行器分配的临时账户和原始 HOME，保留 checkout 设置的 Git 临时认证。预演 Git 身份仅限该步骤。31337 旅程用 RUNNER_TEMP 下的独立目录。预演只运行一次性回环 Anvil，签名环境和实际测试账户不参与。预检通过不能替代完整回归、原生证明或链上验收。
+
+31337 旅程与 84532 预演均从 127.0.0.1 动态选择可用端口。若提供 NESP_SLOT，须为 ci1 至 ci4 之一。它不决定端口。本机可显式设置 REHEARSE_PORT 复验指定端口。两个入口均先核对实际启动的 Anvil PID 持有该回环监听端点和预期链 ID，端口抢占、归属不符或节点提前退出时须停止。每槽工作用户与工作目录仍须隔离。
 
 PR 作业检出 GitHub 的测试合并提交，核对 HEAD 与 GITHUB_SHA。CI 构建获取完整历史用于旧版独立回放。Formal 仍按原合约矩阵、并行上限 4、每题原预算、307 项完整求解和逐组回执审计验收，unknown 也会阻断。summary 只读本次工件。不能将未调度、失败或缺失的检查计为通过。
 

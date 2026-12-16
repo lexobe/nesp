@@ -9,7 +9,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 
 ROOT = Path("/opt/nesp")
 BIN = ROOT / "bin"
@@ -92,6 +91,10 @@ def verify(mode):
         require(shutil.which("gh") == "/usr/bin/gh", "expected /usr/bin/gh on PATH")
         version("/usr/bin/gh", r"^gh version 2\.")
     if "foundry" in parts:
+        for name in FOUNDRY:
+            override = Path.home() / ".foundry/bin" / name
+            if override.exists():
+                require(override.samefile(BIN / name), f"unexpected home override: {name}")
         for name in FOUNDRY + (("chisel",) if mode == "all" else ()):
             pinned(BIN / name)
             version(BIN / name, rf"^{name} Version: 1\.10\.1$")
@@ -144,9 +147,10 @@ def export(mode, values):
     require((os.environ["RUNNER_OS"], os.environ["RUNNER_ARCH"]) == ("Linux", "ARM64"),
             "unexpected Actions runner")
     checkout(mode)
-    # gh auth setup-git and Foundry must not use the runner account's persistent home.
-    home = Path(tempfile.mkdtemp(prefix="nesp-home-", dir=os.environ["RUNNER_TEMP"]))
-    values.update(HOME=str(home), XDG_CONFIG_HOME=str(home / ".config"), XDG_CACHE_HOME=str(home / ".cache"))
+    # Preserve HOME and all checkout Git settings. The runner supplies a
+    # disposable account. Move only the local journey state to its job temp.
+    if mode == "chain":
+        values["NESPV_ROOT"] = str(Path(os.environ["RUNNER_TEMP"]) / "nesp-verify")
     if mode == "build":
         for skill in ("verify-state-machine", "verify-timing", "verify-reentrancy"):
             dest = Path(".cursor/skills") / skill / "tools" / JAR.name

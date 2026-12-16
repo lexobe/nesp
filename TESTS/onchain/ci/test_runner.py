@@ -1,6 +1,9 @@
 """Self-hosted workflow and toolchain regression checks, including on non-Linux developer machines."""
 from pathlib import Path
 import os
+import contextlib
+import importlib.util
+import subprocess
 import re
 import tempfile
 import unittest
@@ -13,6 +16,60 @@ REPO = Path(__file__).resolve().parents[3]
 WORKFLOWS = REPO / ".github/workflows"
 PR_GUARD = "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"
 EXEC = "/opt/nesp/venv/bin/python3 -I "
+
+
+_spec = importlib.util.spec_from_file_location("loopback", REPO / ".claude/skills/verify-nesp/scripts/loopback.py")
+node = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(node)
+
+
+class LoopbackTest(unittest.TestCase):
+    def test_invalid_port_or_slot(self):
+        with patch.dict(os.environ, NESP_SLOT="ci1"):
+            for port in ["-1", "0", "65536", "8080/", "01234", "x"]:
+                with self.assertRaises(ValueError):
+                    node.choose_port(port)
+        for slot in ("", "ci0", "ci5", "testnet", "ci1 extra"):
+            with patch.dict(os.environ, NESP_SLOT=slot), self.assertRaises(ValueError):
+                node.choose_port()
+
+    def test_linux_listener_must_be_same_row_and_exact_endpoint(self):
+        def check(output):
+            with patch.object(node.sys, "platform", "linux"), patch.object(
+                    node.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, output)):
+                return node.owns_listener(12, 8100)
+        row = 'LISTEN 0 128 127.0.0.1:8100 0.0.0.0:* users:(("anvil",pid=12,fd=8))'
+        self.assertTrue(check(row))
+        self.assertFalse(check(row.replace("pid=12", "pid=123")))
+        self.assertFalse(check(row.replace("127.0.0.1", "0.0.0.0")))
+        self.assertFalse(check(row.replace(":8100", ":8101") + "\n" + row.replace("pid=12", "pid=21")))
+
+    def test_node_mismatch_stops_before_use(self):
+        for chain, owners in [("84532", [True]), ("31337", [True, False])]:
+            with patch.object(node.os, "kill"), patch.object(node, "owns_listener", side_effect=owners), \
+                    patch.object(node.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, chain)), \
+                    self.assertRaises(RuntimeError):
+                node.wait_for_node(1234, 8100, 31337)
+
+    def test_parallel_anvil_owners(self):
+        # No transaction or account calls. Keep all four listeners alive together.
+        with contextlib.ExitStack() as stack:
+            nodes = []
+            for number, chain in enumerate((31337, 84532, 31337, 84532), start=1):
+                with patch.dict(os.environ, NESP_SLOT=f"ci{number}"):
+                    port = node.choose_port()
+                proc = stack.enter_context(subprocess.Popen(
+                    ["anvil", "--host", node.HOST, "--port", str(port), "--chain-id", str(chain), "--silent"],
+                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+                stack.callback(proc.terminate)
+                node.wait_for_node(proc.pid, port, chain)
+                nodes.append((proc.pid, port))
+            self.assertEqual(len({port for _, port in nodes}), 4)
+            for i, (pid, port) in enumerate(nodes):
+                self.assertTrue(node.owns_listener(pid, port))
+                self.assertFalse(node.owns_listener(nodes[(i + 1) % len(nodes)][0], port))
+            with patch.dict(os.environ, NESP_SLOT="ci1"), self.assertRaises(OSError):
+                node.choose_port(str(nodes[0][1]))
 
 
 class RunnerTest(unittest.TestCase):
@@ -44,6 +101,11 @@ class RunnerTest(unittest.TestCase):
     def test_pinned_compiler_split(self):
         # Validate the environment exported to downstream processes without
         # attempting to execute a Linux binary on a developer workstation.
+        account = tempfile.TemporaryDirectory()
+        self.addCleanup(account.cleanup)
+        home = patch.object(runner.Path, "home", return_value=Path(account.name))
+        home.start()
+        self.addCleanup(home.stop)
         release = {"ID": "ubuntu", "VERSION_ID": "24.04"}
         with patch.object(runner.sys, "platform", "linux"), patch.object(runner.sys, "version_info", (3, 12)), \
                 patch.object(runner.sys, "prefix", str(runner.ENV)), \
@@ -77,7 +139,7 @@ class RunnerTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "history"):
                 check("build", "a"*40, "true")
 
-    def test_job_private_environment_and_tlc(self):
+    def test_checkout_environment_and_tlc(self):
         with tempfile.TemporaryDirectory() as directory:
             tmp = Path(directory)
             jar = tmp / "tlc.jar"
@@ -92,7 +154,10 @@ class RunnerTest(unittest.TestCase):
                 runner.export("build", {"FOUNDRY_SOLC": str(runner.BUILD)})
                 self.assertEqual((tmp / "paths").read_text().splitlines(), [str(runner.BIN), str(runner.ENV / "bin")])
                 values = dict(line.split("=", 1) for line in (tmp / "env").read_text().splitlines())
-                self.assertEqual(Path(values["HOME"]).parent, tmp)
+                self.assertNotIn("HOME", values)
+                self.assertFalse(any(k.startswith(("GIT_", "XDG_")) for k in values))
+                runner.export("chain", {})
+                self.assertIn("NESPV_ROOT=" + str(tmp / "nesp-verify"), (tmp / "env").read_text())
                 self.assertEqual(values["FOUNDRY_SOLC"], str(runner.BUILD))
                 jars = list(tmp.glob(".cursor/skills/*/tools/tlc.jar"))
                 self.assertEqual(len(jars), 3)

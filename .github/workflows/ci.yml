@@ -44,7 +44,7 @@ jobs:
 
       - name: Testnet tooling compiles
         run: |
-          python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
+          python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv .claude/skills/verify-nesp/scripts/loopback.py TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
           for script in .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh; do
             bash -n "$script"
           done
@@ -138,7 +138,7 @@ jobs:
         run: |
           NESPV=.claude/skills/verify-nesp/scripts/nespv
           forge build
-          export NESPV_RUN="$HOME/.cache/nesp-verify/ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          export NESPV_RUN="$NESPV_ROOT/ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           echo "NESPV_RUN=$NESPV_RUN" >> "$GITHUB_ENV"
           $NESPV launch ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
           $NESPV doctor
