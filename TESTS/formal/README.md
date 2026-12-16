@@ -55,3 +55,14 @@ python3 -B TESTS/formal/prove_native.py --out out/native-chc
 ## 历史记录
 
 [既有报告](results/) 仅对应其各自注明的历史版本。已退役的签名入口、旧收款角色编码、单参数取消与零收款地址例外不能用于本版。
+
+## #25 权限与分账补充
+
+使用 z3py 4.13.3 和 solc 0.8.24，从仓库根运行以下脚本。将 FOUNDRY_SOLC 指向本地 0.8.24 编译器。仓库携带固定权限表、2,880 个代表输入、原生目标摘要和输出校验值，不需要其他工作树。
+
+```sh
+python3 -B TESTS/formal/model25/permissions/permissions.py
+python3 -B TESTS/formal/model25/witnesses.py
+```
+
+前者检查 16 个动作、身份、时限、授权、暂停及 60 个错额取消样例。后者解释固定 Solidity AST 的相关子集，核对 59 项义务、266 个允许结果和 40 个身份组合。实际合约的事件、逐笔精确分账和收款地址重合在此单列。该辅助论证按单订单、代表新鲜槽、成功实收、时间可存入 uint48 和余额可表示建模。它不证明所有前态都可达，也不替代 307 个 CHC 断言或实际回放。

@@ -15,7 +15,7 @@ import time
 from run_focused import DECL, FORMAL, ROOT, assertion_lines, focused, verify_full_log
 
 LOCK = FORMAL / "native-lock.json"
-DIGEST = "f0e3bc79d5184014d49e838c3918509731a4b8b56af83d6e49abdd734914b5bc"
+DIGEST = "e233be53134051d8ff26d0e63b63d553355d6414f8399a41f0ba817cc77eaed3"
 WORKFLOW = ROOT / ".github/workflows/formal.yml"
 LOCAL = {"SpecLocalTimeout", "SpecLocalForfeit"}
 

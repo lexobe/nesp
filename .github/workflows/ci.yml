@@ -37,6 +37,20 @@ jobs:
       - name: Build
         run: forge build --sizes
 
+      - name: Check the permission table and implementation witnesses for issue 25
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semantics"
+          "$RUNNER_TEMP/semantics/bin/pip" install -q z3-solver==4.13.3.0
+          for root in "$HOME/.svm" "${XDG_DATA_HOME:-$HOME/.local/share}/svm"; do
+            if test -x "$root/0.8.24/solc-0.8.24"; then
+              export FOUNDRY_SOLC="$root/0.8.24/solc-0.8.24"
+              break
+            fi
+          done
+          test -x "${FOUNDRY_SOLC:?forge build did not install solc 0.8.24}"
+          "$RUNNER_TEMP/semantics/bin/python" -B TESTS/formal/model25/permissions/permissions.py
+          "$RUNNER_TEMP/semantics/bin/python" -B TESTS/formal/model25/witnesses.py
+
       - name: Unit, fuzz, invariant, deploy-script and recorded on-chain replay tests
         run: forge test -vvv
 

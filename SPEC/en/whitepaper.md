@@ -345,7 +345,7 @@ Use a separate address for new orders. Old orders finish under their own rules, 
 ### 8.4 CHG-2026-12-15 Checked cancellation and free completion (#25)
 
 - The only cancellation entry is `cancelOrder(uint256 orderId,uint256 expectedE)`. A mismatch reverts with `ErrInvalidAmount`. Both creation entries reject excessive rates with `ErrUnauthorized`. Failed createAndDeposit rolls back creation and funding together. The event topic signature is `Cancelled(uint256,address,uint8,uint256,bool)`. Only orderId is indexed.
-- The local #24 snapshot the #24 draft used `cancelOrder(uint256)` and `Cancelled(uint256,address)`. Direct cancellation in dispute was unavailable. Decode a historical reduction to zero as AmountAdjusted → BalanceCredited(Refund) → Settled.FullRefund (actor=3). Exclude it from #25 free completions. Use the signed ABI for the earlier `7b1eb5b` version. Both older implementations checked the cap only with fees enabled. The former zero-recipient exception ended in #25.
+- The second draft of #24 used `cancelOrder(uint256)` and `Cancelled(uint256,address)`. Direct cancellation in dispute was unavailable. Decode a historical reduction to zero as AmountAdjusted → BalanceCredited(Refund) → Settled.FullRefund (actor=3). Exclude it from #25 free completions. Use the signed ABI for the earlier `7b1eb5b` version. Both older implementations checked the cap only with fees enabled. The former zero-recipient exception ended in #25.
 - Keep source, ABI, replay and proof records separate by version. The 291 historical assertion locations and any unproved results remain #24 evidence only.
 
 ## 9. Bargaining limits (informative)

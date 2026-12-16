@@ -157,14 +157,22 @@ def escrow_write_after_transfer(body: str) -> bool:
     return transfer_at < write.start()
 
 
-def cancel_matches(body: str) -> None:
+def cancel_matches(src: str) -> None:
+    header, entry = find_decl(src, "function", "cancelOrder")
+    _, body = find_decl(src, "function", "_cancel")
+    if ("cancelOrder(uint256orderId,uint256expectedE)" not in "".join(header.split())
+            or not "".join(entry.split()).endswith(
+                "if(order.escrow!=expectedE)revertErrInvalidAmount();_cancel(orderId,false);"
+            )):
+        fail(2, "modeling error: expected checked cancellation via _cancel")
+
     if "OrderState.Cancelled" not in body or not re.search(r"order\.escrow\s*=\s*0", body):
         fail(
             2,
             "modeling error: cancelOrder no longer sets OrderState.Cancelled and"
             " order.escrow = 0 in one external-call-free body",
         )
-    if "safeTransfer" in body or ".call" in body:
+    if any("safeTransfer" in part or ".call" in part for part in (entry, body)):
         fail(
             2,
             "modeling error: cancelOrder now has an external call, so CallbackCancel"
@@ -205,8 +213,7 @@ def main() -> None:
     deposit_header, _ = find_decl(src, "function", "depositEscrow")
     create_header, _ = find_decl(src, "function", "createAndDeposit")
     _, deposit_body = find_decl(src, "function", "_depositEscrow")
-    _, cancel_body = find_decl(src, "function", "cancelOrder")
-    cancel_matches(cancel_body)
+    cancel_matches(src)
 
     flags = {
         "DepositEscrowGuarded": keyword_guard(deposit_header, "depositEscrow") and locks,

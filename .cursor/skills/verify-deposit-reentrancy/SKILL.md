@@ -13,6 +13,11 @@ The question is whether the external transfer and the cancel can run in that ord
 
 ## When a change touches this check
 
+For #25 the source adapter follows the two-argument cancellation through
+`_cancel`. The model assumes a matching pre-deposit amount (zero in this
+fixture) and the Initialized-only two-argument deposit. It makes no claim
+about repricing. The historical sync point below remains unchanged.
+
 The covered source is `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`. The functions are `nonReentrant`, `depositEscrow`, `createAndDeposit`, `_depositEscrow`, and `cancelOrder`, plus the `_locked` flag those functions use.
 
 A change touches the check when it edits any of those, or adds another caller of `_depositEscrow`, or adds an external call inside `cancelOrder` or on the zero-fee path of `_createOrder`. Compare the covered file with the sync commit:
