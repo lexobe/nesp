@@ -1,0 +1,25 @@
+{
+  "label": "skim",
+  "role": "gov",
+  "target": "TESTS/helpers/Fixtures.sol:SkimToken",
+  "args": [],
+  "result": {
+    "deployedTo": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+    "transactionHash": "0x421d9b194da9d22908f1df5b38c6b3779167a24e4a57bef1d934db1e6da39325"
+  },
+  "replay": {
+    "kind": "create",
+    "label": "skim",
+    "artifact": "TESTS/helpers/Fixtures.sol:SkimToken",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+    "value": "0",
+    "data": "0x",
+    "block": 72769462,
+    "timestamp": 1797475761,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x421d9b194da9d22908f1df5b38c6b3779167a24e4a57bef1d934db1e6da39325",
+    "logs": []
+  }
+}

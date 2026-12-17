@@ -32,18 +32,24 @@
     }
   },
   "nonce_next": {
-    "gov": 92,
-    "client": 207,
-    "contractor": 110,
+    "gov": 100,
+    "client": 213,
+    "contractor": 112,
     "newgov": 12,
-    "outsider": 129,
+    "outsider": 132,
     "feeto": 6
   },
   "attach_block": 72768549,
   "contracts": {
     "core": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
     "token": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
-    "validator": "0xc006a73d729a367b51c7a144ccd9fc117fb68000"
+    "validator": "0xc006a73d729a367b51c7a144ccd9fc117fb68000",
+    "rejector": "0xa854032f868f6240cbb808401a8d011074c8fd67",
+    "skim": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+    "probe": "0xa60eb442d05d006d9f59450e82aabba125e08db3",
+    "rejectv": "0x9c498664efd4e2c561a13094fa633fa8162b6108",
+    "wallet": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+    "core2": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2"
   },
   "sent": {
     "deploy-0": {
@@ -123,6 +129,120 @@
       "nonce": 91,
       "hash": "0x0f3e1b7c3d75242ebecc694dcbdc67af77c0d65150388d38a4f781e12bb24a36",
       "block": 72768892
+    },
+    "rejector": {
+      "role": "outsider",
+      "nonce": 129,
+      "hash": "0x46002d4112492e7297ad8e793f790f1248714ff8c268a24abb3fb998fa256c2c",
+      "block": 72769429
+    },
+    "skim": {
+      "role": "gov",
+      "nonce": 92,
+      "hash": "0x421d9b194da9d22908f1df5b38c6b3779167a24e4a57bef1d934db1e6da39325",
+      "block": 72769462
+    },
+    "probe": {
+      "role": "gov",
+      "nonce": 93,
+      "hash": "0x9031d4c0a2a95e46c905c184a151701e3c2962111a9204333fb1663a1ca0a5b1",
+      "block": 72769497
+    },
+    "rejectv": {
+      "role": "gov",
+      "nonce": 94,
+      "hash": "0x6c89d8526c38b6720fe74c218d4d4162d8d8366ebc88d03b09479036c262e98d",
+      "block": 72769531
+    },
+    "wallet": {
+      "role": "outsider",
+      "nonce": 130,
+      "hash": "0x666a1eff22d972ae2982def208a8fd960eb6b691150160292a4c086da167e2a8",
+      "block": 72769565
+    },
+    "core2": {
+      "role": "gov",
+      "nonce": 95,
+      "hash": "0x711de5fa7e144e4eef8cc7ee6f1d5612f119d29ad0374287ae29e0ea87729a62",
+      "block": 72769598
+    },
+    "ctor-zero-governance": {
+      "role": "gov",
+      "nonce": 96,
+      "hash": "0x926e86bfb0d9d95262ce4d7ffd400da2d84e94ab29fab0e9ee967b2694750138",
+      "block": 72769635
+    },
+    "client-approves-token": {
+      "role": "client",
+      "nonce": 207,
+      "hash": "0x1e90fc34c1640123788b78ee8f5e36367867e43c720e15965459d80dad2f00d6",
+      "block": 72769665
+    },
+    "skim-mint": {
+      "role": "gov",
+      "nonce": 97,
+      "hash": "0x6b1e9a62d4be97c024db59a8c410b82fbc77f3ca503e02a48c29273ee71862e6",
+      "block": 72769694
+    },
+    "skim-approve": {
+      "role": "client",
+      "nonce": 208,
+      "hash": "0x5a691dcb35eee2d5bd19bc5cbc9501228f9e303c5ae0eff4fe5ebbe68841867f",
+      "block": 72769724
+    },
+    "skim-plain": {
+      "role": "gov",
+      "nonce": 98,
+      "hash": "0x85a50d419d9d4e5246e15597441e926aac78029c5716be58c34d1265d680ae32",
+      "block": 72769754
+    },
+    "probe-mint": {
+      "role": "gov",
+      "nonce": 99,
+      "hash": "0x805c83fa4873cb2346a74978643833944202990a07b287c1d4fc29444d2b3420",
+      "block": 72769784
+    },
+    "probe-approve": {
+      "role": "client",
+      "nonce": 209,
+      "hash": "0x2edbc8cdd3b1040af49f6b9812e0a798dae1ab8c875ca5c8458763d7af052b2a",
+      "block": 72769813
+    },
+    "t1-create": {
+      "role": "client",
+      "nonce": 210,
+      "hash": "0x67c23173c1a451878b2ca1453bdf32ac2d334ec8f128ed2be25d6f12c1a6f61c",
+      "block": 72769842
+    },
+    "t1-accept": {
+      "role": "contractor",
+      "nonce": 110,
+      "hash": "0x12afb0a7f0279cdc60170d7a8f6c8cc3f012ffb5cf8b2baf80ef0f756fcb3156",
+      "block": 72769871
+    },
+    "t1-client-cancel-before-due": {
+      "role": "client",
+      "nonce": 211,
+      "hash": "0xa5dbe064ca835f416d707e1a66af7bf5e18c00655742af5390f2292ba5975611",
+      "block": 72769899
+    },
+    "t1-outsider-cancel-executing": {
+      "role": "outsider",
+      "nonce": 131,
+      "hash": "0x528d08221a4784382a28e8b144b18b8a62cdbe8f633f4f18d76ea19e4053d7e7",
+      "block": 72769928
+    },
+    "t2-create": {
+      "role": "client",
+      "nonce": 212,
+      "hash": "0xf2ec52c5bc0636e9adcb8789e5733739de06be3311ca86e451c1ff1db4ecda6a",
+      "block": 72769958
+    },
+    "t2-accept": {
+      "role": "contractor",
+      "nonce": 111,
+      "hash": "0xdf7d63cc52fa91418d428144a474e15fae7f1b7994ce745cca9ce9f801aad472",
+      "block": 72769988
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",

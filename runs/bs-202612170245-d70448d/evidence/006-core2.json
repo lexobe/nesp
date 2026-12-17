@@ -1,0 +1,27 @@
+{
+  "label": "core2",
+  "role": "gov",
+  "target": "CONTRACTS/core/NESPCore.sol:NESPCore",
+  "args": [
+    "0xf78137cDb920BF021ffCe964bf4D48E729991DCA"
+  ],
+  "result": {
+    "deployedTo": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+    "transactionHash": "0x711de5fa7e144e4eef8cc7ee6f1d5612f119d29ad0374287ae29e0ea87729a62"
+  },
+  "replay": {
+    "kind": "create",
+    "label": "core2",
+    "artifact": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+    "value": "0",
+    "data": "0x000000000000000000000000f78137cdb920bf021ffce964bf4d48e729991dca",
+    "block": 72769598,
+    "timestamp": 1797475788,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x711de5fa7e144e4eef8cc7ee6f1d5612f119d29ad0374287ae29e0ea87729a62",
+    "logs": []
+  }
+}

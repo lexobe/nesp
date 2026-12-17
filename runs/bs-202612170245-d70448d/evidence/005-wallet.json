@@ -1,0 +1,27 @@
+{
+  "label": "wallet",
+  "role": "outsider",
+  "target": "CONTRACTS/mocks/MockERC1271Wallet.sol:MockERC1271Wallet",
+  "args": [
+    "0x96211B8C00003070DA8740c280791774Ec0CAf7B"
+  ],
+  "result": {
+    "deployedTo": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+    "transactionHash": "0x666a1eff22d972ae2982def208a8fd960eb6b691150160292a4c086da167e2a8"
+  },
+  "replay": {
+    "kind": "create",
+    "label": "wallet",
+    "artifact": "CONTRACTS/mocks/MockERC1271Wallet.sol:MockERC1271Wallet",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+    "value": "0",
+    "data": "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b",
+    "block": 72769565,
+    "timestamp": 1797475781,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x666a1eff22d972ae2982def208a8fd960eb6b691150160292a4c086da167e2a8",
+    "logs": []
+  }
+}

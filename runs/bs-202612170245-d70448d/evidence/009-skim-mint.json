@@ -1,0 +1,96 @@
+{
+  "label": "skim-mint",
+  "action": {
+    "role": "gov",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+    "sig": "mint(address,uint256)",
+    "args": [
+      "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+      "10000000000000000000"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x41c3a3",
+    "logs": [
+      {
+        "address": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000008ac7230489e80000",
+        "blockHash": "0xea28a104a4938b8bafffa48e761895ad593d397598089504824340595e427b4b",
+        "blockNumber": "0x456609e",
+        "blockTimestamp": "0x6b234ddf",
+        "transactionHash": "0x6b1e9a62d4be97c024db59a8c410b82fbc77f3ca503e02a48c29273ee71862e6",
+        "transactionIndex": "0x7",
+        "logIndex": "0x32",
+        "removed": false,
+        "blockTimestampMs": "0x1a281e83170"
+      }
+    ],
+    "logsBloom": "0x00000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000080000000000000000000000040000000020000000000000000000800000000000000000000000010000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000000000000000002000000000000000000000000000000000000000000000000000020000000000000000000000000000020000000000000000000000000000000000000",
+    "transactionHash": "0x6b1e9a62d4be97c024db59a8c410b82fbc77f3ca503e02a48c29273ee71862e6",
+    "transactionIndex": "0x7",
+    "blockHash": "0xea28a104a4938b8bafffa48e761895ad593d397598089504824340595e427b4b",
+    "blockNumber": "0x456609e",
+    "gasUsed": "0x11526",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0xf78137cdb920bf021ffce964bf4d48e729991dca",
+    "to": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+    "contractAddress": null,
+    "l1GasPrice": "0x1a",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x391fe26c2",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0xdd9fc11",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 97,
+  "events": [
+    {
+      "event": "Transfer",
+      "address": "skim",
+      "args": {
+        "from": "0x0000000000000000000000000000000000000000(ETH/zero)",
+        "to": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)",
+        "value": "10000000000000000000"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "skim-mint",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+    "value": "0",
+    "data": "0x40c10f190000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f70000000000000000000000000000000000000000000000008ac7230489e80000",
+    "block": 72769694,
+    "timestamp": 1797475807,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x6b1e9a62d4be97c024db59a8c410b82fbc77f3ca503e02a48c29273ee71862e6",
+    "logs": [
+      {
+        "emitter": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000008ac7230489e80000"
+      }
+    ]
+  },
+  "checks": [],
+  "pass": true
+}
