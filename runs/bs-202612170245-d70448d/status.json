@@ -21,11 +21,17 @@
       "started": "2026-12-17T02:46:11+00:00",
       "stage": "new",
       "scripts_commit": "d70448d7bc686694ac792989e4eaa1895b36c264"
+    },
+    {
+      "actions_run": "https://github.com/lexobe/nesp/actions/runs/49961828685",
+      "started": "2026-12-17T02:49:03+00:00",
+      "stage": "attached",
+      "scripts_commit": "d70448d7bc686694ac792989e4eaa1895b36c264"
     }
   ],
   "issue": 25,
   "audit_start_block": 72768525,
-  "updated": "2026-12-17T02:47:29+00:00",
+  "updated": "2026-12-17T02:49:07+00:00",
   "contracts": {
     "core": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
     "token": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
