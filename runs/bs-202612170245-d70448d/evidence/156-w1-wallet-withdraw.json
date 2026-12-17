@@ -1,0 +1,104 @@
+{
+  "label": "w1-wallet-withdraw",
+  "action": {
+    "role": "outsider",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+    "sig": "execute(address,uint256,bytes)",
+    "args": [
+      "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+      "0",
+      "0x51cff8d90000000000000000000000000000000000000000000000000000000000000000"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x206d7",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x50630162af2fe1b3638257703351230fbe331ec0b7368aba0eb78f2dabd03c0c",
+          "0x000000000000000000000000a226d5625d4dc2303faed32603c9b54cbb6e2bb1"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a2fb405800",
+        "blockHash": "0x7b7c6eb0edf15a11fa0a391d1cf80597240cf38315df19baf64a524671f2a036",
+        "blockNumber": "0x45670fa",
+        "blockTimestamp": "0x6b235125",
+        "transactionHash": "0xffc363a8360a3669877e8ccfb6e5764ff4d9a1a6cbe6245c8c6d0d36a0e34243",
+        "transactionIndex": "0x2",
+        "logIndex": "0x0",
+        "removed": false,
+        "blockTimestampMs": "0x1a281f4f950"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000000000500000000000000000000000000000000000000001000000000000000000000000000000000000000800000000000000000000000001000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000000",
+    "transactionHash": "0xffc363a8360a3669877e8ccfb6e5764ff4d9a1a6cbe6245c8c6d0d36a0e34243",
+    "transactionIndex": "0x2",
+    "blockHash": "0x7b7c6eb0edf15a11fa0a391d1cf80597240cf38315df19baf64a524671f2a036",
+    "blockNumber": "0x45670fa",
+    "gasUsed": "0x93c0",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xaff6",
+    "from": "0x96211b8c00003070da8740c280791774ec0caf7b",
+    "to": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+    "contractAddress": null,
+    "l1GasPrice": "0x15",
+    "l1GasUsed": "0x654",
+    "l1Fee": "0x1f92f14f9",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x78eefc4",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 149,
+  "events": [
+    {
+      "event": "BalanceWithdrawn",
+      "address": "core",
+      "args": {
+        "to": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1(wallet)",
+        "tokenAddr": "0x0000000000000000000000000000000000000000(ETH/zero)",
+        "amount": "700000000000"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "w1-wallet-withdraw",
+    "from": "0x96211B8C00003070DA8740c280791774Ec0CAf7B",
+    "to": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+    "value": "0",
+    "data": "0xb61d27f600000000000000000000000017efa5cc7c4f41ee78248cf1160acc0c4b485b6c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000000000002451cff8d9000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "block": 72773882,
+    "timestamp": 1797476645,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xffc363a8360a3669877e8ccfb6e5764ff4d9a1a6cbe6245c8c6d0d36a0e34243",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x50630162af2fe1b3638257703351230fbe331ec0b7368aba0eb78f2dabd03c0c",
+          "0x000000000000000000000000a226d5625d4dc2303faed32603c9b54cbb6e2bb1"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000a2fb405800"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events BalanceWithdrawn (saw BalanceWithdrawn)",
+      "pass": true
+    },
+    {
+      "check": "expect BalanceWithdrawn.to=wallet",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

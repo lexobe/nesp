@@ -663,3 +663,77 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   evidence: 148-w1-wallet-creates.json
 [149 w1-wallet-is-client] order 20
   client       0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1(wallet), want wallet: PASS
+[150 w1-gift] outsider depositEscrow ok tx=0x5aac1f2b1cb00bb5a622a443b9a3f3703bd1709cda1143f323c960926d64d7d7 block=72773702 gas=55578
+  EscrowDeposited orderId=20 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  evidence: 150-w1-gift.json
+[151 w1-accept] contractor acceptOrder ok tx=0x4e300bda6a2ff682a471f1bf82c189d12778021f71241b8217f9000c30e2883d block=72773731 gas=40012
+  Accepted orderId=20 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 151-w1-accept.json
+[152 w1-ready] contractor markReady ok tx=0x38374ab7a2d8eda59458b053e053767e0667d5b61e63152ad9161adcb17547be block=72773761 gas=38131
+  ReadyMarked orderId=20 readyAt=1797476621
+  events ReadyMarked (saw ReadyMarked): PASS
+  evidence: 152-w1-ready.json
+[153 w1-dispute] outsider execute ok tx=0x765fe50cff569e09e1e8f9859c323ba660158ab3d599a4e7cdadd245a9c30c79 block=72773793 gas=45319
+  DisputeRaised orderId=20 by=0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1(wallet)
+  events DisputeRaised (saw DisputeRaised): PASS
+  evidence: 153-w1-dispute.json
+[154 w1-cut] contractor decreaseAmount ok tx=0xd1dccc98cc3153b9047f7054e380d11eb277cee238ed5159f56b3eec83563bf3 block=72773823 gas=68118
+  AmountAdjusted orderId=20 actor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) previousAmount=1000000000000 newAmount=300000000000
+  BalanceCredited orderId=20 to=0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=700000000000 kind=Refund
+  events AmountAdjusted,BalanceCredited (saw AmountAdjusted,BalanceCredited): PASS
+  evidence: 154-w1-cut.json
+[155 w1-settle] outsider execute ok tx=0x286b4fba935534ffab09c0270030d5d64d83161da155d8e3982ef37a9917ab33 block=72773852 gas=56390
+  BalanceCredited orderId=20 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=300000000000 kind=Payout
+  Settled orderId=20 amountToSeller=300000000000 escrow=300000000000 actor=Client
+  events BalanceCredited,Settled (saw BalanceCredited,Settled): PASS
+  evidence: 155-w1-settle.json
+[156 w1-wallet-withdraw] outsider execute ok tx=0xffc363a8360a3669877e8ccfb6e5764ff4d9a1a6cbe6245c8c6d0d36a0e34243 block=72773882 gas=37824
+  BalanceWithdrawn to=0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1(wallet) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=700000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  expect BalanceWithdrawn.to=wallet: PASS
+  evidence: 156-w1-wallet-withdraw.json
+[157 w1-wallet-withdraw-again] outsider execute REVERT ErrZeroAmount tx=0x8facbd82a2c8907ec71379db0175e3b566516d4e7f23adaa93ed4deb10985fdf block=72773910
+  expected revert ErrZeroAmount: PASS
+  mined and reverted in block 72773910: PASS
+  not out of gas (33437 of 1500000): PASS
+  evidence: 157-w1-wallet-withdraw-again.json
+[158 p-create] client createOrder ok tx=0xce4ecaaead64d2b15410785088a271a8a860c8d0c3be8dc1d669244addc0263f block=72773940 gas=172182
+  OrderCreated orderId=21 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0xa60eb442d05d006d9f59450e82aabba125e08db3(probe) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=21 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  evidence: 158-p-create.json
+[159 p-arm] client arm ok tx=0x12e640cc823d05704208968f37fce7c9358e634804ca79798f30832d602d102b block=72773971 gas=1290137
+  evidence: 159-p-arm.json
+[160 p-deposit-reenters] client depositEscrow ok tx=0xf361f26e5150eb61f0c1d2f104391b2c667e4dfcaf6749f890ecd4fdea05def8 block=72774002 gas=631863
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1000000000000000000
+  EscrowDeposited orderId=21 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  evidence: 160-p-deposit-reenters.json
+[161 p-reentries-refused] errorCount  = 15, want 15: PASS
+[162 p-reentries-succeeded] succeeded  = 0, want 0: PASS
+[163 p-reentry-0] errors 0 = 0x4aca85c5, want 0x4aca85c5: PASS
+[164 p-reentry-1] errors 1 = 0x4aca85c5, want 0x4aca85c5: PASS
+[165 p-reentry-2] errors 2 = 0x4aca85c5, want 0x4aca85c5: PASS
+[166 p-reentry-3] errors 3 = 0x4aca85c5, want 0x4aca85c5: PASS
+[167 p-reentry-4] errors 4 = 0x4aca85c5, want 0x4aca85c5: PASS
+[168 p-reentry-5] errors 5 = 0x4aca85c5, want 0x4aca85c5: PASS
+[169 p-reentry-6] errors 6 = 0x4aca85c5, want 0x4aca85c5: PASS
+[170 p-reentry-7] errors 7 = 0x4aca85c5, want 0x4aca85c5: PASS
+[171 p-reentry-8] errors 8 = 0x4aca85c5, want 0x4aca85c5: PASS
+[172 p-reentry-9] errors 9 = 0x4aca85c5, want 0x4aca85c5: PASS
+[173 p-reentry-10] errors 10 = 0x4aca85c5, want 0x4aca85c5: PASS
+[174 p-reentry-11] errors 11 = 0x4aca85c5, want 0x4aca85c5: PASS
+[175 p-reentry-12] errors 12 = 0x4aca85c5, want 0x4aca85c5: PASS
+[176 p-reentry-13] errors 13 = 0x4aca85c5, want 0x4aca85c5: PASS
+[177 p-reentry-14] errors 14 = 0x4aca85c5, want 0x4aca85c5: PASS
+[178 p-order] order 21
+  state        Initialized, want Initialized: PASS
+  escrow       1000000000000000000, want 1000000000000000000: PASS
+  forfeitPolicy Donate, want Donate: PASS
+[179 r-rejector-creates] outsider exec ok tx=0x2be1b6b653b4291a5075737ed80eca24b6f0a948ee1c00dced10cc27887779aa block=72774281 gas=176426
+  OrderCreated orderId=22 client=0xa854032f868f6240cbb808401a8d011074c8fd67(rejector) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=22 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect OrderCreated.client=rejector: PASS
+  evidence: 179-r-rejector-creates.json

@@ -1,0 +1,21 @@
+{
+  "label": "p-reentries-refused",
+  "to": "0xa60eb442d05d006d9f59450e82aabba125e08db3",
+  "sig": "errorCount()(uint256)",
+  "args": [],
+  "result": "15",
+  "equals": "15",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view errorCount()",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0xa60eb442d05d006d9f59450e82aabba125e08db3",
+    "value": "0",
+    "data": "0xd38dbee6",
+    "block": 72774028,
+    "timestamp": 1797476674,
+    "ok": true,
+    "ret": "0x000000000000000000000000000000000000000000000000000000000000000f"
+  }
+}

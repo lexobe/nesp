@@ -1,0 +1,21 @@
+{
+  "label": "p-reentries-succeeded",
+  "to": "0xa60eb442d05d006d9f59450e82aabba125e08db3",
+  "sig": "succeeded()(uint256)",
+  "args": [],
+  "result": "0",
+  "equals": "0",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view succeeded()",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0xa60eb442d05d006d9f59450e82aabba125e08db3",
+    "value": "0",
+    "data": "0x93415250",
+    "block": 72774042,
+    "timestamp": 1797476677,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

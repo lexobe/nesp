@@ -33,10 +33,10 @@
   },
   "nonce_next": {
     "gov": 101,
-    "client": 277,
-    "contractor": 150,
+    "client": 280,
+    "contractor": 153,
     "newgov": 12,
-    "outsider": 146,
+    "outsider": 152,
     "feeto": 8
   },
   "attach_block": 72768549,
@@ -957,6 +957,78 @@
       "nonce": 145,
       "hash": "0x46a03d3440647b4a51fb7054a2b14f8e9c9a57b3fc70cd247c61d7469d695ff8",
       "block": 72773656
+    },
+    "w1-gift": {
+      "role": "outsider",
+      "nonce": 146,
+      "hash": "0x5aac1f2b1cb00bb5a622a443b9a3f3703bd1709cda1143f323c960926d64d7d7",
+      "block": 72773702
+    },
+    "w1-accept": {
+      "role": "contractor",
+      "nonce": 150,
+      "hash": "0x4e300bda6a2ff682a471f1bf82c189d12778021f71241b8217f9000c30e2883d",
+      "block": 72773731
+    },
+    "w1-ready": {
+      "role": "contractor",
+      "nonce": 151,
+      "hash": "0x38374ab7a2d8eda59458b053e053767e0667d5b61e63152ad9161adcb17547be",
+      "block": 72773761
+    },
+    "w1-dispute": {
+      "role": "outsider",
+      "nonce": 147,
+      "hash": "0x765fe50cff569e09e1e8f9859c323ba660158ab3d599a4e7cdadd245a9c30c79",
+      "block": 72773793
+    },
+    "w1-cut": {
+      "role": "contractor",
+      "nonce": 152,
+      "hash": "0xd1dccc98cc3153b9047f7054e380d11eb277cee238ed5159f56b3eec83563bf3",
+      "block": 72773823
+    },
+    "w1-settle": {
+      "role": "outsider",
+      "nonce": 148,
+      "hash": "0x286b4fba935534ffab09c0270030d5d64d83161da155d8e3982ef37a9917ab33",
+      "block": 72773852
+    },
+    "w1-wallet-withdraw": {
+      "role": "outsider",
+      "nonce": 149,
+      "hash": "0xffc363a8360a3669877e8ccfb6e5764ff4d9a1a6cbe6245c8c6d0d36a0e34243",
+      "block": 72773882
+    },
+    "w1-wallet-withdraw-again": {
+      "role": "outsider",
+      "nonce": 150,
+      "hash": "0x8facbd82a2c8907ec71379db0175e3b566516d4e7f23adaa93ed4deb10985fdf",
+      "block": 72773910
+    },
+    "p-create": {
+      "role": "client",
+      "nonce": 277,
+      "hash": "0xce4ecaaead64d2b15410785088a271a8a860c8d0c3be8dc1d669244addc0263f",
+      "block": 72773940
+    },
+    "p-arm": {
+      "role": "client",
+      "nonce": 278,
+      "hash": "0x12e640cc823d05704208968f37fce7c9358e634804ca79798f30832d602d102b",
+      "block": 72773971
+    },
+    "p-deposit-reenters": {
+      "role": "client",
+      "nonce": 279,
+      "hash": "0xf361f26e5150eb61f0c1d2f104391b2c667e4dfcaf6749f890ecd4fdea05def8",
+      "block": 72774002
+    },
+    "r-rejector-creates": {
+      "role": "outsider",
+      "nonce": 151,
+      "hash": "0x2be1b6b653b4291a5075737ed80eca24b6f0a948ee1c00dced10cc27887779aa",
+      "block": 72774281
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",
