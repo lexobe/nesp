@@ -1,0 +1,11 @@
+{
+  "label": "core2-accept-governance",
+  "role": "newgov",
+  "from": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+  "nonce": 12,
+  "gas": 53592,
+  "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+  "raw": "0x02f87083014a340c830f42408402faf08082d158949e4e614cdbc752c3a44edda72f9ca303b3ae5dc28084238efcbcc001a0b103ce0aa47dd7f9ccdbb5d40416f0bdcddb18503cf88d736d963d3a144683bda05b89a631a9fb639e3582a8314e451fb49efcd17549d60b994a1528f4474031c3",
+  "hash": "0xb9c49a8bc9e7ccd308692e473bd35c1e00bc19258a646810d675f2ec3d668c89",
+  "signed_at": "2026-12-17T11:07:30"
+}

@@ -584,3 +584,75 @@
   ForfeitPolicySet orderId=22 policy=1
   events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
   expect OrderCreated.client=rejector: PASS
+[180 r-gift] outsider depositEscrow ok tx=0x6382fe670fee3974b5b2df0ec191af1f3b4a154ecbb8d05d3af38f7f96059f71 block=72774311 gas=55578
+  EscrowDeposited orderId=22 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+[181 r-contractor-cancel] contractor cancelOrder ok tx=0xaf611e9d2261470f4b0aa2d89e818d2634e40a189e37b89c834141f9ff046d00 block=72774340 gas=64167
+  BalanceCredited orderId=22 to=0xa854032f868f6240cbb808401a8d011074c8fd67(rejector) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=22 cancelledBy=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) previousState=Initialized refund=1000000000000 viaDecrease=False
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+[182 r-withdraw-eth-fails] outsider exec REVERT ETH transfer failed tx=0x51a88cd60ebe3967f8c2d826f58f9ab647b96a2dddd757dea25f6d05aeb151bf block=72774370
+  expected revert ETH transfer failed: PASS
+  mined and reverted in block 72774370: PASS
+  not out of gas (43224 of 1500000): PASS
+[183 s2-create] client createAndDeposit ok tx=0x12e1e06dfb68180cfb923d50287536aedcad59502cb8333e746605085dbbf276 block=72774400 gas=220859
+  OrderCreated orderId=23 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1000000000000000000
+  EscrowDeposited orderId=23 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=23 policy=1
+[184 s2-contractor-cancel] contractor cancelOrder ok tx=0xe9b2d2eeacb1473c48f3e9542f9e87b4e167db5ea7775af8fc2e8438440419d2 block=72774430 gas=64191
+  BalanceCredited orderId=23 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) amount=1000000000000000000 kind=Refund
+  Cancelled orderId=23 cancelledBy=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) previousState=Initialized refund=1000000000000000000 viaDecrease=False
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+[185 skim-extra-out] gov configure ok tx=0x03415d56aa18bb4c00172037c0d642b38cc7b24286c3df1b7ebdc723b7495b46 block=72774460 gas=27394
+[186 s2-withdraw-extra-out] client withdraw REVERT Fee-on-transfer not supported tx=0x66121b0335f84380cd3a8b7d4b50c03e8f5c497206c4598a18136ba584fb2cd3 block=72774489
+  expected revert Fee-on-transfer not supported: PASS
+  mined and reverted in block 72774489: PASS
+  not out of gas (77218 of 1500000): PASS
+[187 skim-in] gov configure ok tx=0x2afaea19180bcca01aa3db0351fe4cee8f76bcfd5b795aa6249586f1914c785d block=72774519 gas=27394
+[188 s3-create] client createOrder ok tx=0x8bcc4afe83da690602e5b6a14d6a328dfd59afb85ebb190080e1f118c75704f8 block=72774548 gas=172182
+  OrderCreated orderId=24 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=24 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+[189 s3-deposit-short] client depositEscrow REVERT Transfer amount mismatch tx=0xe539efa83f55c3248fcd74537184f09e3466b99b8dd8c10626ad6140f073d103 block=72774576
+  expected revert Transfer amount mismatch: PASS
+  mined and reverted in block 72774576: PASS
+  not out of gas (81275 of 1500000): PASS
+[190 skim-plain-again] gov configure ok tx=0xe5b64131de98544a51eb61a2ce9e81af9e1d010d0d151b1cf973314d2213ec8a block=72774606 gas=27382
+[191 s2-withdraw] client withdraw ok tx=0xdbb86a5d4489177a38cd94fca7b443f7dd7703228d68c86535d61550e2723e3c block=72774636 gas=46623
+  Transfer from=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) value=1000000000000000000
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) amount=1000000000000000000
+[192 core2-fee-without-validator] client createOrder REVERT ErrUnauthorized tx=0xfdce68cfcd3cb142412a37c244334e0b6e8cc98bec39c76ca250d19d333c22e1 block=72774664
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72774664: PASS
+  not out of gas (28056 of 1500000): PASS
+[193 core2-outsider-set-validator] outsider setFeeValidator REVERT ErrUnauthorized tx=0x4e837c27047c7e918e42f24684221e0c493373831fd65f463f37b3e6c3b0da9b block=72774692
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72774692: PASS
+  not out of gas (23958 of 1500000): PASS
+[194 core2-set-reject-validator] gov setFeeValidator ok tx=0x700c363d8137b84ef7ca128fc1d7d941d79649b29938d34c6aa696fd0600e047 block=72774723 gas=47436
+  FeeValidatorUpdated prev=0x0000000000000000000000000000000000000000(ETH/zero) next=0x9c498664efd4e2c561a13094fa633fa8162b6108(rejectv)
+  events FeeValidatorUpdated (saw FeeValidatorUpdated): PASS
+[195 core2-fee-rejected] client createOrder REVERT ErrUnauthorized tx=0xdd0444c5fb3df910f827090c18c7858a510344780618c3116d785a77cb9ae1fe block=72774751
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72774751: PASS
+  not out of gas (31378 of 1500000): PASS
+[196 core2-order] client createOrder ok tx=0x90db2b305028be88b0f3984cb0e17c68d454a6bd8b34f4b8dc3d1d8a2daa15c0 block=72774780 gas=171954
+  OrderCreated orderId=1 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=1 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+[197 core2-outsider-set-governance] outsider setGovernance REVERT ErrUnauthorized tx=0x9118d99edf79804f60c68df6919d27949309bb870cdebb5d28fad4358f102a6d block=72774809
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72774809: PASS
+  not out of gas (24024 of 1500000): PASS
+[198 core2-set-governance-zero] gov setGovernance REVERT ErrZeroAddress tx=0xb276110122d3fb1c2f28ca7a918f130c091368c9cb169da65dfd2cfa31329b75 block=72774837
+  expected revert ErrZeroAddress: PASS
+  mined and reverted in block 72774837: PASS
+  not out of gas (23819 of 1500000): PASS
+[199 core2-set-governance] gov setGovernance ok tx=0x7373dc39ee994d89309a516e75f3b6d4af6008b9061d58c744bf25ef748ed853 block=72774867 gas=47818
+  GovernanceTransferStarted prevGovernance=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov) newGovernance=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events GovernanceTransferStarted (saw GovernanceTransferStarted): PASS
+[200 core2-outsider-accept-governance] outsider acceptGovernance REVERT ErrUnauthorized tx=0xc5fedbeb7f630e3bff055ae6e88cb5c5f9cbcfa58d5e59933c1c0c4bf1ee201e block=72774895
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72774895: PASS
+  not out of gas (23478 of 1500000): PASS
