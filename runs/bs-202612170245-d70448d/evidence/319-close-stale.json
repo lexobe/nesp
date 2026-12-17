@@ -1,0 +1,71 @@
+{
+  "label": "close-stale",
+  "action": {
+    "role": "contractor",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "cancelOrder(uint256,uint256)",
+    "args": [
+      "30",
+      "100"
+    ],
+    "value": null
+  },
+  "expected_revert": "ErrInvalidAmount",
+  "error": "ErrInvalidAmount",
+  "revert_data": "0xb3726016",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x0",
+    "cumulativeGasUsed": "0x25364",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xbc8f5d3f40b357f757921b05cdd595bf8ea7f363c8b174c2bbbc3d2d8805bb85",
+    "transactionIndex": "0x3",
+    "blockHash": "0xb4c6b9cdf8f0906356dc16b771854a29a541483b801762fe15a360319b7f948d",
+    "blockNumber": "0x4568310",
+    "gasUsed": "0x8e51",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x14",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x369e37d4f",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0xd3e64df",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "outcome": "revert",
+  "replay": {
+    "kind": "tx",
+    "label": "close-stale",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xb6ed0632000000000000000000000000000000000000000000000000000000000000001e0000000000000000000000000000000000000000000000000000000000000064",
+    "block": 72778512,
+    "timestamp": 1797477571,
+    "ok": false,
+    "ret": "0xb3726016",
+    "tx": "0xbc8f5d3f40b357f757921b05cdd595bf8ea7f363c8b174c2bbbc3d2d8805bb85",
+    "logs": []
+  },
+  "checks": [
+    {
+      "check": "expected revert ErrInvalidAmount",
+      "pass": true
+    },
+    {
+      "check": "mined and reverted in block 72778512",
+      "pass": true
+    },
+    {
+      "check": "not out of gas (36433 of 1500000)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
