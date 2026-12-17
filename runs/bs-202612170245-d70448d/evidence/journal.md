@@ -830,3 +830,103 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   mined and reverted in block 72774895: PASS
   not out of gas (23478 of 1500000): PASS
   evidence: 200-core2-outsider-accept-governance.json
+[201 core2-accept-governance] newgov acceptGovernance ok tx=0xb9c49a8bc9e7ccd308692e473bd35c1e00bc19258a646810d675f2ec3d668c89 block=72774924 gas=28267
+  GovernanceTransferred prevGovernance=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov) newGovernance=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events GovernanceTransferred (saw GovernanceTransferred): PASS
+  evidence: 201-core2-accept-governance.json
+[202 core2-old-governance-schedules] gov schedulePause REVERT ErrUnauthorized tx=0x5a24ffc848a88905810f0a3dbab7691ade63ac12ccfcbe65ea826e6030223697 block=72774953
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72774953: PASS
+  not out of gas (23799 of 1500000): PASS
+  evidence: 202-core2-old-governance-schedules.json
+[203 core2-execute-unscheduled] outsider executePause REVERT ErrInvalidState tx=0x205729a6f03d955fddfe936141687ac9fddb41c191419aaec450386f66bd6cd9 block=72774981
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72774981: PASS
+  not out of gas (23480 of 1500000): PASS
+  evidence: 203-core2-execute-unscheduled.json
+[204 core2-schedule-pause] newgov schedulePause ok tx=0x4f2b3768c61d29ee6c7b7c3304786e16ed8ee5f94e051b8e32642a8856662c7e block=72775011 gas=69709
+  PauseScheduled pauseState=True eta=1797563271 actor=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events PauseScheduled (saw PauseScheduled): PASS
+  evidence: 204-core2-schedule-pause.json
+[205 core2-execute-before-eta] outsider executePause REVERT ErrTimelockNotReady tx=0x5df63d179ed52236bd0e9a9d5c054dddbc8c3c215d1ddc41b3314e113ee2eaae block=72775040
+  expected revert ErrTimelockNotReady: PASS
+  mined and reverted in block 72775040: PASS
+  not out of gas (23605 of 1500000): PASS
+  evidence: 205-core2-execute-before-eta.json
+[206 core2-outsider-cancel-pause] outsider cancelPause REVERT ErrUnauthorized tx=0xdf54db82faa540927dd0f3f28897cf72a5df458996dfa055bd23528e993cecf9 block=72775070
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72775070: PASS
+  not out of gas (23435 of 1500000): PASS
+  evidence: 206-core2-outsider-cancel-pause.json
+[207 core2-cancel-pause] newgov cancelPause ok tx=0x432ba30421858d7a7c3031947d51d54353baae16fe71ef731397ef18948eeaa8 block=72775100 gas=27584
+  PauseCancelled actor=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events PauseCancelled (saw PauseCancelled): PASS
+  evidence: 207-core2-cancel-pause.json
+[208 core2-schedule-pause-again] newgov schedulePause ok tx=0x999e2e5ce7bc4cfd47527c087daed61f7c8744a4856e99e1ba05e3505333910a block=72775129 gas=69709
+  PauseScheduled pauseState=True eta=1797563294 actor=0x91dd932de72414e6f0a510ef17695e6a2ce63077(newgov)
+  events PauseScheduled (saw PauseScheduled): PASS
+  evidence: 208-core2-schedule-pause-again.json
+[209 wait] until 1797476304, block time 1797476897 -> 1797476897
+[210 t1-client-cancel-after-due] client cancelOrder ok tx=0xf3bb4656799f2f6680dd3e7c2f83af0e697a1c31d6732a010faae81b3b5c9a9f block=72775162 gas=47299
+  BalanceCredited orderId=1 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=1 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) previousState=Executing refund=1000000000000 viaDecrease=False
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  evidence: 210-t1-client-cancel-after-due.json
+[211 t2-ready-after-due] contractor markReady REVERT ErrExpired tx=0x6ff8cf9f4fb934fd5dd841522e35b997a8a8c9e167bba37c47a3a2b269875eed block=72775190
+  expected revert ErrExpired: PASS
+  mined and reverted in block 72775190: PASS
+  not out of gas (31131 of 1500000): PASS
+  evidence: 211-t2-ready-after-due.json
+[212 t2-dispute-after-due] client raiseDispute REVERT ErrInvalidState tx=0x5217e4edad3c085e2c7c4b3da7f71e7d568cfad092672c8632fdfc370bdab37f block=72775218
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72775218: PASS
+  not out of gas (28808 of 1500000): PASS
+  evidence: 212-t2-dispute-after-due.json
+[213 t3-cancel-after-review] contractor cancelOrder REVERT ErrExpired tx=0x820732abdc1bd84a24d99d5c7c6f2cb02edab70955a3f12368a1cfb35ba758b2 block=72775246
+  expected revert ErrExpired: PASS
+  mined and reverted in block 72775246: PASS
+  not out of gas (34049 of 1500000): PASS
+  evidence: 213-t3-cancel-after-review.json
+[214 t3-approve-after-review] client settle REVERT ErrExpired tx=0x6067f181f4394d5cecd62f697c8efddad0cb9ec9217fc2b7da9d720e86879fd3 block=72775274
+  expected revert ErrExpired: PASS
+  mined and reverted in block 72775274: PASS
+  not out of gas (36064 of 1500000): PASS
+  evidence: 214-t3-approve-after-review.json
+[215 t3-dispute-after-review] client raiseDispute REVERT ErrExpired tx=0xc2e9a78e86c8eb2255f862073663d027c9884111833565f9d53b2e95c6aeeb29 block=72775302
+  expected revert ErrExpired: PASS
+  mined and reverted in block 72775302: PASS
+  not out of gas (33664 of 1500000): PASS
+  evidence: 215-t3-dispute-after-review.json
+[216 t3-timeout-settle] outsider timeoutSettle ok tx=0xa3518d803ed2846e605a3f421f4211aba337de478d4d60dcb6f7ddc47e86b921 block=72775332 gas=50646
+  BalanceCredited orderId=3 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Payout
+  Settled orderId=3 amountToSeller=1000000000000 escrow=1000000000000 actor=Timeout
+  events BalanceCredited,Settled (saw BalanceCredited,Settled): PASS
+  expect Settled.actor=Timeout: PASS
+  evidence: 216-t3-timeout-settle.json
+[217 t4-settle-after-window] client settle REVERT ErrExpired tx=0xff9894e70219233ac9c30ee42e95c8ab66ddf6366a16cfd63407912985d780ac block=72775362
+  expected revert ErrExpired: PASS
+  mined and reverted in block 72775362: PASS
+  not out of gas (34147 of 1500000): PASS
+  evidence: 217-t4-settle-after-window.json
+[218 t4-forfeit] outsider timeoutForfeit ok tx=0x658310aa30ae4ad99e938b4801a0cd3bffb0d900236a64ba50c7d3df9a5d4da7 block=72775391 gas=60347
+  Forfeited orderId=4 tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events Forfeited (saw Forfeited): PASS
+  evidence: 218-t4-forfeit.json
+[219 t4-deposit-forfeited] client depositEscrow REVERT ErrFrozen tx=0xc8a84ee7647c784dcff788ad0b82da4318b90415fbaf4d77407e5d263df31720 block=72775418
+  expected revert ErrFrozen: PASS
+  mined and reverted in block 72775418: PASS
+  not out of gas (29000 of 1500000): PASS
+  evidence: 219-t4-deposit-forfeited.json
+[220 t5-forfeit-empty] outsider timeoutForfeit ok tx=0x96248439192d169b3bf50fbf186a1015c34076b198db2c939e9d31f3172a5bfa block=72775448 gas=37663
+  Forfeited orderId=5 tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=0
+  events Forfeited (saw Forfeited): PASS
+  evidence: 220-t5-forfeit-empty.json
+[221 s1-forfeit] outsider timeoutForfeit ok tx=0xa287e192fcb0129eb2ce50a5e79d7520e1a7db28235fa349010f94c051feb804 block=72775477 gas=60347
+  Forfeited orderId=10 tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) amount=1000000000000000000
+  events Forfeited (saw Forfeited): PASS
+  evidence: 221-s1-forfeit.json
+[222 k1-forfeit-lock] outsider timeoutForfeit ok tx=0x65f86aac54be56fda7a2f66a460a73e8c2606143754c55fe9068771229564cec block=72775508 gas=60360
+  Forfeited orderId=6 tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events Forfeited (saw Forfeited): PASS
+  expect Forfeited.amount=1000000000000: PASS
+  evidence: 222-k1-forfeit-lock.json
