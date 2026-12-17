@@ -12,10 +12,11 @@ import sys
 import tempfile
 import time
 
+from cancel_frame import GROUP, FRAME, SPEC
 from run_focused import DECL, FORMAL, ROOT, assertion_lines, focused, verify_full_log
 
 LOCK = FORMAL / "native-lock.json"
-DIGEST = "84ae3e5e0f2d476cab554fdfc357734b821d74c7b5b4af22ff54552bf0cbbb09"
+DIGEST = "b9edec278540c3e0491305fd8745b4cfc7733aa4ea1d43cbd8d91e109f363301"
 WORKFLOW = ROOT / ".github/workflows/formal.yml"
 LOCAL = {"SpecLocalTimeout", "SpecLocalForfeit"}
 
@@ -44,9 +45,17 @@ def validate(plan):
         source = path.read_text()
         for name in DECL.findall(source):
             require(name not in specs, f"duplicate contract: {name}")
-            specs[name] = path.relative_to(ROOT)
             rows = plan["contracts"][name]["targets"]
             expected = assertion_lines(focused(source, name))
+            target = path
+            if name == GROUP:
+                require(path == SPEC and len(expected) == 11, "original cancellation inventory")
+                generated = assertion_lines(focused(FRAME.read_text(), name))
+                require(len(generated) == 11 and
+                        [rows[str(n)]["origin_line"] for n in generated] == expected,
+                        "cancellation source mapping")
+                target, expected = FRAME, generated
+            specs[name] = target.relative_to(ROOT)
             require(
                 expected and sorted(map(int, rows)) == expected, name + " locations"
             )

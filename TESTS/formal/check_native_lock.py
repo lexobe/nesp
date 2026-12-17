@@ -8,6 +8,7 @@ import re
 import subprocess
 import tempfile
 
+from cancel_frame import GROUP, SPEC
 from prove_native import ROOT, load, validate, sha, require as check
 from run_focused import focused, assertion_lines
 
@@ -26,8 +27,8 @@ def walk(node):
             yield from walk(child)
 
 
-def inventory(name):
-    spec = SPECS[name]
+def inventory(name, spec=None):
+    spec = spec or SPECS[name]
     source = (ROOT / spec).read_bytes()
     ast = subprocess.run(
         [compiler(), "--base-path", ".", "--ast-compact-json", str(spec)],
@@ -221,6 +222,14 @@ def validate_job(name):
     contract, entries, sites = inventory(name)
     job = plan["contracts"][name]
     pending = dict(job["targets"])
+    if name == GROUP:
+        from check_cancel_equivalence import check as check_expansion
+        check_expansion()
+        _, _, original = inventory(name, SPEC.relative_to(ROOT))
+        before = sorted((x["line"], x["assertion_sha"], x["entries"]) for x in original.values())
+        after = sorted((pending[str(x["line"])]["origin_line"], x["assertion_sha"], x["entries"])
+                       for x in sites.values())
+        check(len(before) == 11 and before == after, "original cancellation assertions changed")
     line = f"(set-option :timeout {job['timeout_ms']})\n".encode()
     for raw in output(name):
         site = bind(raw, contract, entries, sites)

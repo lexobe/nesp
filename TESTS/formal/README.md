@@ -24,6 +24,26 @@ python3 -B TESTS/formal/prove_native.py --out out/native-chc
 - [原生驱动](prove_native.py)沿用原运行脚本。逐条核实 solc 的选项、时限与查询字节，按合约预定的配置调用 Z3，完整转交输入和回复，不改写原题，不按单项重试。每个合约保存 `.log` 和 `.jsonl`，核对进程状态和每条源码诊断。对这类约束错误目标不可达的原题，Z3 正常返回 sat 对应 solc safe。不能将此方向套用到另行构造的可达式。
 - 变更源码、模型、工具或参数时，须重新核对原题映射和锁定的摘要。新平台遇到不同查询或 `unknown` 时保留原始失败证据并调查。手工更新清单须同时更新驱动中的清单摘要，经独立核验再运行整个矩阵。
 
+## 取消的独立编译单元
+
+`SpecLedgerCancelOrder` 的原始规范仍是 [EscrowLedgerSpec.sol](EscrowLedgerSpec.sol) 第 431–450 行。原生检查对这个完整组单独编译 [CancelFrame.sol](generated/CancelFrame.sol)，其余 30 组仍编译原文件。原题 438–448 逐项对应生成单元 553–563，每条在锁内用 `origin_line` 记录原行。原式、顺序、原始调用次数、任意 `expectedE` 和 `probe` 均保留。原始源码与生成物分别固定摘要。前后池余额仍由两次独立的映射读取比较，要求任意币种的两个池都**精确相等**。
+
+取消原题涉及跨过程映射关系。直接展开的依据是当前固定代码的调用图无递归，参数无副作用，持久状态的别名已由既有模型提取器消解。运行时按以下步骤验证。
+
+1. [生成器](cancel_frame.py)从 solc AST 提取模型、原 harness 和完整证明函数。按声明引用及实参展开非重入修饰器、取消、时间窗、退款与事件。保留构造器、全部 env 设置器和原 `_begin()`，其 P0、P2、P7 前提不变。仅把无副作用的首匹配截止时间返回改为同序互斥赋值。
+2. [等价检查](check_cancel_equivalence.py)在证明前重新生成并逐字节比对，独立解释真实合约、原账本模型与生成入口的取消 AST，核对首个错误、买方优先、到期等号、金额、锁、清权、退款对象与事件顺序。所支持语法之外的写入、调用和别名均拒绝。真实余额加法溢出会使实际交易回滚。原模型按既有口径记录成功入账总额，不给 CHC 增加余额上限前提。对两池的写集合排除是额外检查，不替代 P5 两条原生断言。
+3. [映射核验](check_native_lock.py)同时核对原入口和生成入口的每条断言字节、位置与调用者。完整核验仍要求 31 个证明合约、307 项、646 对原题与带预算摘要。独立检查、正例和负对照不计入这 307 项。见 [正例](CancelFrame.t.sol) 和 [失败对照](test_cancel_frame.py)。
+
+从仓库根运行，使用已固定的 OpenZeppelin 子模块、solc 0.8.31 与 Z3 4.13.3 CLI 及 Python 包。修改模型时先按正常流程重提取模型，再运行 `python3 -B TESTS/formal/cancel_frame.py` 重建。核验时禁止原地改写输入。
+
+```sh
+python3 -B TESTS/formal/cancel_frame.py --check
+python3 -B TESTS/formal/check_cancel_equivalence.py
+python3 -B TESTS/formal/test_prove_native.py -v
+forge test --match-path TESTS/formal/CancelFrame.t.sol
+python3 -B TESTS/formal/prove_native.py SpecLedgerCancelOrder --out out/cancel-proof
+```
+
 ## 从实现到断言
 
 | 实现及允许的动作 | 证明入口 | 断言边界 |

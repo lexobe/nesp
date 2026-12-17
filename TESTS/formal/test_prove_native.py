@@ -5,6 +5,8 @@ import tempfile
 import unittest
 
 import prove_native as native
+# Keep the existing CI entry point. unittest also runs these equivalence controls.
+from test_cancel_frame import CancelFrameTest  # noqa: F401
 
 
 class NativeTest(unittest.TestCase):

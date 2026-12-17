@@ -36,6 +36,12 @@ mkdir -p "$OUT_DIR"
 status=0
 for c in "${CONTRACTS[@]}"; do
     SPEC=$(grep -l "^contract $c " TESTS/formal/*Spec.sol | head -1 || true)
+    if [ "$c" = SpecLedgerCancelOrder ]; then
+        # Check the generated unit against the live canonical spec and model.
+        # A failed check must never fall back to the unexpanded compilation.
+        python3 -B TESTS/formal/check_cancel_equivalence.py
+        SPEC=TESTS/formal/generated/CancelFrame.sol
+    fi
     if [ -z "$SPEC" ]; then
         echo "$c: no contract of that name in TESTS/formal/*Spec.sol"
         status=1
