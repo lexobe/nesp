@@ -1,0 +1,23 @@
+{
+  "label": "op-no-grant",
+  "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+  "sig": "contractorCanSettle(uint256)(bool)",
+  "args": [
+    "26"
+  ],
+  "result": "false",
+  "equals": "false",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view contractorCanSettle(uint256)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x09fdec6f000000000000000000000000000000000000000000000000000000000000001a",
+    "block": 72777356,
+    "timestamp": 1797477340,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

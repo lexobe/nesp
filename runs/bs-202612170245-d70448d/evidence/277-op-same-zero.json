@@ -1,0 +1,103 @@
+{
+  "label": "op-same-zero",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "setContractor(uint256,address)",
+    "args": [
+      "26",
+      "0x0000000000000000000000000000000000000000"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x7789ca",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x000000000000000000000000000000000000000000000000000000000000001a",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "data": "0x",
+        "blockHash": "0xfe6456d454ed0624a16d8f3b8898ba093531f1234cf8596526a348d97f58d505",
+        "blockNumber": "0x4567dea",
+        "blockTimestamp": "0x6b2353bb",
+        "transactionHash": "0xcc633b3bbd1e643e1f231d887dab17a425299f29a0f4fdc510e065689e198149",
+        "transactionIndex": "0x42",
+        "logIndex": "0xb8",
+        "removed": false,
+        "blockTimestampMs": "0x1a281ff14d0"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000001000000000000000000000001000000000000000020000000000000000000800000400000000000000000000000000000000000001001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000800000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000004000000000000000000",
+    "transactionHash": "0xcc633b3bbd1e643e1f231d887dab17a425299f29a0f4fdc510e065689e198149",
+    "transactionIndex": "0x42",
+    "blockHash": "0xfe6456d454ed0624a16d8f3b8898ba093531f1234cf8596526a348d97f58d505",
+    "blockNumber": "0x4567dea",
+    "gasUsed": "0x80e4",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x13",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x20f82a722",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x7fe9015",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 308,
+  "events": [
+    {
+      "event": "ContractorSet",
+      "address": "core",
+      "args": {
+        "orderId": "26",
+        "previousContractor": "0x0000000000000000000000000000000000000000(ETH/zero)",
+        "newContractor": "0x0000000000000000000000000000000000000000(ETH/zero)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "op-same-zero",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xe357b0d5000000000000000000000000000000000000000000000000000000000000001a0000000000000000000000000000000000000000000000000000000000000000",
+    "block": 72777194,
+    "timestamp": 1797477307,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xcc633b3bbd1e643e1f231d887dab17a425299f29a0f4fdc510e065689e198149",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x000000000000000000000000000000000000000000000000000000000000001a",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x0000000000000000000000000000000000000000000000000000000000000000"
+        ],
+        "data": "0x"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events ContractorSet (saw ContractorSet)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

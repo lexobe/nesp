@@ -1088,3 +1088,108 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   contractor   0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor), want 0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252: PASS
   escrow       1000000000000, want 1000000000000: PASS
   state        Initialized, want Initialized: PASS
+[262 op-after-choice] balances (wei)
+  who                               eth                      token       withdrawable_eth     withdrawable_token
+  gov                  2659099095577557  1000000000000000000000000                      0                      0
+  client               1041407147559574   999998000000000000000000                      0                      0
+  contractor            351442747729235  1000001000000000000000000                      0                      0
+  newgov                 27244531214546                          0                      0                      0
+  outsider              345780130764859  1000000000000000000000000                      0                      0
+  feeto                  83664670672571                          0                      0                      0
+  core                    4000000000001        1000000000000000000                      0                      0
+  donationBalance eth=0 token=0
+  lockedForfeitBalance eth=1000000000000 token=1000000000000000000
+[263 op-change-to-b] client setContractor ok tx=0x5467d6f2e3e41643a291683aa6c83ddbde940df1bee02b210c60b5de97832abf block=72776804 gas=36012
+  ContractorSet orderId=25 previousContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) newContractor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events ContractorSet (saw ContractorSet): PASS
+  expect ContractorSet.previousContractor=contractor: PASS
+  expect ContractorSet.newContractor=outsider: PASS
+  evidence: 263-op-change-to-b.json
+[264 op-a-cannot-accept] contractor acceptOrder REVERT ErrUnauthorized tx=0xbbfe03b875e70a811ea587f397726f446564e1864ccbf750a999659ba134e62b block=72776834
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776834: PASS
+  not out of gas (31108 of 1500000): PASS
+  evidence: 264-op-a-cannot-accept.json
+[265 op-a-cannot-cancel] contractor cancelOrder REVERT ErrUnauthorized tx=0x6550e8bb2a0212cef1fa3df25d121d4c5139dc82a856e3b0317e949221068db5 block=72776862
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776862: PASS
+  not out of gas (33378 of 1500000): PASS
+  evidence: 265-op-a-cannot-cancel.json
+[266 op-b-accept] outsider acceptOrder ok tx=0xfe963d0757a053ef0ee164b043e39b113eddbc2e1cb5d6e9890c789f68d60b1e block=72776893 gas=40012
+  Accepted orderId=25 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 266-op-b-accept.json
+[267 op-change-after-accept] client setContractor REVERT ErrInvalidState tx=0x9ed7bca4a34bb59e637efdb4bd44a9f539d378bcae5813e16b903fb364c1fadc block=72776923
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72776923: PASS
+  not out of gas (31483 of 1500000): PASS
+  evidence: 267-op-change-after-accept.json
+[268 op-b-fixed] order 25
+  contractor   0x96211b8c00003070da8740c280791774ec0caf7b(outsider), want 0x96211B8C00003070DA8740c280791774Ec0CAf7B: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+  state        Executing, want Executing: PASS
+[269 op-b-cancels] outsider cancelOrder ok tx=0xf6567ff9e564a7b66f3f0aa2d09fef5559f2da942de3dda906de5f45bbe586c7 block=72776967 gas=64199
+  BalanceCredited orderId=25 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=25 cancelledBy=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) previousState=Executing refund=1000000000000 viaDecrease=False
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.to=client: PASS
+  evidence: 269-op-b-cancels.json
+[270 op-refunded-order] order 25
+  contractor   0x96211b8c00003070da8740c280791774ec0caf7b(outsider), want 0x96211B8C00003070DA8740c280791774Ec0CAf7B: PASS
+  escrow       0, want 0: PASS
+  state        Cancelled, want Cancelled: PASS
+[271 op-client-refund] client withdraw ok tx=0x74c385c8197a206085413343aef8f0236142c13f6d6dccc4ef26877497995ba6 block=72777010 gas=33160
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  expect BalanceWithdrawn.to=client: PASS
+  evidence: 271-op-client-refund.json
+[272 op-change-after-cancel] client setContractor REVERT ErrInvalidState tx=0xbdfb3afaf858387f5c71a3727457f29ee72bed37841a7c34064d9aead9d6af4f block=72777039
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72777039: PASS
+  not out of gas (31483 of 1500000): PASS
+  evidence: 272-op-change-after-cancel.json
+[273 op-eth-open] client createAndDeposit ok tx=0x686cc9f151cf85337e7b4c77d101df3de0463eb20c2393ec60a7e4e81bf870cb block=72777070 gas=177534
+  OrderCreated orderId=26 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  EscrowDeposited orderId=26 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=26 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+  evidence: 273-op-eth-open.json
+[274 op-policy-lock] client setForfeitPolicy ok tx=0xc48f7670bd941d92042c75ab20db4bab687920a4c896045123d225014dcd5458 block=72777101 gas=35098
+  ForfeitPolicySet orderId=26 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  evidence: 274-op-policy-lock.json
+[275 op-a-first] client setContractor ok tx=0x6b0ebf3300b2a6b97c1e446d19519aced2a498030933927be227945560ecbc33 block=72777133 gas=53136
+  ContractorSet orderId=26 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 275-op-a-first.json
+[276 op-clear] client setContractor ok tx=0x309f70f20c9dafb5f5bba4425e971374c0c7d8c129a70085a7b6feafaf55224c block=72777164 gas=30996
+  ContractorSet orderId=26 previousContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) newContractor=0x0000000000000000000000000000000000000000(ETH/zero)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 276-op-clear.json
+[277 op-same-zero] client setContractor ok tx=0xcc633b3bbd1e643e1f231d887dab17a425299f29a0f4fdc510e065689e198149 block=72777194 gas=32996
+  ContractorSet orderId=26 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x0000000000000000000000000000000000000000(ETH/zero)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 277-op-same-zero.json
+[278 op-cleared-a-cannot-accept] contractor acceptOrder REVERT ErrUnauthorized tx=0xdb56ce3db725f92d4bd71ea93519e3c417e156e690f270732d7d3af97d52bdc0 block=72777223
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72777223: PASS
+  not out of gas (30971 of 1500000): PASS
+  evidence: 278-op-cleared-a-cannot-accept.json
+[279 op-b-between] client setContractor ok tx=0x2215cbd00494f97a65628e331610f0696437cc433d8bba7cd28bddef07bfa574 block=72777253 gas=53112
+  ContractorSet orderId=26 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 279-op-b-between.json
+[280 op-a-returns] client setContractor ok tx=0x1015a887bca72465e95bc352a54bd2981a045a487329ae539767237800c57248 block=72777284 gas=36036
+  ContractorSet orderId=26 previousContractor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 280-op-a-returns.json
+[281 op-same-a] client setContractor ok tx=0xad1a28cac60f58c25fe6ee8827cb0e8d1b8024beb7448fd7d007bc77737eab06 block=72777315 gas=33236
+  ContractorSet orderId=26 previousContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  evidence: 281-op-same-a.json
+[282 op-aba-fields] order 26
+  contractor   0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor), want 0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+  forfeitPolicy Lock, want Lock: PASS
+  state        Initialized, want Initialized: PASS
+[283 op-no-grant] contractorCanSettle 26 = false, want false: PASS

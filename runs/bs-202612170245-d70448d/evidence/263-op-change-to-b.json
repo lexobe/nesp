@@ -1,0 +1,111 @@
+{
+  "label": "op-change-to-b",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "setContractor(uint256,address)",
+    "args": [
+      "25",
+      "0x96211B8C00003070DA8740c280791774Ec0CAf7B"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x1cc621",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x0000000000000000000000000000000000000000000000000000000000000019",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b"
+        ],
+        "data": "0x",
+        "blockHash": "0xa78b9465d2f20a02360df4f385b7b1573ff17d7bd770da7fab2e68f0600278d3",
+        "blockNumber": "0x4567c64",
+        "blockTimestamp": "0x6b23536d",
+        "transactionHash": "0x5467d6f2e3e41643a291683aa6c83ddbde940df1bee02b210c60b5de97832abf",
+        "transactionIndex": "0x8",
+        "logIndex": "0x18",
+        "removed": false,
+        "blockTimestampMs": "0x1a281fde420"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000810000000000200000000000000000000000000000000000000000000000000000000000000000000000000080400000000000000000000000000400000000020000000000000000000000000001001000000000000000000000000000000000000000000000000000000000000000000000000000000000000080400000000000000000000000000000000000800000000002000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000000",
+    "transactionHash": "0x5467d6f2e3e41643a291683aa6c83ddbde940df1bee02b210c60b5de97832abf",
+    "transactionIndex": "0x8",
+    "blockHash": "0xa78b9465d2f20a02360df4f385b7b1573ff17d7bd770da7fab2e68f0600278d3",
+    "blockNumber": "0x4567c64",
+    "gasUsed": "0x8cac",
+    "effectiveGasPrice": "0x5d5f8c",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x13",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x16c4e4043",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x585622c",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 300,
+  "events": [
+    {
+      "event": "ContractorSet",
+      "address": "core",
+      "args": {
+        "orderId": "25",
+        "previousContractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)",
+        "newContractor": "0x96211b8c00003070da8740c280791774ec0caf7b(outsider)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "op-change-to-b",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xe357b0d5000000000000000000000000000000000000000000000000000000000000001900000000000000000000000096211b8c00003070da8740c280791774ec0caf7b",
+    "block": 72776804,
+    "timestamp": 1797477229,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x5467d6f2e3e41643a291683aa6c83ddbde940df1bee02b210c60b5de97832abf",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x0000000000000000000000000000000000000000000000000000000000000019",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b"
+        ],
+        "data": "0x"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events ContractorSet (saw ContractorSet)",
+      "pass": true
+    },
+    {
+      "check": "expect ContractorSet.previousContractor=contractor",
+      "pass": true
+    },
+    {
+      "check": "expect ContractorSet.newContractor=outsider",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
