@@ -646,7 +646,7 @@
           }
         }
       },
-      "stage": "attached",
+      "stage": "part-a",
       "status": "running",
       "started": "2026-12-17T02:46:11+00:00",
       "attempts": {},
@@ -656,6 +656,12 @@
           "at": "2026-12-17T02:47:28+00:00",
           "actions_run": "https://github.com/lexobe/nesp/actions/runs/49961828685",
           "note": "deployed NESPCore 0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c at block 72768604 and funded the roles"
+        },
+        {
+          "stage": "part-a",
+          "at": "2026-12-17T03:21:58+00:00",
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/49961828685",
+          "note": "journey part a passed (journey-a-20261217T104909.log)"
         }
       ],
       "jobs": [
@@ -674,11 +680,17 @@
       ],
       "issue": 25,
       "audit_start_block": 72768525,
-      "updated": "2026-12-17T03:21:49+00:00",
+      "updated": "2026-12-17T03:21:59+00:00",
       "contracts": {
         "core": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
         "token": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
-        "validator": "0xc006a73d729a367b51c7a144ccd9fc117fb68000"
+        "validator": "0xc006a73d729a367b51c7a144ccd9fc117fb68000",
+        "rejector": "0xa854032f868f6240cbb808401a8d011074c8fd67",
+        "skim": "0x2b0bb637c292a982dda26da20009f4900f04c9a2",
+        "probe": "0xa60eb442d05d006d9f59450e82aabba125e08db3",
+        "rejectv": "0x9c498664efd4e2c561a13094fa633fa8162b6108",
+        "wallet": "0xa226d5625d4dc2303faed32603c9b54cbb6e2bb1",
+        "core2": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2"
       },
       "roles": {
         "gov": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
@@ -759,12 +771,12 @@
         ]
       },
       "event": {
-        "key": "bs-202612170245-d70448d:stage:attached",
-        "summary": "deployed NESPCore 0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c at block 72768604 and funded the roles",
-        "at": "2026-12-17T02:47:28+00:00",
+        "key": "bs-202612170245-d70448d:stage:part-a",
+        "summary": "journey part a passed (journey-a-20261217T104909.log)",
+        "at": "2026-12-17T03:21:58+00:00",
         "actions_run": "https://github.com/lexobe/nesp/actions/runs/49961828685"
       }
     }
   },
-  "updated": "2026-12-17T03:21:49+00:00"
+  "updated": "2026-12-17T03:21:59+00:00"
 }

@@ -34,7 +34,7 @@
   "nonce_next": {
     "gov": 119,
     "client": 342,
-    "contractor": 178,
+    "contractor": 179,
     "newgov": 16,
     "outsider": 181,
     "feeto": 8
@@ -1857,6 +1857,12 @@
       "nonce": 177,
       "hash": "0x7e866ad716f80704e528a8c0a722c599cb018e857df4f396114aac3288aae8f5",
       "block": 72779202
+    },
+    "rp-payout": {
+      "role": "contractor",
+      "nonce": 178,
+      "hash": "0xf30c43972964d5f9f944f5be209a14c631ed67ca5284663d48c10a168dafca7d",
+      "block": 72779245
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",

@@ -1475,3 +1475,8 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   events BalanceCredited,Settled (saw BalanceCredited,Settled): PASS
   expect Settled.actor=Contractor: PASS
   evidence: 344-rp-collect.json
+[345 rp-terminal] contractorCanSettle 32 = false, want false: PASS
+[346 rp-payout] contractor withdraw ok tx=0xf30c43972964d5f9f944f5be209a14c631ed67ca5284663d48c10a168dafca7d block=72779245 gas=44166
+  Transfer from=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) value=1000000000000000001
+  BalanceWithdrawn to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) amount=1000000000000000001
+  evidence: 346-rp-payout.json
