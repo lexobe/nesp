@@ -1110,3 +1110,77 @@
 [322 close-pull] client withdraw ok tx=0xf4d1abb7a07e4ae1ed542295aba3229655a9c44996ab668698bd33305ea04551 block=72778587 gas=33160
   BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=100
   events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+[323 free-order] client createOrder ok tx=0x55d7501ee5fbb5e3d6dfe4b422186e0ab3a5be9a696a1d3abc0a30c911fbae76 block=72778618 gas=171978
+  OrderCreated orderId=31 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=10000
+  ForfeitPolicySet orderId=31 policy=1
+[324 free-accept] contractor acceptOrder ok tx=0x57c49ca2b9667544c83108a77d32c6dfa1e0712e85b0ea4435b3b5ddb1dda855 block=72778648 gas=40012
+  Accepted orderId=31 escrow=0
+[325 free-pay] client settle ok tx=0x36fdf2cf0cc45348829011be0598b9ea4430795b81be2bf46a0a578fa511c21d block=72778681 gas=40704
+  Settled orderId=31 amountToSeller=0 escrow=0 actor=Client
+  events Settled (saw Settled): PASS
+  expect Settled.amountToSeller=0: PASS
+[326 free-final] order 31
+  state        Settled, want Settled: PASS
+  escrow       0, want 0: PASS
+[327 rp-create] client createAndDeposit ok tx=0x9fa6453ae7661137407fffd70d17a4b447beafb4a86e4164a31337cb81e4880b block=72778727 gas=218402
+  OrderCreated orderId=32 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1000000000000000000
+  EscrowDeposited orderId=32 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=32 policy=1
+[328 rp-no-window] client depositEscrow REVERT ErrInvalidState tx=0x3caf062c89fa1e4baabafb51e3e25022983cdd10c2f8a0fa0b33363037085304 block=72778757
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72778757: PASS
+  not out of gas (29587 of 1500000): PASS
+[329 rp-accept] contractor acceptOrder ok tx=0xa65c46b083b78859cf17d5f8391f78fae7f34a008d125f2e6da458248e6eb9d2 block=72778787 gas=40012
+  Accepted orderId=32 escrow=1000000000000000000
+[330 rp-gift] outsider depositEscrow REVERT ErrUnauthorized tx=0x53274144738775267e1be1104bc8f3294136e6640011bce146ba14971ec26c86 block=72778815
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72778815: PASS
+  not out of gas (33796 of 1500000): PASS
+[331 rp-stale-add] client depositEscrow REVERT ErrInvalidAmount tx=0x336b1bd4ea521486b21a09a648974b0847329db452d9c29ef2edf2379c9f5a8e block=72778844
+  expected revert ErrInvalidAmount: PASS
+  mined and reverted in block 72778844: PASS
+  not out of gas (35853 of 1500000): PASS
+[332 rp-wrong-cut] client decreaseAmount REVERT ErrUnauthorized tx=0x636e39c1ac7f78deb7973240d59ef268c61a18c4e7c3f90bd0b3bd67b351cc48 block=72778873
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72778873: PASS
+  not out of gas (33849 of 1500000): PASS
+[333 rp-equal] contractor decreaseAmount REVERT ErrInvalidAmount tx=0x9cbdc4063f870c1b7e375c0ffabb55b3bd7f8fe31a69e12dfd546f5a2bb61042 block=72778902
+  expected revert ErrInvalidAmount: PASS
+  mined and reverted in block 72778902: PASS
+  not out of gas (36075 of 1500000): PASS
+[334 rp-stale-cut] contractor decreaseAmount REVERT ErrInvalidAmount tx=0x500978437726d220ec6a1438e76d2788fa4d2ce12e9e22f2eab3d208aaceab74 block=72778930
+  expected revert ErrInvalidAmount: PASS
+  mined and reverted in block 72778930: PASS
+  not out of gas (35929 of 1500000): PASS
+[335 rp-top] client depositEscrow ok tx=0xf215de91305dc8fc62e102ac6a68451b0e8582706cc4172ad0d1bf2b8595059c block=72778962 gas=86324
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1000000000000000000
+  EscrowDeposited orderId=32 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=2000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  AmountAdjusted orderId=32 actor=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) previousAmount=1000000000000000000 newAmount=2000000000000000000
+  events Transfer,EscrowDeposited,AmountAdjusted (saw Transfer,EscrowDeposited,AmountAdjusted): PASS
+[336 rp-grant] contractorCanSettle 32 = true, want true: PASS
+[337 rp-stale-settle] client settle REVERT ErrInvalidAmount tx=0xf4c8495b23dc3fe15f9c189f33ae52b9658097947c5d56f501c6c04b401fcee5 block=72779005
+  expected revert ErrInvalidAmount: PASS
+  mined and reverted in block 72779005: PASS
+  not out of gas (33405 of 1500000): PASS
+[338 rp-cut] contractor decreaseAmount ok tx=0x87fa7afe788f3b224454d284665ad0233df1b28d9ce1e3a7e9ab988a06575d3f block=72779035 gas=65905
+  AmountAdjusted orderId=32 actor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) previousAmount=2000000000000000000 newAmount=1000000000000000000
+  BalanceCredited orderId=32 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) amount=1000000000000000000 kind=Refund
+  events AmountAdjusted,BalanceCredited (saw AmountAdjusted,BalanceCredited): PASS
+[339 rp-no-grant] contractorCanSettle 32 = false, want false: PASS
+[340 rp-withdraw] client withdraw ok tx=0xa7dd4bcec121b983554fba2a4107811896cbb5a07e210093094b010f39cbe1f2 block=72779080 gas=44166
+  Transfer from=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) value=1000000000000000000
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) amount=1000000000000000000
+[341 rp-top-again] client depositEscrow ok tx=0xc5a48850e566bc5b3a34bbc7723452eb74c27ebfe8955f8409d6408ad3177879 block=72779109 gas=86264
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1
+  EscrowDeposited orderId=32 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1 newEscrow=1000000000000000001 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  AmountAdjusted orderId=32 actor=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) previousAmount=1000000000000000000 newAmount=1000000000000000001
+[342 rp-ready] contractor markReady ok tx=0xb1d1d7d43b87e9e0c4d7b67461925691fe060bb9371a5486b8c0a008f55b0da0 block=72779140 gas=38131
+  ReadyMarked orderId=32 readyAt=1797477696
+[343 rp-dispute] client raiseDispute ok tx=0x0dd9c1c79f1e3c18de94aab14da740c3593fcf28584d4b0d8c614aabf66ad149 block=72779171 gas=40710
+  DisputeRaised orderId=32 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+[344 rp-collect] contractor settle ok tx=0x7e866ad716f80704e528a8c0a722c599cb018e857df4f396114aac3288aae8f5 block=72779202 gas=67074
+  BalanceCredited orderId=32 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) amount=1000000000000000001 kind=Payout
+  Settled orderId=32 amountToSeller=1000000000000000001 escrow=1000000000000000001 actor=Contractor
+  events BalanceCredited,Settled (saw BalanceCredited,Settled): PASS
+  expect Settled.actor=Contractor: PASS

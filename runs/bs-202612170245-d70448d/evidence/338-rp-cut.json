@@ -1,0 +1,140 @@
+{
+  "label": "rp-cut",
+  "action": {
+    "role": "contractor",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "decreaseAmount(uint256,uint256,uint256)",
+    "args": [
+      "32",
+      "2000000000000000000",
+      "1000000000000000000"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x66e52",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x96bcc6aa508cd05412a588877b4e6fbeed1953d69b72f5e9ba77bca96d5fb0c0",
+          "0x0000000000000000000000000000000000000000000000000000000000000020",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000000de0b6b3a7640000",
+        "blockHash": "0x1a52bf76ac3774454487ec25a64fad9233483f053493879b30c57499bd1eefad",
+        "blockNumber": "0x456851b",
+        "blockTimestamp": "0x6b23552b",
+        "transactionHash": "0x87fa7afe788f3b224454d284665ad0233df1b28d9ce1e3a7e9ab988a06575d3f",
+        "transactionIndex": "0x6",
+        "logIndex": "0x6",
+        "removed": false,
+        "blockTimestampMs": "0x1a28204b318"
+      },
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xde7139913c4bbc9323ff6a629cfdc419da57e0a235904b81ea21d18c5e3e610e",
+          "0x0000000000000000000000000000000000000000000000000000000000000020",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x000000000000000000000000e704eb055d6db3606ecc70de0a155330a3123e330000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000001",
+        "blockHash": "0x1a52bf76ac3774454487ec25a64fad9233483f053493879b30c57499bd1eefad",
+        "blockNumber": "0x456851b",
+        "blockTimestamp": "0x6b23552b",
+        "transactionHash": "0x87fa7afe788f3b224454d284665ad0233df1b28d9ce1e3a7e9ab988a06575d3f",
+        "transactionIndex": "0x6",
+        "logIndex": "0x7",
+        "removed": false,
+        "blockTimestampMs": "0x1a28204b318"
+      }
+    ],
+    "logsBloom": "0x00000000080000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000200000018000000000200000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000400000000000000000000000000010000000000001000000000040000000000000000000000000000000000000000000400000000000000000400000000000000000000000008000000000000000000000000000000000002000000000000080000000000000000000000000000000000400000000000000000040000000000000000000000000000000000000000",
+    "transactionHash": "0x87fa7afe788f3b224454d284665ad0233df1b28d9ce1e3a7e9ab988a06575d3f",
+    "transactionIndex": "0x6",
+    "blockHash": "0x1a52bf76ac3774454487ec25a64fad9233483f053493879b30c57499bd1eefad",
+    "blockNumber": "0x456851b",
+    "gasUsed": "0x10171",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x14",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x5497a57dc",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x14830a05",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 175,
+  "events": [
+    {
+      "event": "AmountAdjusted",
+      "address": "core",
+      "args": {
+        "orderId": "32",
+        "actor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)",
+        "previousAmount": "2000000000000000000",
+        "newAmount": "1000000000000000000"
+      }
+    },
+    {
+      "event": "BalanceCredited",
+      "address": "core",
+      "args": {
+        "orderId": "32",
+        "to": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)",
+        "tokenAddr": "0xe704eb055d6db3606ecc70de0a155330a3123e33(token)",
+        "amount": "1000000000000000000",
+        "kind": "Refund"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "rp-cut",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x813ca8bb00000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000000de0b6b3a7640000",
+    "block": 72779035,
+    "timestamp": 1797477675,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x87fa7afe788f3b224454d284665ad0233df1b28d9ce1e3a7e9ab988a06575d3f",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x96bcc6aa508cd05412a588877b4e6fbeed1953d69b72f5e9ba77bca96d5fb0c0",
+          "0x0000000000000000000000000000000000000000000000000000000000000020",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000000de0b6b3a7640000"
+      },
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xde7139913c4bbc9323ff6a629cfdc419da57e0a235904b81ea21d18c5e3e610e",
+          "0x0000000000000000000000000000000000000000000000000000000000000020",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x000000000000000000000000e704eb055d6db3606ecc70de0a155330a3123e330000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events AmountAdjusted,BalanceCredited (saw AmountAdjusted,BalanceCredited)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

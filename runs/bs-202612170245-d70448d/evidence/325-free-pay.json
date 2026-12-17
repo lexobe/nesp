@@ -1,0 +1,104 @@
+{
+  "label": "free-pay",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "settle(uint256,uint256)",
+    "args": [
+      "31",
+      "0"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x31d3f4",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xf1c11a281804073b8fad7f8d0b20d92ae307127f509ec46485f9385e644cf3ee",
+          "0x000000000000000000000000000000000000000000000000000000000000001f"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "blockHash": "0x676a72ba7f75c0b6027ef205f7651885f4220a904c02351cc1428ceb3309e0d5",
+        "blockNumber": "0x45683b9",
+        "blockTimestamp": "0x6b2354e5",
+        "transactionHash": "0x36fdf2cf0cc45348829011be0598b9ea4430795b81be2bf46a0a578fa511c21d",
+        "transactionIndex": "0x5",
+        "logIndex": "0x17",
+        "removed": false,
+        "blockTimestampMs": "0x1a282039e88"
+      }
+    ],
+    "logsBloom": "0x00000000400000000000000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000400000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000",
+    "transactionHash": "0x36fdf2cf0cc45348829011be0598b9ea4430795b81be2bf46a0a578fa511c21d",
+    "transactionIndex": "0x5",
+    "blockHash": "0x676a72ba7f75c0b6027ef205f7651885f4220a904c02351cc1428ceb3309e0d5",
+    "blockNumber": "0x45683b9",
+    "gasUsed": "0x9f00",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x15",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x4217c4f9b",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x1006b041",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 332,
+  "events": [
+    {
+      "event": "Settled",
+      "address": "core",
+      "args": {
+        "orderId": "31",
+        "amountToSeller": "0",
+        "escrow": "0",
+        "actor": "Client"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "free-pay",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x9a9c29f6000000000000000000000000000000000000000000000000000000000000001f0000000000000000000000000000000000000000000000000000000000000000",
+    "block": 72778681,
+    "timestamp": 1797477605,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x36fdf2cf0cc45348829011be0598b9ea4430795b81be2bf46a0a578fa511c21d",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xf1c11a281804073b8fad7f8d0b20d92ae307127f509ec46485f9385e644cf3ee",
+          "0x000000000000000000000000000000000000000000000000000000000000001f"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events Settled (saw Settled)",
+      "pass": true
+    },
+    {
+      "check": "expect Settled.amountToSeller=0",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
