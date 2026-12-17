@@ -1,0 +1,100 @@
+{
+  "label": "u3-extend-due",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "extendDue(uint256,uint48)",
+    "args": [
+      "14",
+      "172800"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x56c193",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xa6c770e7e1eefa92feef234229f98872e0c03a30de042df46fbc75f3e7dbd3d8",
+          "0x000000000000000000000000000000000000000000000000000000000000000e"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000015180000000000000000000000000000000000000000000000000000000000002a3000000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+        "blockHash": "0x0faef161aec0618b710e96736291a06f6bc657151809c7dd1f6f55653379cbfb",
+        "blockNumber": "0x4566b28",
+        "blockTimestamp": "0x6b234ffb",
+        "transactionHash": "0x37f069a515d771076452b1cca60607525f83d9d1a74fae01b3f25ab775e7e3b2",
+        "transactionIndex": "0x4",
+        "logIndex": "0x19",
+        "removed": false,
+        "blockTimestampMs": "0x1a281f06d40"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000200000000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000001000000000000000000008000000000000000000000000000000000000000000000000000008000000000000000000000020000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x37f069a515d771076452b1cca60607525f83d9d1a74fae01b3f25ab775e7e3b2",
+    "transactionIndex": "0x4",
+    "blockHash": "0x0faef161aec0618b710e96736291a06f6bc657151809c7dd1f6f55653379cbfb",
+    "blockNumber": "0x4566b28",
+    "gasUsed": "0x8569",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x16",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x26936456e",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x95a9333",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 257,
+  "events": [
+    {
+      "event": "DueExtended",
+      "address": "core",
+      "args": {
+        "orderId": "14",
+        "oldDueSec": "86400",
+        "newDueSec": "172800",
+        "actor": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "u3-extend-due",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x7c0f28ae000000000000000000000000000000000000000000000000000000000000000e000000000000000000000000000000000000000000000000000000000002a300",
+    "block": 72772392,
+    "timestamp": 1797476347,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x37f069a515d771076452b1cca60607525f83d9d1a74fae01b3f25ab775e7e3b2",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xa6c770e7e1eefa92feef234229f98872e0c03a30de042df46fbc75f3e7dbd3d8",
+          "0x000000000000000000000000000000000000000000000000000000000000000e"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000015180000000000000000000000000000000000000000000000000000000000002a3000000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events DueExtended (saw DueExtended)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
