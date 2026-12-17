@@ -1,0 +1,54 @@
+No files changed, compilation skipped
+Script ran successfully.
+
+== Logs ==
+  Deployer address: 0xf78137cDb920BF021ffCe964bf4D48E729991DCA
+  Deployer balance: 4615591563335256
+  
+  === Deploying NESPCore ===
+  NESPCore deployed at: 0x17Efa5cC7c4F41eE78248Cf1160AcC0C4B485b6C
+  
+  === Deploying Test Token ===
+  TestToken deployed at: 0xE704EB055d6db3606eCc70DE0A155330a3123E33
+  Minted 1,000,000 NESP to deployer
+  
+  === Deploying FeeValidator ===
+  FeeValidator deployed at: 0xc006a73d729a367B51C7A144ccD9Fc117Fb68000
+  FeeValidator set in NESPCore
+  
+  === Deployment Summary ===
+  Network: Base Sepolia
+  Chain ID: 84532
+  Deployer: 0xf78137cDb920BF021ffCe964bf4D48E729991DCA
+  NESPCore: 0x17Efa5cC7c4F41eE78248Cf1160AcC0C4B485b6C
+  TestToken: 0xE704EB055d6db3606eCc70DE0A155330a3123E33
+  FeeValidator: 0xc006a73d729a367B51C7A144ccD9Fc117Fb68000
+  Next steps:
+  1. Verify contracts on BaseScan
+  2. Create test orders using deployed NESPCore
+  3. Share contract address for community testing
+  
+  Deployment info saved to: deployments/base-sepolia-1797475581.json
+
+## Setting up 1 EVM.
+
+==========================
+
+Chain 84532
+
+Estimated max fee per gas: 0.011 gwei
+Estimated base fee per gas: 0.005 gwei
+Estimated max priority fee per gas: 0.001 gwei
+
+Estimated total gas used for script: 4961050
+
+Estimated amount required: 0.00005457155 ETH
+
+==========================
+
+SIMULATION COMPLETE. To broadcast these transactions, add --broadcast and wallet configuration(s) to the previous command. See forge script --help for more.
+
+Transactions saved to: /tmp/nesp-runner/_work/nesp/nesp/broadcast/DeployBaseSepolia.s.sol/84532/dry-run/run-latest.json
+
+Sensitive values saved to: /tmp/nesp-runner/_work/nesp/nesp/cache/DeployBaseSepolia.s.sol/84532/dry-run/run-latest.json
+

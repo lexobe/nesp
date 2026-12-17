@@ -1,0 +1,168 @@
+[
+  {
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "value": "0",
+    "block": 72768604,
+    "timestamp": 1797475589,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xf0db5220a9b6f6cff1e1e1ed799d003b88d357da5c7421a5e0a36ecf8c7dd2b3",
+    "logs": [],
+    "kind": "create",
+    "label": "deploy script NESPCore",
+    "artifact": "CONTRACTS/core/NESPCore.sol:NESPCore",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "data": "0x000000000000000000000000f78137cdb920bf021ffce964bf4d48e729991dca",
+    "nonce": 79
+  },
+  {
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "value": "0",
+    "block": 72768628,
+    "timestamp": 1797475594,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x61b7d6b7e00c3fb8fe571cb1f72c2e8f0eb1f51858f22354ed4b0c42f5ad0c16",
+    "logs": [],
+    "kind": "create",
+    "label": "deploy script MockERC20",
+    "artifact": "CONTRACTS/mocks/MockERC20.sol:MockERC20",
+    "to": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+    "data": "0x00000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000f4e455350205465737420546f6b656e000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000044e45535000000000000000000000000000000000000000000000000000000000",
+    "nonce": 80
+  },
+  {
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "value": "0",
+    "block": 72768652,
+    "timestamp": 1797475599,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x55c249deab94b4545db48d6be209a8e630b4db45ac8296df252f52441ca0e511",
+    "logs": [
+      {
+        "emitter": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x000000000000000000000000f78137cdb920bf021ffce964bf4d48e729991dca"
+        ],
+        "data": "0x00000000000000000000000000000000000000000000d3c21bcecceda1000000"
+      }
+    ],
+    "kind": "tx",
+    "label": "deploy script mint(address,uint256)",
+    "to": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+    "data": "0x40c10f19000000000000000000000000f78137cdb920bf021ffce964bf4d48e729991dca00000000000000000000000000000000000000000000d3c21bcecceda1000000"
+  },
+  {
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "value": "0",
+    "block": 72768673,
+    "timestamp": 1797475603,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x819e2c52eb1988bc5ed37947d719509e23c9c035e3592a341bdc6a05c875681e",
+    "logs": [],
+    "kind": "create",
+    "label": "deploy script AlwaysYesValidator",
+    "artifact": "CONTRACTS/mocks/AlwaysYesValidator.sol:AlwaysYesValidator",
+    "to": "0xc006a73d729a367b51c7a144ccd9fc117fb68000",
+    "data": "0x",
+    "nonce": 82
+  },
+  {
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "value": "0",
+    "block": 72768698,
+    "timestamp": 1797475608,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xed76ad7ea7df98614eeb6f7eb288074b55f7c62f9da3c86056da0d70008baa20",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xdbfefa36177ad337b82c33ad757efc2fef20c7e6ad47449b81a260aebbfac9d5"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c006a73d729a367b51c7a144ccd9fc117fb68000"
+      }
+    ],
+    "kind": "tx",
+    "label": "deploy script setFeeValidator(address)",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "data": "0xa42ac52c000000000000000000000000c006a73d729a367b51c7a144ccd9fc117fb68000"
+  },
+  {
+    "kind": "tx",
+    "label": "setup mint-client",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+    "value": "0",
+    "data": "0x40c10f190000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f700000000000000000000000000000000000000000000d3c21bcecceda1000000",
+    "block": 72768836,
+    "timestamp": 1797475636,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x9aee3b180e6ce88cee71f91a193fd5c7f99f39f8077f401e7120e5010ebf3f3a",
+    "logs": [
+      {
+        "emitter": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7"
+        ],
+        "data": "0x00000000000000000000000000000000000000000000d3c21bcecceda1000000"
+      }
+    ]
+  },
+  {
+    "kind": "tx",
+    "label": "setup mint-contractor",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+    "value": "0",
+    "data": "0x40c10f1900000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f25200000000000000000000000000000000000000000000d3c21bcecceda1000000",
+    "block": 72768864,
+    "timestamp": 1797475641,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x0fee14dfd0ed157fb3b27e6628a1d93f1193b745b33e76aeb1001eb9af267235",
+    "logs": [
+      {
+        "emitter": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252"
+        ],
+        "data": "0x00000000000000000000000000000000000000000000d3c21bcecceda1000000"
+      }
+    ]
+  },
+  {
+    "kind": "tx",
+    "label": "setup mint-outsider",
+    "from": "0xf78137cDb920BF021ffCe964bf4D48E729991DCA",
+    "to": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+    "value": "0",
+    "data": "0x40c10f1900000000000000000000000096211b8c00003070da8740c280791774ec0caf7b00000000000000000000000000000000000000000000d3c21bcecceda1000000",
+    "block": 72768892,
+    "timestamp": 1797475647,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x0f3e1b7c3d75242ebecc694dcbdc67af77c0d65150388d38a4f781e12bb24a36",
+    "logs": [
+      {
+        "emitter": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b"
+        ],
+        "data": "0x00000000000000000000000000000000000000000000d3c21bcecceda1000000"
+      }
+    ]
+  }
+]
