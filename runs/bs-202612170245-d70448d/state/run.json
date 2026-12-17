@@ -33,10 +33,10 @@
   },
   "nonce_next": {
     "gov": 119,
-    "client": 312,
-    "contractor": 163,
+    "client": 323,
+    "contractor": 166,
     "newgov": 16,
-    "outsider": 173,
+    "outsider": 178,
     "feeto": 8
   },
   "attach_block": 72768549,
@@ -1539,6 +1539,120 @@
       "nonce": 311,
       "hash": "0xad1a28cac60f58c25fe6ee8827cb0e8d1b8024beb7448fd7d007bc77737eab06",
       "block": 72777315
+    },
+    "op-a-accept": {
+      "role": "contractor",
+      "nonce": 163,
+      "hash": "0xdc4d4aa84a3a408d942f04801b45c6d38ef129121b18fcd97d003358f0d78bb0",
+      "block": 72777373
+    },
+    "op-b-cannot-change-after-a-accept": {
+      "role": "client",
+      "nonce": 312,
+      "hash": "0xc4cd468e6827c5e5e08896ad4df989604be748a4ba6f4d62f9ea81559b50c8f4",
+      "block": 72777403
+    },
+    "op-a-ready": {
+      "role": "contractor",
+      "nonce": 164,
+      "hash": "0x8e733ca6a56ef167b5163ed33c5d593b359b996e74cb6335c626e993c9e2bd73",
+      "block": 72777433
+    },
+    "op-change-reviewing": {
+      "role": "client",
+      "nonce": 313,
+      "hash": "0x97f1602b1e5fbb19b1157bbfc1be3e80f48ca06ac1269b7202144f79644e94ce",
+      "block": 72777468
+    },
+    "op-dispute": {
+      "role": "client",
+      "nonce": 314,
+      "hash": "0x79765021c4ccc511dd75d768e4a0becb88b9d8905008f2eab70fa897073a079c",
+      "block": 72777498
+    },
+    "op-change-disputing": {
+      "role": "client",
+      "nonce": 315,
+      "hash": "0x7ff144075b2154e5fe1a5cc9ea25d47153b1828580359312ff68d8e91c268b58",
+      "block": 72777526
+    },
+    "op-buyer-settles": {
+      "role": "client",
+      "nonce": 316,
+      "hash": "0xe0d3251efd96fab650b72e69e93fd54a1b327d2e4218960654f8e062660fa753",
+      "block": 72777557
+    },
+    "op-change-settled": {
+      "role": "client",
+      "nonce": 317,
+      "hash": "0x882727069d500a28eb34aac48c67a963c2fc081010ad3aef6f5c67e5ca726a32",
+      "block": 72777586
+    },
+    "op-change-forfeited": {
+      "role": "client",
+      "nonce": 318,
+      "hash": "0xb0934a3d006f5a2db898f5e34bd55fd11ce13673274b0c7f21d3fab571c43ca9",
+      "block": 72777617
+    },
+    "op-a-withdraw": {
+      "role": "contractor",
+      "nonce": 165,
+      "hash": "0xbbb93de2773c79ba909643bd3efc8fb4b3f1a9fbca76862795b98e9a209cc336",
+      "block": 72777647
+    },
+    "op-token-open": {
+      "role": "client",
+      "nonce": 319,
+      "hash": "0x4414e2eca5781f57da80f61eca3dcda7ab4d4e6bbbc62f4515d3c54f6aab0e2d",
+      "block": 72777676
+    },
+    "op-token-assign": {
+      "role": "client",
+      "nonce": 320,
+      "hash": "0x25bdc8a21444f95849e837a9942ab2c2f738189940b12a436ad83c9de51322aa",
+      "block": 72777720
+    },
+    "op-token-cancel": {
+      "role": "client",
+      "nonce": 321,
+      "hash": "0xf5aa816648a8287489d7a138be5d71a90330e7365b8e64285072b358a3f5d9d4",
+      "block": 72777751
+    },
+    "op-token-refund": {
+      "role": "client",
+      "nonce": 322,
+      "hash": "0xa9388b35a9cd9e37dcbc0539f157adfe66b482a6fce90db6e22407278d0c47f6",
+      "block": 72777784
+    },
+    "op-wallet-client-open": {
+      "role": "outsider",
+      "nonce": 173,
+      "hash": "0xa99ee7a788c9e10f3dfd1e5257925df81e663b7741b0a8c802e25c37ee6a9f53",
+      "block": 72777818
+    },
+    "op-wallet-client-gift": {
+      "role": "outsider",
+      "nonce": 174,
+      "hash": "0xaa3678695cc0bf8c715d6aa2b60f40ee8e15cf1d2fd94f34fb20553df0f339b0",
+      "block": 72777848
+    },
+    "op-wallet-client-assign": {
+      "role": "outsider",
+      "nonce": 175,
+      "hash": "0x9442adc82d7b44f22acaa85973866332dc516ab46e5c6428bd32b743b2856727",
+      "block": 72777878
+    },
+    "op-wallet-client-cancel": {
+      "role": "outsider",
+      "nonce": 176,
+      "hash": "0x7c054413544e42c003f0021d3843d0cdc7e48c7e595a1b988b94fdc24ed0277b",
+      "block": 72777921
+    },
+    "op-wallet-client-refund": {
+      "role": "outsider",
+      "nonce": 177,
+      "hash": "0x74a304252bf641bef5bab9b0e6e395d5aa60281d2cf01749e72a616bf344848c",
+      "block": 72777952
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",
