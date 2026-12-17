@@ -159,3 +159,107 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   DisputeRaised orderId=6 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
   events DisputeRaised (saw DisputeRaised): PASS
   evidence: 041-k1-dispute.json
+[042 k1-set-disputing] client setForfeitPolicy REVERT ErrInvalidState tx=0xfdd21d32bee8b07d195b1b77c27163cabbc3e2a0b90713708075f4c9e7bfbbc4 block=72770646
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72770646: PASS
+  not out of gas (29030 of 1500000): PASS
+  evidence: 042-k1-set-disputing.json
+[043 k2-create] client createAndDeposit ok tx=0x7496986b54821b8a53bbebb58bf9e236f40ddc48cfee1baa3cbf1c33f59551d8 block=72770676 gas=235514
+  OrderCreated orderId=7 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) dueSec=120 revSec=120 disSec=120 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1000000000000000000
+  EscrowDeposited orderId=7 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=7 policy=1
+  events OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,Transfer,EscrowDeposited,ForfeitPolicySet): PASS
+  evidence: 043-k2-create.json
+[044 k2-set-lock] client setForfeitPolicy ok tx=0xe60074213bab13ef3e6d3552e6dd65dcb3559cbab282e730110a72a23523de7b block=72770706 gas=35098
+  ForfeitPolicySet orderId=7 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+  evidence: 044-k2-set-lock.json
+[045 k2-accept] contractor acceptOrder ok tx=0xc5b306c9b1364dab846dcbefb6fa9cfa549dc9f12fa60613fdef7685c805e487 block=72770736 gas=40012
+  Accepted orderId=7 escrow=1000000000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 045-k2-accept.json
+[046 k2-ready] contractor markReady ok tx=0xe6f5ed3f05202e6fdf185e33c4ffef04aad50fbf4e55f0ba8857cd9683a5b504 block=72770767 gas=38131
+  ReadyMarked orderId=7 readyAt=1797476022
+  events ReadyMarked (saw ReadyMarked): PASS
+  evidence: 046-k2-ready.json
+[047 k2-dispute] client raiseDispute ok tx=0x423be5a1988705fb1f3ba80b2fadf30d1e8b058076d0ad2b2963b49a06727c81 block=72770796 gas=40710
+  DisputeRaised orderId=7 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events DisputeRaised (saw DisputeRaised): PASS
+  evidence: 047-k2-dispute.json
+[048 k3-create] client createOrder ok tx=0x2014e596741b904cb3af52f1dd4dcbdb7e758f0f6536300047d39baf2b466007 block=72770827 gas=171954
+  OrderCreated orderId=8 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=8 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  expect OrderCreated.client=client: PASS
+  expect ForfeitPolicySet.policy=1: PASS
+  evidence: 048-k3-create.json
+[049 k3-set-lock] client setForfeitPolicy ok tx=0x49a9bd872d5fb11c69afa45973a7488fe254e66135daf2e5a209d359b22e16fa block=72770857 gas=35098
+  ForfeitPolicySet orderId=8 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+  evidence: 049-k3-set-lock.json
+[050 k3-set-donate] client setForfeitPolicy ok tx=0x73a0fd739e97e22a29235cde150a4947346443714374d0ca6312a403b0342ccf block=72770887 gas=35098
+  ForfeitPolicySet orderId=8 policy=1
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=1: PASS
+  evidence: 050-k3-set-donate.json
+[051 k3-set-lock-again] client setForfeitPolicy ok tx=0xa9dc5538492f7f1820e992995a6fdbe275376c8e05d80effa741eba4906f0a45 block=72770916 gas=35098
+  ForfeitPolicySet orderId=8 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+  evidence: 051-k3-set-lock-again.json
+[052 k3-set-same-value] client setForfeitPolicy ok tx=0x72cbc91e2b16078371a8ad4d60b330e2e56924e7a562d9c89cfcb6c5cdee174e block=72770946 gas=32298
+  ForfeitPolicySet orderId=8 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=2: PASS
+  evidence: 052-k3-set-same-value.json
+[053 k3-contractor-sets] contractor setForfeitPolicy REVERT ErrUnauthorized tx=0x99264579da235f6597d13367ae148a4d5a63a6f4225bb02c14a0f3b597e0e5cb block=72770976
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72770976: PASS
+  not out of gas (31170 of 1500000): PASS
+  evidence: 053-k3-contractor-sets.json
+[054 k3-outsider-sets] outsider setForfeitPolicy REVERT ErrUnauthorized tx=0x63bdbde4df0f73ab4172f50a834ce69d784d9818eed2f1407611497cc7c1dfae block=72771004
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72771004: PASS
+  not out of gas (31170 of 1500000): PASS
+  evidence: 054-k3-outsider-sets.json
+[055 k3-governance-sets] gov setForfeitPolicy REVERT ErrUnauthorized tx=0xbdda3970d5663bdf6324061ea341cd7fdd3482cd2e608652a8634ea61bc8ed05 block=72771032
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72771032: PASS
+  not out of gas (31170 of 1500000): PASS
+  evidence: 055-k3-governance-sets.json
+[056 k3-set-default] client setForfeitPolicy REVERT ErrInvalidState tx=0x14d2c40ed4beb430aeb67f3b70380bd2982ca774ee8a58343e31134823a2907d block=72771060
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72771060: PASS
+  not out of gas (31206 of 1500000): PASS
+  evidence: 056-k3-set-default.json
+[057 set-policy-unknown-order] client setForfeitPolicy REVERT ErrUnauthorized tx=0xa53390de8946fc1b8cf146d264e2972780c64fbcf7a5b89a89c67301fc8acfa4 block=72771088
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72771088: PASS
+  not out of gas (31194 of 1500000): PASS
+  evidence: 057-set-policy-unknown-order.json
+[058 k3-keeps-choice] order 8
+  client       0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client), want client: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[059 k3-client-cancel] client cancelOrder ok tx=0xa7554170e504ea65286a514e330c18dd90182f551b08d3896a1606a116ccb562 block=72771132 gas=38815
+  Cancelled orderId=8 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) previousState=Initialized refund=0 viaDecrease=False
+  events Cancelled (saw Cancelled): PASS
+  evidence: 059-k3-client-cancel.json
+[060 k3-set-after-cancel] client setForfeitPolicy REVERT ErrInvalidState tx=0xe8679110464961a60e7147a4ec77bb48c6aa2c990f0299171798f1ac4753888b block=72771163
+  expected revert ErrInvalidState: PASS
+  mined and reverted in block 72771163: PASS
+  not out of gas (29030 of 1500000): PASS
+  evidence: 060-k3-set-after-cancel.json
+[061 k3-frozen-after-cancel] order 8
+  state        Cancelled, want Cancelled: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[062 t4-default-is-donate] order 4
+  forfeitPolicy Donate, want Donate: PASS
+[063 k5-create] client createAndDeposit ok tx=0xb5965cf83fbe4844d97d25d191031af667db3aabe2567aa9e6797e0a74d60fde block=72771220 gas=197686
+  OrderCreated orderId=9 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=120 revSec=120 disSec=120 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  EscrowDeposited orderId=9 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=9 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+  evidence: 063-k5-create.json

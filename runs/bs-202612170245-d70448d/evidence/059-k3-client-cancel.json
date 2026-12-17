@@ -1,0 +1,101 @@
+{
+  "label": "k3-client-cancel",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "cancelOrder(uint256,uint256)",
+    "args": [
+      "8",
+      "0"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x20ab6",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x0fcaef8c1628af060fa9682dccfe3a6a5f868ce00d5e20edc9f66a959a0da94f",
+          "0x0000000000000000000000000000000000000000000000000000000000000008"
+        ],
+        "data": "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "blockHash": "0xaf71b9ee3e17237da692ecded299ea10019e6031474ad1fa9f1929a373a2f1e8",
+        "blockNumber": "0x456663c",
+        "blockTimestamp": "0x6b234eff",
+        "transactionHash": "0xa7554170e504ea65286a514e330c18dd90182f551b08d3896a1606a116ccb562",
+        "transactionIndex": "0x2",
+        "logIndex": "0x0",
+        "removed": false,
+        "blockTimestampMs": "0x1a281ec94e0"
+      }
+    ],
+    "logsBloom": "0x00000000000000800000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000080000000000000280000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000080000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xa7554170e504ea65286a514e330c18dd90182f551b08d3896a1606a116ccb562",
+    "transactionIndex": "0x2",
+    "blockHash": "0xaf71b9ee3e17237da692ecded299ea10019e6031474ad1fa9f1929a373a2f1e8",
+    "blockNumber": "0x456663c",
+    "gasUsed": "0x979f",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x1a",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x3bbeff783",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0xe7cb72e",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 234,
+  "events": [
+    {
+      "event": "Cancelled",
+      "address": "core",
+      "args": {
+        "orderId": "8",
+        "cancelledBy": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)",
+        "previousState": "Initialized",
+        "refund": "0",
+        "viaDecrease": "False"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "k3-client-cancel",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xb6ed063200000000000000000000000000000000000000000000000000000000000000080000000000000000000000000000000000000000000000000000000000000000",
+    "block": 72771132,
+    "timestamp": 1797476095,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xa7554170e504ea65286a514e330c18dd90182f551b08d3896a1606a116ccb562",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x0fcaef8c1628af060fa9682dccfe3a6a5f868ce00d5e20edc9f66a959a0da94f",
+          "0x0000000000000000000000000000000000000000000000000000000000000008"
+        ],
+        "data": "0x0000000000000000000000005eb349a9ac0ae85fec62c51a05c79390c8d7b7f7000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events Cancelled (saw Cancelled)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
