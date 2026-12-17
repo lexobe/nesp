@@ -32,11 +32,11 @@
     }
   },
   "nonce_next": {
-    "gov": 118,
-    "client": 295,
-    "contractor": 158,
+    "gov": 119,
+    "client": 300,
+    "contractor": 160,
     "newgov": 16,
-    "outsider": 168,
+    "outsider": 171,
     "feeto": 8
   },
   "attach_block": 72768549,
@@ -1371,6 +1371,72 @@
       "nonce": 157,
       "hash": "0x8e22391447d5a6bf095b87fe511368b5437de70d8122142c2f66c9ada6d2d1f0",
       "block": 72776111
+    },
+    "op-open": {
+      "role": "client",
+      "nonce": 295,
+      "hash": "0xfa63d579c22017ca44f9f1de437df1eb0db68a936855d04f94293fd4c4658d52",
+      "block": 72776157
+    },
+    "op-gift": {
+      "role": "outsider",
+      "nonce": 168,
+      "hash": "0xe334b089d60c259a03854e8d0c7cded40e8f9d9d609b31a329d2cc4a5e525187",
+      "block": 72776186
+    },
+    "op-unassigned-accept-client": {
+      "role": "client",
+      "nonce": 296,
+      "hash": "0xa33fc988eaca01a7477a4cb48de0644da90fdf9068e4250f707f167fc5eefd0d",
+      "block": 72776229
+    },
+    "op-unassigned-accept-contractor": {
+      "role": "contractor",
+      "nonce": 158,
+      "hash": "0xc1edb25d0027cfbae2e7f7f133c85bd70740b3bd9ef60646d1dfeb32bf753b9d",
+      "block": 72776259
+    },
+    "op-unassigned-accept-outsider": {
+      "role": "outsider",
+      "nonce": 169,
+      "hash": "0xa00698a4c81152194d770e1ed8fa774e7b74a592f6473e6384cb7217b96854cb",
+      "block": 72776288
+    },
+    "op-unauthorized-contractor": {
+      "role": "contractor",
+      "nonce": 159,
+      "hash": "0xa6e618e15208500f8fe25bc64b41d480c1878a809939522668c381042714e808",
+      "block": 72776317
+    },
+    "op-unauthorized-outsider": {
+      "role": "outsider",
+      "nonce": 170,
+      "hash": "0xf46887ab8da3770b07933c158dfce5cfb2f735f9ee135d98ccdfdaf35798367c",
+      "block": 72776348
+    },
+    "op-unauthorized-gov": {
+      "role": "gov",
+      "nonce": 118,
+      "hash": "0x3bbe0904d77874f8fc686be52c068c0a4724248520da660d753e63fcb6294b40",
+      "block": 72776377
+    },
+    "op-unknown": {
+      "role": "client",
+      "nonce": 297,
+      "hash": "0xa25fb306ac9283357d76c6ea330a642c5e495e9bbeb6622a0e086672895b3a11",
+      "block": 72776406
+    },
+    "op-self": {
+      "role": "client",
+      "nonce": 298,
+      "hash": "0x8575117a3fbe86946914a83e9ab20a91abbedbc5c0c36fe7d8e69b32f540bbfa",
+      "block": 72776438
+    },
+    "op-choose-a": {
+      "role": "client",
+      "nonce": 299,
+      "hash": "0x6cadeb887fe19fb6fd9cf1423df43e935dca926038e8732d6f4f224456c07749",
+      "block": 72776611
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",

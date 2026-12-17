@@ -1,0 +1,71 @@
+{
+  "label": "op-unknown",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "setContractor(uint256,address)",
+    "args": [
+      "99999999",
+      "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252"
+    ],
+    "value": null
+  },
+  "expected_revert": "ErrOrderNotFound",
+  "error": "ErrOrderNotFound",
+  "revert_data": "0x119b970a",
+  "receipt": {
+    "type": "0x2",
+    "status": "0x0",
+    "cumulativeGasUsed": "0x6316b",
+    "logs": [],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xa25fb306ac9283357d76c6ea330a642c5e495e9bbeb6622a0e086672895b3a11",
+    "transactionIndex": "0x5",
+    "blockHash": "0xd0a2d1441b9a14a9806e03fe317c4f103e1328ec0696214069503c7f157577ba",
+    "blockNumber": "0x4567ad6",
+    "gasUsed": "0x729e",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x13",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x1bdd0fa8b",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x6c19e0f",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "outcome": "revert",
+  "replay": {
+    "kind": "tx",
+    "label": "op-unknown",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xe357b0d50000000000000000000000000000000000000000000000000000000005f5e0ff00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "block": 72776406,
+    "timestamp": 1797477150,
+    "ok": false,
+    "ret": "0x119b970a",
+    "tx": "0xa25fb306ac9283357d76c6ea330a642c5e495e9bbeb6622a0e086672895b3a11",
+    "logs": []
+  },
+  "checks": [
+    {
+      "check": "expected revert ErrOrderNotFound",
+      "pass": true
+    },
+    {
+      "check": "mined and reverted in block 72776406",
+      "pass": true
+    },
+    {
+      "check": "not out of gas (29342 of 1500000)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

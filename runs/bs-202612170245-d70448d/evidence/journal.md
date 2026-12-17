@@ -1012,3 +1012,79 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
 [247 t3-final] order 3
   state        Settled, want Settled: PASS
   escrow       0, want 0: PASS
+[248 op-open] client createOrder ok tx=0xfa63d579c22017ca44f9f1de437df1eb0db68a936855d04f94293fd4c4658d52 block=72776157 gas=151814
+  OrderCreated orderId=25 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=25 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  evidence: 248-op-open.json
+[249 op-gift] outsider depositEscrow ok tx=0xe334b089d60c259a03854e8d0c7cded40e8f9d9d609b31a329d2cc4a5e525187 block=72776186 gas=55578
+  EscrowDeposited orderId=25 from=0x96211b8c00003070da8740c280791774ec0caf7b(outsider) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.from=outsider: PASS
+  evidence: 249-op-gift.json
+[250 op-open-funded] order 25
+  client       0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client), want 0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7: PASS
+  contractor   0x0000000000000000000000000000000000000000(ETH/zero), want 0x0000000000000000000000000000000000000000: PASS
+  state        Initialized, want Initialized: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+[251 op-unassigned-accept-client] client acceptOrder REVERT ErrUnauthorized tx=0xa33fc988eaca01a7477a4cb48de0644da90fdf9068e4250f707f167fc5eefd0d block=72776229
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776229: PASS
+  not out of gas (30971 of 1500000): PASS
+  evidence: 251-op-unassigned-accept-client.json
+[252 op-unassigned-accept-contractor] contractor acceptOrder REVERT ErrUnauthorized tx=0xc1edb25d0027cfbae2e7f7f133c85bd70740b3bd9ef60646d1dfeb32bf753b9d block=72776259
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776259: PASS
+  not out of gas (30971 of 1500000): PASS
+  evidence: 252-op-unassigned-accept-contractor.json
+[253 op-unassigned-accept-outsider] outsider acceptOrder REVERT ErrUnauthorized tx=0xa00698a4c81152194d770e1ed8fa774e7b74a592f6473e6384cb7217b96854cb block=72776288
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776288: PASS
+  not out of gas (30971 of 1500000): PASS
+  evidence: 253-op-unassigned-accept-outsider.json
+[254 op-unauthorized-contractor] contractor setContractor REVERT ErrUnauthorized tx=0xa6e618e15208500f8fe25bc64b41d480c1878a809939522668c381042714e808 block=72776317
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776317: PASS
+  not out of gas (31623 of 1500000): PASS
+  evidence: 254-op-unauthorized-contractor.json
+[255 op-unauthorized-outsider] outsider setContractor REVERT ErrUnauthorized tx=0xf46887ab8da3770b07933c158dfce5cfb2f735f9ee135d98ccdfdaf35798367c block=72776348
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776348: PASS
+  not out of gas (31623 of 1500000): PASS
+  evidence: 255-op-unauthorized-outsider.json
+[256 op-unauthorized-gov] gov setContractor REVERT ErrUnauthorized tx=0x3bbe0904d77874f8fc686be52c068c0a4724248520da660d753e63fcb6294b40 block=72776377
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72776377: PASS
+  not out of gas (31623 of 1500000): PASS
+  evidence: 256-op-unauthorized-gov.json
+[257 op-unknown] client setContractor REVERT ErrOrderNotFound tx=0xa25fb306ac9283357d76c6ea330a642c5e495e9bbeb6622a0e086672895b3a11 block=72776406
+  expected revert ErrOrderNotFound: PASS
+  mined and reverted in block 72776406: PASS
+  not out of gas (29342 of 1500000): PASS
+  evidence: 257-op-unknown.json
+[258 op-self] client setContractor REVERT ErrSelfDealing tx=0x8575117a3fbe86946914a83e9ab20a91abbedbc5c0c36fe7d8e69b32f540bbfa block=72776438
+  expected revert ErrSelfDealing: PASS
+  mined and reverted in block 72776438: PASS
+  not out of gas (31776 of 1500000): PASS
+  evidence: 258-op-self.json
+[259 op-before-choice] balances (wei)
+  who                               eth                      token       withdrawable_eth     withdrawable_token
+  gov                  2659099095577557  1000000000000000000000000                      0                      0
+  client               1041735939373938   999998000000000000000000                      0                      0
+  contractor            351442747729235  1000001000000000000000000                      0                      0
+  newgov                 27244531214546                          0                      0                      0
+  outsider              345780130764859  1000000000000000000000000                      0                      0
+  feeto                  83664670672571                          0                      0                      0
+  core                    4000000000001        1000000000000000000                      0                      0
+  donationBalance eth=0 token=0
+  lockedForfeitBalance eth=1000000000000 token=1000000000000000000
+[260 op-choose-a] client setContractor ok tx=0x6cadeb887fe19fb6fd9cf1423df43e935dca926038e8732d6f4f224456c07749 block=72776611 gas=53136
+  ContractorSet orderId=25 previousContractor=0x0000000000000000000000000000000000000000(ETH/zero) newContractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)
+  events ContractorSet (saw ContractorSet): PASS
+  expect ContractorSet.previousContractor=0x0000000000000000000000000000000000000000: PASS
+  expect ContractorSet.newContractor=contractor: PASS
+  evidence: 260-op-choose-a.json
+[261 op-chosen-a] order 25
+  contractor   0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor), want 0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252: PASS
+  escrow       1000000000000, want 1000000000000: PASS
+  state        Initialized, want Initialized: PASS
