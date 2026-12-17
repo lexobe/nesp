@@ -5,15 +5,15 @@ description: "Check NESPCore edge cases: zero amounts, ErrOrderNotFound, frozen 
 
 # Verify NESP edge cases
 
-Property: zero amounts revert `ErrZeroAmount`. A deposit to an order with `client == address(0)` reverts `ErrOrderNotFound` and does not create escrow. Deposits into Disputing or a terminal order revert `ErrFrozen`. ETH deposits require `msg.value == amount`. ERC-20 deposits require `msg.value == 0` and a balance increase equal to `amount`. Escrow addition that overflows reverts and leaves the previous escrow. `feeBps > 10_000`, or a fee with no validator, reverts `ErrUnauthorized`. A failed ETH withdraw leaves the credit in place.
+Property: zero deposits and withdrawals without credit revert `ErrZeroAmount`. An existing zero-escrow order can still complete or cancel. A deposit to an order with `client == address(0)` reverts `ErrOrderNotFound` and does not create escrow. Two-argument deposits after acceptance or cancellation revert `ErrFrozen`. ETH deposits require `msg.value == amount`. ERC-20 deposits require `msg.value == 0` and a balance increase equal to `amount`. Escrow addition that overflows reverts and leaves the previous escrow. Both creation entries reject `feeBps > 10_000` with `ErrUnauthorized` for any recipient. The ETH and ERC-20 checks use 10000, 10001 and 65535. They check the next ID, logs, allowance and balances on rejection. A positive fee with a nonzero recipient also requires a validator. A failed ETH withdraw leaves the credit in place.
 
 Harm: a deposit to a missing id writes escrow onto the zero order, or a fee-on-transfer token credits more than the contract received.
 
-No Solidity verifier is installed. The harness calls the real contract. Overflow is one concrete pair of amounts, `type(uint256).max / 2 + 1` twice, not every input.
+The harness calls the real contract. Overflow is one concrete pair of amounts, `type(uint256).max / 2 + 1` twice, not every input.
 
 ## When a change touches this check
 
-Covered source: `CONTRACTS/core/NESPCore.sol` at sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
+For #25 use [the canonical specification](../../../SPEC/zh/spec-full.md) and [permissions](../../../SPEC/commons/permissions-25.md) relative to issue #24. Historical sync commit `c19f8de8c17ebfeb0e319af0b49a453174edb39b`.
 
 This commit has `ErrOrderNotFound` at the start of `_depositEscrow`, before the transfer. The fee-on-transfer strings in the source are `Transfer amount mismatch` on the way in and `Fee-on-transfer not supported` on `withdraw`.
 
@@ -31,11 +31,11 @@ From the repo root, with `forge` on `PATH` and the committed `lib/` submodules p
 python3 .cursor/skills/verify-edge-cases/scripts/check.py
 ```
 
-The log is `.cursor/skills/verify-edge-cases/results/forge.txt`.
+The log is `.cursor/skills/verify-edge-cases/results/issue25/forge.txt`.
 
 Exit `0` and `verdict=pass`: every edge assertion held.
 
-Exit `1` and `verdict=fail property`: the trace in `results/forge.txt` is the counterexample. Do not change `CONTRACTS/` unless the user asked.
+Exit `1` and `verdict=fail property`: the trace in `results/issue25/forge.txt` is the counterexample. Do not change `CONTRACTS/` unless the user asked.
 
 Exit `2`: the harness did not compile or forge is missing.
 

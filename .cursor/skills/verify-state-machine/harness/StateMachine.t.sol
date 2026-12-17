@@ -4,10 +4,10 @@ pragma solidity ^0.8.24;
 import {Vm} from "forge-std/Vm.sol";
 import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
-import {Order, OrderState} from "core/Types.sol";
+import {Order, OrderState, SettleActor, BalanceKind} from "core/Types.sol";
 import {INESPEvents} from "interfaces/INESPEvents.sol";
 
-/// @notice Allowed transitions E1–E13, terminal freeze, and one-shot anchors.
+/// @notice Allowed transitions (SPEC/zh/spec-full §3), terminal freeze, and one-shot anchors.
 contract StateMachineSkillTest is NESPHarness, INESPEvents {
     function _snap(uint256 id) internal view returns (Order memory) {
         return core.getOrder(id);
@@ -42,21 +42,21 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
         vm.expectEmit(true, false, false, true, address(core));
-        emit Cancelled(id, client);
+        emit Cancelled(id, client, OrderState.Initialized, ONE, false);
         vm.prank(client);
-        core.cancelOrder(id);
+        core.cancelOrder(id, ONE);
         Order memory order = _snap(id);
         assertEq(uint256(order.state), uint256(OrderState.Cancelled));
         assertEq(order.escrow, 0);
         assertEq(core.withdrawableOf(address(0), client), ONE);
     }
 
-    function test_E3_E8_E4_review_and_executing_approve() public {
+    function test_E3_E8_E4_review_and_executing_pay() public {
         uint256 direct = _ethOrder();
         _depositEth(direct, ONE);
         _accept(direct);
         vm.prank(client);
-        core.approveReceipt(direct);
+        core.settle(direct, ONE);
         assertEq(uint256(_snap(direct).state), uint256(OrderState.Settled));
         assertEq(_snap(direct).escrow, 0);
         assertEq(core.withdrawableOf(address(0), contractor), ONE);
@@ -71,34 +71,29 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         assertEq(_snap(id).readyAt, uint48(ts));
         assertEq(uint256(_snap(id).state), uint256(OrderState.Reviewing));
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         assertEq(uint256(_snap(id).state), uint256(OrderState.Settled));
         assertEq(_snap(id).escrow, 0);
     }
 
-    function test_E5_E10_raise_sets_dispute_anchor_once() public {
-        uint256 fromExec = _ethOrder();
-        _depositEth(fromExec, ONE);
-        _accept(fromExec);
-        uint256 ts = block.timestamp;
+    function test_E10_only_client_after_delivery_writes_dispute_start_once() public {
+        uint256 id = _ethOrder();
+        _depositEth(id, ONE);
+        _accept(id);
+        bytes memory raise = abi.encodeCall(core.raiseDispute, id);
+        _requireRevert(client, raise, NESPCore.ErrInvalidState.selector);
+        _requireRevert(contractor, raise, NESPCore.ErrInvalidState.selector);
+        _ready(id);
+        _requireRevert(contractor, raise, NESPCore.ErrUnauthorized.selector);
+        assertEq(_snap(id).disputeStart, 0);
         vm.expectEmit(true, true, false, true, address(core));
-        emit DisputeRaised(fromExec, client);
-        _dispute(fromExec);
-        assertEq(uint256(_snap(fromExec).state), uint256(OrderState.Disputing));
-        assertEq(_snap(fromExec).disputeStart, uint48(ts));
-        assertEq(_snap(fromExec).escrow, ONE);
-
-        uint256 fromReview = _ethOrder();
-        _depositEth(fromReview, ONE);
-        _toReviewing(fromReview);
-        vm.prank(contractor);
-        core.raiseDispute(fromReview);
-        assertEq(uint256(_snap(fromReview).state), uint256(OrderState.Disputing));
-        assertGt(_snap(fromReview).disputeStart, 0);
-        _requireRevert(
-            client, abi.encodeWithSignature("raiseDispute(uint256)", fromReview), NESPCore.ErrInvalidState.selector
-        );
-        assertEq(_snap(fromReview).disputeStart, _snap(fromReview).disputeStart);
+        emit DisputeRaised(id, client);
+        _dispute(id);
+        uint48 ts = _snap(id).disputeStart;
+        assertEq(ts, block.timestamp);
+        vm.warp(block.timestamp + 1);
+        _requireRevert(client, raise, NESPCore.ErrInvalidState.selector);
+        assertEq(_snap(id).disputeStart, ts);
     }
 
     function test_E6_E7_cancel_from_executing() public {
@@ -107,7 +102,7 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         _accept(byClient);
         vm.warp(_snap(byClient).startTime + DUE);
         vm.prank(client);
-        core.cancelOrder(byClient);
+        core.cancelOrder(byClient, ONE);
         assertEq(uint256(_snap(byClient).state), uint256(OrderState.Cancelled));
         assertEq(_snap(byClient).escrow, 0);
 
@@ -115,7 +110,7 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         _depositEth(byContractor, ONE);
         _accept(byContractor);
         vm.prank(contractor);
-        core.cancelOrder(byContractor);
+        core.cancelOrder(byContractor, ONE);
         assertEq(uint256(_snap(byContractor).state), uint256(OrderState.Cancelled));
         assertEq(_snap(byContractor).escrow, 0);
         assertEq(core.withdrawableOf(address(0), client), ONE * 2);
@@ -136,100 +131,84 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         _depositEth(cancelId, ONE);
         _toReviewing(cancelId);
         vm.prank(contractor);
-        core.cancelOrder(cancelId);
+        core.cancelOrder(cancelId, ONE);
         assertEq(uint256(_snap(cancelId).state), uint256(OrderState.Cancelled));
         assertEq(_snap(cancelId).escrow, 0);
     }
 
-    function test_E12_signature_settle_is_the_disputing_path() public {
+    function test_funding_order_and_early_full_collection() public {
+        uint256 id = _ethOrder();
+        _depositEth(id, 100);
+        uint256 beforeAcceptance = vm.snapshotState();
+        _depositEth(id, 20);
+        _accept(id);
+        assertEq(_snap(id).escrow, 120);
+        assertFalse(core.contractorCanSettle(id));
+        _requireRevert(contractor, abi.encodeCall(core.settle, (id, 120)), NESPCore.ErrUnauthorized.selector);
+        assertTrue(vm.revertToStateAndDelete(beforeAcceptance));
+        _accept(id);
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrFrozen.selector);
+        core.depositEscrow{value: 20}(id, 20);
+        assertEq(_snap(id).escrow, 100);
+        assertFalse(core.contractorCanSettle(id));
+        vm.prank(client);
+        core.depositEscrow{value: 20}(id, 100, 20);
+        assertTrue(core.contractorCanSettle(id));
+        vm.prank(contractor);
+        core.settle(id, 120);
+        assertEq(core.withdrawableOf(address(0), contractor), 120);
+        assertEq(_snap(id).readyAt, 0);
+    }
+
+    function test_E12_client_pays_original_amount_or_seller_collects_a_grant() public {
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
         _toDisputing(id);
-        uint256 amount = ONE / 4;
+        _requireRevert(contractor, abi.encodeCall(core.settle, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         vm.expectEmit(true, false, false, true, address(core));
-        emit AmountSettled(id, client, contractor, amount, 0);
-        _settleSigned(id, address(0), amount);
-        Order memory order = _snap(id);
-        assertEq(uint256(order.state), uint256(OrderState.Settled));
-        assertEq(order.escrow, 0);
-        assertEq(core.withdrawableOf(address(0), contractor), amount);
-        assertEq(core.withdrawableOf(address(0), client), ONE - amount);
-        assertEq(core.nonces(id, client), 1);
-        assertEq(core.nonces(id, contractor), 0);
+        emit Settled(id, ONE, ONE, SettleActor.Client);
+        vm.prank(client);
+        core.settle(id, ONE);
+        assertEq(core.withdrawableOf(address(0), contractor), ONE);
+
+        id = _ethOrder();
+        _depositEth(id, ONE);
+        _accept(id);
+        vm.prank(client);
+        core.depositEscrow{value: 1}(id, ONE, 1);
+        assertTrue(core.contractorCanSettle(id));
+        _ready(id);
+        assertTrue(core.contractorCanSettle(id));
+        _dispute(id);
+        assertTrue(core.contractorCanSettle(id));
+        vm.expectEmit(true, false, false, true, address(core));
+        emit Settled(id, ONE + 1, ONE + 1, SettleActor.Contractor);
+        vm.prank(contractor);
+        core.settle(id, ONE + 1);
+        assertFalse(core.contractorCanSettle(id));
+        assertEq(core.withdrawableOf(address(0), contractor), 2 * ONE + 1);
     }
 
-    function _settleRaw(uint256 id, uint256 amount, uint256 nonce, uint256 deadline, bytes memory clientSig, bytes memory contractorSig)
-        internal
-    {
-        vm.prank(stranger);
-        core.settleWithSigs(id, amount, client, contractor, nonce, deadline, clientSig, contractorSig);
-    }
-
-    function test_E12_replay_reverts() public {
-        uint256 id = _ethOrder();
+    function test_E14_reduction_to_zero_refunds_remaining_and_terminates() public {
+        uint256 id = _ethOrderWithFee(10_000);
         _depositEth(id, ONE);
         _toDisputing(id);
-        uint256 deadline = block.timestamp + 50;
-        bytes memory clientSig = _sign(CLIENT_PK, id, address(0), ONE / 2, client, contractor, 0, deadline);
-        bytes memory contractorSig = _sign(CONTRACTOR_PK, id, address(0), ONE / 2, client, contractor, 0, deadline);
-        _settleRaw(id, ONE / 2, 0, deadline, clientSig, contractorSig);
-        _requireRevert(
-            stranger,
-            abi.encodeCall(NESPCore.settleWithSigs, (id, ONE / 2, client, contractor, 0, deadline, clientSig, contractorSig)),
-            NESPCore.ErrInvalidState.selector
-        );
-        uint256 fresh = _ethOrder();
-        _depositEth(fresh, ONE);
-        _toDisputing(fresh);
-        _requireRevert(
-            stranger,
-            abi.encodeCall(
-                NESPCore.settleWithSigs, (fresh, ONE / 2, client, contractor, 1, block.timestamp + 20, clientSig, contractorSig)
-            ),
-            NESPCore.ErrReplay.selector
-        );
-    }
-
-    function test_E12_bad_signature_reverts() public {
-        uint256 id = _ethOrder();
-        _depositEth(id, ONE);
-        _toDisputing(id);
-        uint256 deadline = block.timestamp + 50;
-        bytes memory wrong = _sign(CLIENT_PK, id, address(0), ONE / 5, client, contractor, 0, deadline);
-        bytes memory contractorSig = _sign(CONTRACTOR_PK, id, address(0), ONE / 2, client, contractor, 0, deadline);
-        _requireRevert(
-            stranger,
-            abi.encodeCall(NESPCore.settleWithSigs, (id, ONE / 2, client, contractor, 0, deadline, wrong, contractorSig)),
-            NESPCore.ErrBadSig.selector
-        );
-    }
-
-    function test_E12_over_escrow_reverts_before_signatures() public {
-        uint256 id = _ethOrder();
-        _depositEth(id, ONE);
-        _toDisputing(id);
-        _requireRevert(
-            stranger,
-            abi.encodeCall(NESPCore.settleWithSigs, (id, ONE + 1, client, contractor, 0, block.timestamp + 50, bytes(""), bytes(""))),
-            NESPCore.ErrOverEscrow.selector
-        );
-        assertEq(core.getOrder(id).escrow, ONE);
-    }
-
-    function test_E12_deadline_equality_reverts() public {
-        uint256 id = _ethOrder();
-        _depositEth(id, ONE);
-        _toDisputing(id);
-        uint256 exact = block.timestamp + 10;
-        bytes memory clientSig = _sign(CLIENT_PK, id, address(0), ONE / 2, client, contractor, 0, exact);
-        bytes memory contractorSig = _sign(CONTRACTOR_PK, id, address(0), ONE / 2, client, contractor, 0, exact);
-        vm.warp(exact);
-        _requireRevert(
-            stranger,
-            abi.encodeCall(NESPCore.settleWithSigs, (id, ONE / 2, client, contractor, 0, exact, clientSig, contractorSig)),
-            NESPCore.ErrExpired.selector
-        );
-        assertEq(uint256(_snap(id).state), uint256(OrderState.Disputing));
+        vm.prank(contractor);
+        core.decreaseAmount(id, ONE, ONE / 2);
+        vm.expectEmit(true, false, false, true, address(core));
+        emit Cancelled(id, contractor, OrderState.Disputing, ONE / 2, true);
+        vm.prank(contractor);
+        core.decreaseAmount(id, ONE / 2, 0);
+        assertEq(core.withdrawableOf(address(0), client), ONE);
+        assertEq(core.withdrawableOf(address(0), contractor), 0);
+        assertEq(core.withdrawableOf(address(0), feeTo), 0);
+        assertEq(_snap(id).escrow, 0);
+        assertEq(uint256(_snap(id).state), uint256(OrderState.Cancelled));
+        _requireRevert(client, abi.encodeCall(core.settle, (id, 0)), NESPCore.ErrInvalidState.selector);
+        _requireRevert(contractor, abi.encodeCall(core.decreaseAmount, (id, 0, 0)), NESPCore.ErrInvalidState.selector);
+        vm.warp(_snap(id).disputeStart + DIS);
+        _requireRevert(stranger, abi.encodeCall(core.timeoutForfeit, id), NESPCore.ErrInvalidState.selector);
     }
 
     function test_E13_timeout_forfeit_clears_escrow_into_pool() public {
@@ -252,19 +231,19 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
         _requireRevert(contractor, abi.encodeWithSignature("markReady(uint256)", id), NESPCore.ErrInvalidState.selector);
-        _requireRevert(client, abi.encodeWithSignature("approveReceipt(uint256)", id), NESPCore.ErrInvalidState.selector);
+        _requireRevert(client, abi.encodeCall(core.settle, (id, 0)), NESPCore.ErrInvalidState.selector);
         _requireRevert(client, abi.encodeWithSignature("raiseDispute(uint256)", id), NESPCore.ErrInvalidState.selector);
         _requireRevert(stranger, abi.encodeWithSignature("timeoutSettle(uint256)", id), NESPCore.ErrInvalidState.selector);
         _requireRevert(stranger, abi.encodeWithSignature("timeoutForfeit(uint256)", id), NESPCore.ErrInvalidState.selector);
         _accept(id);
         _requireRevert(contractor, abi.encodeWithSignature("acceptOrder(uint256)", id), NESPCore.ErrInvalidState.selector);
-        _requireRevert(stranger, abi.encodeWithSignature("cancelOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
+        _requireRevert(stranger, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         _ready(id);
-        _requireRevert(client, abi.encodeWithSignature("cancelOrder(uint256)", id), NESPCore.ErrUnauthorized.selector);
+        _requireRevert(client, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         _dispute(id);
-        _requireRevert(client, abi.encodeWithSignature("cancelOrder(uint256)", id), NESPCore.ErrInvalidState.selector);
+        _requireRevert(client, abi.encodeCall(core.cancelOrder, (id, ONE)), NESPCore.ErrUnauthorized.selector);
         _requireRevert(contractor, abi.encodeWithSignature("markReady(uint256)", id), NESPCore.ErrInvalidState.selector);
-        _requireRevert(client, abi.encodeWithSignature("approveReceipt(uint256)", id), NESPCore.ErrInvalidState.selector);
+        _requireRevert(client, abi.encodeCall(core.settle, (id, 0)), NESPCore.ErrInvalidAmount.selector);
         _requireRevert(stranger, abi.encodeWithSignature("timeoutSettle(uint256)", id), NESPCore.ErrInvalidState.selector);
         assertEq(uint256(_snap(id).state), uint256(OrderState.Disputing));
         assertEq(_snap(id).escrow, ONE);
@@ -275,7 +254,7 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         _depositEth(settled, ONE);
         _accept(settled);
         vm.prank(client);
-        core.approveReceipt(settled);
+        core.settle(settled, ONE);
 
         uint256 forfeited = _ethOrder();
         _depositEth(forfeited, ONE);
@@ -287,17 +266,16 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         uint256 cancelled = _ethOrder();
         _depositEth(cancelled, ONE);
         vm.prank(contractor);
-        core.cancelOrder(cancelled);
+        core.cancelOrder(cancelled, ONE);
 
         uint256[3] memory ids = [settled, forfeited, cancelled];
         for (uint256 i; i < ids.length; i++) {
             uint256 id = ids[i];
             Order memory before = _snap(id);
             _requireRevert(contractor, abi.encodeWithSignature("acceptOrder(uint256)", id), NESPCore.ErrInvalidState.selector);
-            bytes4 cancelSel = id == cancelled ? NESPCore.ErrInvalidState.selector : NESPCore.ErrInvalidState.selector;
-            _requireRevert(client, abi.encodeWithSignature("cancelOrder(uint256)", id), cancelSel);
+            _requireRevert(client, abi.encodeCall(core.cancelOrder, (id, 0)), NESPCore.ErrInvalidState.selector);
             _requireRevert(contractor, abi.encodeWithSignature("markReady(uint256)", id), NESPCore.ErrInvalidState.selector);
-            _requireRevert(client, abi.encodeWithSignature("approveReceipt(uint256)", id), NESPCore.ErrInvalidState.selector);
+            _requireRevert(client, abi.encodeCall(core.settle, (id, 0)), NESPCore.ErrInvalidState.selector);
             _requireRevert(client, abi.encodeWithSignature("raiseDispute(uint256)", id), NESPCore.ErrInvalidState.selector);
             _requireRevert(stranger, abi.encodeWithSignature("timeoutSettle(uint256)", id), NESPCore.ErrInvalidState.selector);
             _requireRevert(stranger, abi.encodeWithSignature("timeoutForfeit(uint256)", id), NESPCore.ErrInvalidState.selector);
@@ -312,21 +290,10 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
             vm.prank(stranger);
             (bool deposited,) = address(core).call{value: 1}(abi.encodeWithSignature("depositEscrow(uint256,uint256)", id, 1));
             assertFalse(deposited);
-            vm.prank(stranger);
-            (bool signed,) = address(core).call(
-                abi.encodeWithSignature(
-                    "settleWithSigs(uint256,uint256,address,address,uint256,uint256,bytes,bytes)",
-                    id,
-                    0,
-                    client,
-                    contractor,
-                    0,
-                    block.timestamp + 10,
-                    bytes(""),
-                    bytes("")
-                )
-            );
-            assertFalse(signed);
+            _requireRevert(client, abi.encodeWithSignature("depositEscrow(uint256,uint256,uint256)", id, 0, 1),
+                NESPCore.ErrInvalidState.selector);
+            _requireRevert(contractor, abi.encodeCall(core.decreaseAmount, (id, 0, 0)), NESPCore.ErrInvalidState.selector);
+            assertFalse(core.contractorCanSettle(id));
             Order memory frozen = _snap(id);
             assertEq(uint256(frozen.state), uint256(before.state));
             assertEq(frozen.escrow, before.escrow);
@@ -389,31 +356,94 @@ contract StateMachineSkillTest is NESPHarness, INESPEvents {
         _depositEth(id, ONE);
         _toReviewing(id);
         vm.warp(_snap(id).readyAt + REV);
-        vm.recordLogs();
+        vm.expectEmit(true, false, false, true, address(core));
+        emit Settled(id, ONE, ONE, SettleActor.Timeout);
         vm.prank(stranger);
         core.timeoutSettle(id);
-        VmLog[] memory entries = _logs();
-        bool saw;
-        for (uint256 i; i < entries.length; i++) {
-            if (entries[i].topics.length > 0 && entries[i].topics[0] == Settled.selector) {
-                saw = true;
-            }
-        }
-        assertTrue(saw);
         assertEq(uint256(_snap(id).state), uint256(OrderState.Settled));
     }
 
-    struct VmLog {
-        bytes32[] topics;
-        bytes data;
+    function test_full_refund_has_one_credit_then_one_cancellation() public {
+        uint256 id = _ethOrderWithFee(10_000);
+        _depositEth(id, 100);
+        _toDisputing(id);
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 60);
+        vm.prank(client);
+        core.withdraw(address(0));
+        uint256 snapshot = vm.snapshotState();
+        _checkFullRefund(id, false);
+        assertTrue(vm.revertToStateAndDelete(snapshot));
+        _checkFullRefund(id, true);
     }
 
-    function _logs() internal returns (VmLog[] memory out) {
-        Vm.Log[] memory raw = vm.getRecordedLogs();
-        out = new VmLog[](raw.length);
-        for (uint256 i; i < raw.length; i++) {
-            out[i].topics = raw[i].topics;
-            out[i].data = raw[i].data;
-        }
+    function _checkFullRefund(uint256 id, bool viaDecrease) internal {
+        vm.recordLogs();
+        vm.prank(contractor);
+        if (viaDecrease) core.decreaseAmount(id, 60, 0);
+        else core.cancelOrder(id, 60);
+        Vm.Log[] memory entries = vm.getRecordedLogs();
+        assertEq(entries.length, 2);
+        assertEq(entries[0].emitter, address(core));
+        assertEq(entries[0].topics[0], INESPEvents.BalanceCredited.selector);
+        assertEq(entries[0].topics[1], bytes32(id));
+        assertEq(entries[0].topics[2], bytes32(uint256(uint160(client))));
+        assertEq(entries[0].data, abi.encode(address(0), uint256(60), BalanceKind.Refund));
+        assertEq(entries[1].emitter, address(core));
+        assertEq(entries[1].topics[0], INESPEvents.Cancelled.selector);
+        assertEq(entries[1].topics[1], bytes32(id));
+        assertEq(entries[1].data, abi.encode(contractor, OrderState.Disputing, uint256(60), viaDecrease));
+        assertEq(uint256(_snap(id).state), uint256(OrderState.Cancelled));
+        assertEq(_snap(id).escrow, 0);
+        assertFalse(core.contractorCanSettle(id));
+        assertEq(core.withdrawableOf(address(0), client), 60);
+        assertEq(core.withdrawableOf(address(0), contractor), 0);
+        assertEq(core.withdrawableOf(address(0), feeTo), 0);
+    }
+
+    function test_free_completion_cancellation_and_forfeit_have_distinct_receipts() public {
+        uint256 id = _ethOrderWithFee(10_000);
+        _toReviewing(id);
+        uint256 beforeDispute = vm.snapshotState();
+        vm.warp(_snap(id).readyAt + REV);
+        vm.recordLogs();
+        core.timeoutSettle(id);
+        _checkZero(id, OrderState.Settled, INESPEvents.Settled.selector, abi.encode(0, 0, SettleActor.Timeout));
+        assertTrue(vm.revertToStateAndDelete(beforeDispute));
+        _dispute(id);
+        uint256 beforeClose = vm.snapshotState();
+        vm.recordLogs();
+        vm.prank(client);
+        core.settle(id, 0);
+        _checkZero(id, OrderState.Settled, INESPEvents.Settled.selector, abi.encode(0, 0, SettleActor.Client));
+        assertTrue(vm.revertToState(beforeClose));
+        _requireRevert(contractor, abi.encodeCall(core.decreaseAmount, (id, 0, 0)), NESPCore.ErrInvalidAmount.selector);
+        vm.recordLogs();
+        vm.prank(contractor);
+        core.cancelOrder(id, 0);
+        _checkZero(id, OrderState.Cancelled, INESPEvents.Cancelled.selector,
+            abi.encode(contractor, OrderState.Disputing, uint256(0), false));
+        assertTrue(vm.revertToStateAndDelete(beforeClose));
+        vm.warp(_snap(id).disputeStart + DIS);
+        vm.recordLogs();
+        core.timeoutForfeit(id);
+        _checkZero(id, OrderState.Forfeited, INESPEvents.Forfeited.selector, abi.encode(address(0), uint256(0)));
+    }
+
+    function _checkZero(uint256 id, OrderState expected, bytes32 topic, bytes memory data) internal {
+        Vm.Log[] memory entries = vm.getRecordedLogs();
+        assertEq(entries.length, 1);
+        assertEq(entries[0].emitter, address(core));
+        assertEq(entries[0].topics[0], topic);
+        assertEq(entries[0].topics[1], bytes32(id));
+        assertEq(entries[0].data, data);
+        assertEq(uint256(_snap(id).state), uint256(expected));
+        assertEq(_snap(id).escrow, 0);
+        assertFalse(core.contractorCanSettle(id));
+        assertEq(core.withdrawableOf(address(0), client), 0);
+        assertEq(core.withdrawableOf(address(0), contractor), 0);
+        assertEq(core.withdrawableOf(address(0), feeTo), 0);
+        assertEq(core.donationBalance(address(0)), 0);
+        assertEq(core.lockedForfeitBalance(address(0)), 0);
     }
 }

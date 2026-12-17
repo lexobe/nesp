@@ -22,12 +22,13 @@ RUNTIME = "d" * 64
 
 class CanonicalCandidatePin(unittest.TestCase):
     def gate(self, candidate, pin=A, runtime=RUNTIME, active=False, ended=False, force=False):
+        predecessor = "bs-202612120356-3c68703"
         old = {"stage": "done", "status": "done", "runtime_sha256": "c" * 64,
                "commit": "c" * 40, "ci_run": "old-ci", "final": {"block": 100}}
-        current = {"active": None, "runs": {PREDECESSOR: old}}
+        current = {"active": None, "runs": {predecessor: old}}
         if active:
             old.update(stage="part-a", status="waiting", contracts={"core": "0x01", "core2": "0x02"})
-            current["active"] = PREDECESSOR
+            current["active"] = predecessor
         if ended:
             current["runs"]["candidate-A"] = {"commit": A, "runtime_sha256": RUNTIME,
                                                "stage": "done", "status": "done"}
@@ -81,7 +82,7 @@ class CanonicalCandidatePin(unittest.TestCase):
     def test_old_active_run_recovers_without_waiting_for_any_new_pin(self):
         for pin in ("", A, B):
             result = self.gate(B, pin=pin, active=True)
-            self.assertEqual((result["act"], result["mode"], result["run_id"]), ("true", "resume", PREDECESSOR))
+            self.assertEqual((result["act"], result["mode"], result["run_id"]), ("true", "resume", "bs-202612120356-3c68703"))
 
     def test_A_is_observed_by_queue_and_never_deployed_twice_after_main_moves(self):
         q = {"status": "queued", "candidate_commit": A, "candidate_runtime_sha256": RUNTIME,

@@ -1,6 +1,6 @@
 ---
 name: verify-nesp
-description: Drive the NESP escrow contract (NESPCore) the way its users do and keep proof. Deploys this checkout to a disposable local anvil chain or to Base Sepolia, sends real signed transactions from role accounts (client, contractor, outsider, governance and a second governance account) through the nespv helper, and saves receipts, decoded events and on-chain reads as evidence. Use it to prove order creation and funding, delivery and settlement, cancellation, disputes with EIP-712 or ERC-1271 signatures, forfeits and governance on deployed bytecode, beyond what forge unit tests show. Also runs the on-chain full-coverage journey and replays its transactions under forge coverage.
+description: Drive the NESP escrow contract (NESPCore) the way its users do and keep proof. Deploys this checkout to a disposable local anvil chain or to Base Sepolia, sends real signed transactions from role accounts (client, contractor, outsider, governance and a second governance account) through the nespv helper, and saves receipts, decoded events and on-chain reads as evidence. Use it to prove order creation and funding, delivery and settlement, cancellation, disputes with direct payment and repricing, forfeits and governance on deployed bytecode, beyond what forge unit tests show. Also runs the on-chain full-coverage journey and replays its transactions under forge coverage.
 ---
 
 # Verify NESP
@@ -11,9 +11,18 @@ Two modes. A `launch` run refuses any RPC other than the `127.0.0.1` anvil node 
 
 Read `features/README.md` before driving anything, then use the matching feature file as the recipe.
 
+
+## Issue 25
+
+For offline acceptance use the [versioned replay and proof checklist](../../../TESTS/README.md). Run `python3 -B TESTS/onchain/index_versions.py` from the repository root with the fixed local compiler. Index pre-24 negotiated amounts, #24 FullRefund and #25 free, paid or cancelled outcomes separately. Never merge records by order ID alone. Verify historical receipts against their original ABI and source fingerprint.
+
+
+
+Use [the fixed table](../../../SPEC/commons/permissions-25.md) for all order writes. Only `cancelOrder(uint256,uint256)` is current. Check the caller, previous phase, actual refund and viaDecrease flag in Cancelled. Both cancellation paths emit one Refund credit if positive and no Settled. Use separate free and paid totals derived from Settled gross. Verify only against a matching fresh build, and retain prior runs with their original ABIs. The local command and replay scope are in [the #25 report](../../../TESTS/README.md).
+
 ## Launch
 
-Needs Foundry (`anvil`, `cast`, `forge`; `nespv` also looks in `~/.foundry/bin`), `python3`, `ss` and the git submodules under `lib/`.
+Needs Foundry (`anvil`, `cast`, `forge`; `nespv` also looks in `~/.foundry/bin`), `python3`, `ss` on Linux or `ps` and `lsof` on macOS and the git submodules under `lib/`.
 
 ```bash
 NESPV=.claude/skills/verify-nesp/scripts/nespv
@@ -32,7 +41,7 @@ Launch does the following, in order.
 
 Ready means launch printed `ready: NESPCore 0x… on http://127.0.0.1:<port>` and exited 0. The node is then usable, with `nextOrderId = 1`. A failed launch stops its own anvil and keeps `evidence/anvil.log`.
 
-`env.sh` exports `NESPV`, `NESPV_RUN`, `RPC`, `ETH_RPC_URL` (so bare `cast` hits the local node), `ETH` and `ZERO` (the zero address), `CORE`, `TOKEN`, `VALIDATOR`, one address per role, and the long ABI signatures `CREATE_ORDER`, `CREATE_AND_DEPOSIT`, `SET_FORFEIT_POLICY`, `WITHDRAW_DONATION` and `SETTLE_WITH_SIGS`. The create signatures take no forfeit policy; every order starts as Donate (issue #11). While the order is Initialized its client switches it with `SET_FORFEIT_POLICY` (`uint8`: 1 Donate, 2 Lock; 0 reverts), and `acceptOrder` freezes the value it finds. The order's client is always the sending wallet; there is no on-behalf entry (issue #9).
+`env.sh` exports `NESPV`, `NESPV_RUN`, `RPC`, `ETH_RPC_URL` (so bare `cast` hits the local node), `ETH` and `ZERO` (the zero address), `CORE`, `TOKEN`, `VALIDATOR`, one address per role, and the long ABI signatures `CREATE_ORDER`, `CREATE_AND_DEPOSIT`, `SET_FORFEIT_POLICY`, `WITHDRAW_DONATION` and `SET_CONTRACTOR`. The create signatures take no forfeit policy; every order starts as Donate (issue #11). While the order is Initialized its client switches it with `SET_FORFEIT_POLICY` (`uint8`: 1 Donate, 2 Lock; 0 reverts), and `acceptOrder` freezes the value it finds. The order's client is always the sending wallet; there is no on-behalf entry (issue #9).
 
 | Role | Anvil account | Who it plays |
 |---|---|---|
@@ -98,7 +107,6 @@ $NESPV check-order LABEL ORDER_ID [--to TARGET] field=value...
 $NESPV order LABEL ORDER_ID
 $NESPV balances LABEL [EXTRA_ADDRESS...]
 $NESPV call LABEL TO SIG [ARGS...]
-$NESPV sign LABEL ROLE ORDER_ID AMOUNT_TO_SELLER PROPOSER ACCEPTOR NONCE DEADLINE   # prints the signature
 $NESPV deploy LABEL ROLE PATH:CONTRACT [CONSTRUCTOR_ARGS...]                       # prints the address
 $NESPV now                                                                          # latest block timestamp
 $NESPV warp SECONDS                                                                 # local: evm_increaseTime + evm_mine; testnet: real wait
@@ -111,7 +119,6 @@ $NESPV export-replay OUT.json                                                   
 - `send` signs and sends a transaction from the role's key, then prints the outcome and every decoded event. `--events` requires the exact ordered list of event names (token `Transfer` and `Approval` included). `--expect Event.arg=value` requires at least one such event with that argument. It exits non-zero on a revert or a failed expectation.
 - `expect-revert` passes only when the transaction reverts with `ERROR`. That is a custom error name such as `ErrSelfDealing`, or a require string such as `ETH mismatch`. It first runs the call with `cast call` to get the revert data. Only if that reverts does it send the transaction with a fixed gas limit, so the revert is mined in a real block (status 0). The check also fails when the transaction ran out of gas. A call that unexpectedly succeeds is never sent. `expect-revert-deploy` does the same for a contract creation.
 - `check` and `check-order` compare reads. Values match an address, a role or contract name (`client`, `token`, `wallet`), a number or a state name.
-- `sign` builds the EIP-712 `Settlement` for this run's domain (`name "NESP"`, `version "1"`, the run's chain id, `verifyingContract = CORE`) and signs it with the role's key. For an ERC-1271 wallet, sign with its owner's role.
 - `warp` is the only node-level cheat allowed, and only on a local run. NESP timeouts are time based, and a real user would wait. Never use `anvil_setStorageAt`, `anvil_impersonateAccount` or `anvil_setBalance` in a proof.
 
 `scripts/run-feature FEATURE_MD` runs a whole feature as a regression. It does a fresh launch, then doctor, then every bash block under the feature's `## Driving it with nespv` heading with `bash -eu -o pipefail`, then cleanup. It prints PASS or FAIL and the evidence path.
@@ -122,7 +129,7 @@ $NESPV export-replay OUT.json                                                   
 
 ## On-chain coverage
 
-`journeys/onchain-coverage.sh` drives every entry point, every revert site and every branch of `NESPCore` and the three mocks as user transactions. It deploys the test contracts from `TESTS/helpers/Fixtures.sol` (a fee validator that rejects, a contract account that cannot take ETH, a token that skims transfers, a token that re-enters on `transferFrom`), a `MockERC1271Wallet` and a second `NESPCore` for governance and pause. It exits with the number of failed steps.
+`journeys/onchain-coverage.sh` exercises transaction and read paths in `NESPCore` and the three mocks as user transactions. It deploys the test contracts from `TESTS/helpers/Fixtures.sol` (a fee validator that rejects, a contract account that cannot take ETH, a token that skims transfers, a token that re-enters on `transferFrom`), a `MockERC1271Wallet` and a second `NESPCore` for governance and pause. It exits with the number of failed steps.
 
 ```bash
 .claude/skills/verify-nesp/journeys/onchain-coverage.sh a       # everything except a pause taking effect
@@ -136,7 +143,7 @@ NESP_REPLAY_FILE=TESTS/onchain/runs/<network>-<run-id>.json \
 - Part a takes about 2 minutes on a local run and about half an hour on Base Sepolia, including one wait of `NESPV_WINDOW` seconds (default 120) for the timed orders.
 - `PAUSE_DELAY` is a 1-day constant. On a local run parts b and c warp past it at once. On the testnet, part b and part c exit 100 and print when they can run, about 24 and 48 hours after part a. The GitHub workflow `.github/workflows/testnet.yml` runs a, b and c on Base Sepolia on a schedule (see `TESTS/onchain/ci/README.md`).
 - `export-replay` collects every recorded transaction, contract creation and read, in order. It checks that the runtime code at every created address equals this checkout's build, with immutables masked. It writes one JSON file.
-- `OnchainReplayTest` re-executes that file on a forge EVM. Each step runs at its block number and timestamp, from its sender, and each creation reuses the deployer's nonce, so every contract lands at its on-chain address and the EIP-712 domain and signatures still match. Every success, revert data, emitted log (emitter, topics, data) and read return value must equal what the chain recorded. Without `NESP_REPLAY_FILE` it replays every file in `TESTS/onchain/runs/`, and with none it is skipped.
+- `OnchainReplayTest` re-executes that file on a forge EVM. Each step runs at its block number and timestamp, from its sender, and each creation reuses the deployer's nonce, so every contract lands at its on-chain address. Every success, revert data, emitted log (emitter, topics, data) and read return value must equal what the chain recorded. Without `NESP_REPLAY_FILE` it replays every file in `TESTS/onchain/runs/`, and with none it is skipped.
 - The gate is 100% lines, statements, branches and functions on `CONTRACTS/`. The scope excludes `script/` (the deploy script runs for real in `attach` and is covered by `TESTS/unit/DeployScript.t.sol`).
 - What the number means. Coverage is measured on forge's unoptimized coverage build replaying the on-chain sequence. The on-chain bytecode is the optimized build. They are tied by the runtime-code check and by the step-by-step equality of outcomes, revert data, logs and reads. It shows which code the on-chain transactions exercised. It is not a security proof.
 
@@ -148,7 +155,6 @@ Everything lands in `$NESPV_RUN/evidence/`, which is `~/.cache/nesp-verify/<run-
 - `000-setup-replay.json` holds the setup transactions in replay form. An attach run adds `000-deploy-script.log`, `000-broadcast.json`, `000-deployment-record.json` and `000-funding.json`.
 - `replay-export.json` is a copy of the last `export-replay` output.
 - `NNN-<label>.json` holds one file per command. A transaction file has the action (role, sender, target, signature, arguments, value), the full receipt, decoded events, the decoded revert with its raw data, each check's result and a `replay` entry. A read file has the call, its result and a `replay` entry with the raw return data.
-- `NNN-<label>.typed.json` and `.sig.txt` hold the exact EIP-712 payload and signature from `sign`.
 - `journal.md` is the human-readable log of every action and result in order, including warps and cleanup.
 - `anvil.log` is the node log. `journey.sh` is the exact script `run-feature` ran.
 

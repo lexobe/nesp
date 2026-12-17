@@ -29,7 +29,7 @@ contract GuardFixesTest is BaseTest {
         // client 尝试取消应该 revert
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态未改变
         _assertState(orderId, OrderState.Executing);
@@ -53,7 +53,7 @@ contract GuardFixesTest is BaseTest {
         // client 不能取消 Reviewing 状态的订单(E11只允许contractor)
         vm.prank(client);
         vm.expectRevert(); // 可能是 ErrExpired 或 ErrUnauthorized
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态未改变
         _assertState(orderId, OrderState.Reviewing);
@@ -76,7 +76,7 @@ contract GuardFixesTest is BaseTest {
 
         // client 可以取消
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Cancelled);
@@ -96,7 +96,7 @@ contract GuardFixesTest is BaseTest {
 
         // 恰好超时时可以取消（WP §3.3 G.E6: now >= startTime + D_due）
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Cancelled);
@@ -112,7 +112,7 @@ contract GuardFixesTest is BaseTest {
 
         // contractor 在履约期内就可以取消（无时间限制）
         vm.prank(contractor);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Cancelled);
@@ -124,7 +124,7 @@ contract GuardFixesTest is BaseTest {
     // ============================================
 
     /**
-     * @notice 测试 INV.6: approveReceipt 在评审超时后应 revert
+     * @notice 测试 INV.6: settle 在评审超时后应 revert
      */
     function test_INV6_ApproveReceipt_RevertWhen_ReviewingTimeout() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
@@ -136,18 +136,19 @@ contract GuardFixesTest is BaseTest {
 
         // 验证确实超时了
         assertGe(block.timestamp, order.readyAt + order.revSec, "Should be after review timeout");
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         // client 尝试验收应该 revert（应使用 timeoutSettle）
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         // 验证状态未改变
         _assertState(orderId, OrderState.Reviewing);
     }
 
     /**
-     * @notice 测试 INV.6: approveReceipt 在评审期内可以正常执行
+     * @notice 测试 INV.6: settle 在评审期内可以正常执行
      */
     function test_INV6_ApproveReceipt_Success_WithinReviewPeriod() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
@@ -156,10 +157,11 @@ contract GuardFixesTest is BaseTest {
         // 在评审期内（未超时）
         Order memory order = core.getOrder(orderId);
         assertLt(block.timestamp, order.readyAt + order.revSec, "Should be within review period");
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
 
         // client 可以正常验收
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Settled);
@@ -167,15 +169,16 @@ contract GuardFixesTest is BaseTest {
     }
 
     /**
-     * @notice 测试 INV.6: approveReceipt 从 Executing 状态调用不受超时限制
+     * @notice 测试 INV.6: settle 从 Executing 状态调用不受超时限制
      */
     function test_INV6_ApproveReceipt_Success_FromExecuting() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
+        uint256 expectedE3 = core.getOrder(orderId).escrow;
 
         // 从 Executing 状态直接验收不受评审窗口限制
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE3);
 
         // 验证状态转换
         _assertState(orderId, OrderState.Settled);
@@ -224,18 +227,15 @@ contract GuardFixesTest is BaseTest {
     }
 
     /**
-     * @notice 测试 INV.6: raiseDispute 从 Executing 状态调用不受超时限制
+     * @notice 未交付不能争议
      */
-    function test_INV6_RaiseDispute_Success_FromExecuting() public {
+    function test_INV6_DisputeRejectedFromExecuting() public {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
-
-        // 从 Executing 状态发起争议不受评审窗口限制
         vm.prank(client);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(orderId);
-
-        // 验证状态转换
-        _assertState(orderId, OrderState.Disputing);
+        _assertState(orderId, OrderState.Executing);
     }
 
     /**
@@ -248,11 +248,12 @@ contract GuardFixesTest is BaseTest {
         // 快进到恰好评审超时时刻
         Order memory order = core.getOrder(orderId);
         vm.warp(order.readyAt + order.revSec);
+        uint256 expectedE4 = core.getOrder(orderId).escrow;
 
         // 恰好超时时仍然不能调用（需要 >= 判断）
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE4);
     }
 
     // ============================================
@@ -272,7 +273,7 @@ contract GuardFixesTest is BaseTest {
         vm.warp(order.startTime + order.dueSec + 1);
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertState(orderId, OrderState.Cancelled);
 
         // 3. client 重新创建订单
@@ -301,13 +302,14 @@ contract GuardFixesTest is BaseTest {
         // 快进到评审窗口即将结束
         Order memory order = core.getOrder(orderId);
         vm.warp(order.readyAt + order.revSec);
+        uint256 expectedE5 = core.getOrder(orderId).escrow;
 
         // 在同一个区块内，先有人调用 timeoutSettle（Keeper）
-        // 但 client 抢先调用 approveReceipt（MEV）
+        // 但 client 抢先调用 settle（MEV）
         // INV.6 应该阻止 client 的抢先
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE5);
 
         // timeoutSettle 应该成功
         vm.prank(thirdParty);

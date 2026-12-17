@@ -54,7 +54,7 @@ contract ReentrantCancelToken {
 
         if (armed && !entered && targetOrderId != 0) {
             entered = true;
-            try core.cancelOrder(targetOrderId) {
+            try core.cancelOrder(targetOrderId, 0) {
             } catch {
             }
         }

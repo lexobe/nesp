@@ -1,4 +1,22 @@
+<!-- 依据 SPEC/zh/spec-full.md @ #25。协议变更请先改中文规范。 -->
 # NESP 合约编译与测试指南
+
+## #25 本机候选
+
+在项目根目录使用已备好的 Foundry 1.10.1、Solidity 0.8.24 和仓库锁定的子模块。先按[唯一权限表](SPEC/commons/permissions-25.md)和[状态图](SPEC/commons/state-25.md)核对，再运行本机矩阵。
+
+```bash
+forge build --offline
+forge test --offline --match-contract RepricingMatrixTest -vv
+```
+
+形式化证明另见 [TESTS/formal](TESTS/formal/)。矩阵测试不代表全量回归、完整证明或部署验收。
+
+历史版本（#24 第二版）的回放、费率例外和证明状态仅用于历史对照。新版需要独立检查取消核额、两条全退路径、零额三终局和逐单费用。
+
+## 历史构建记录（以下仅对应 f963e93，不适用于 #25）
+
+下方是旧版资料，历史路径、部署和凭据步骤不用于本机验证。
 
 **最后更新**：2025-10-22
 **Git 提交**：`f963e93` - fix(contracts): integrate SafeERC20 for ERC-20 token support
@@ -69,7 +87,7 @@ cast --version
 
 ```bash
 # 进入项目根目录
-cd /Users/liuyu/Code/aiden/nesp
+cd "$NESP_DIR"
 
 # 安装 OpenZeppelin Contracts v5.0.2
 forge install OpenZeppelin/openzeppelin-contracts@v5.0.2 --no-commit

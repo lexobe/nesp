@@ -70,7 +70,7 @@ contract EdgeCaseSkillTest is NESPHarness {
     function test_deposit_rejects_terminal_and_disputing() public {
         uint256 cancelled = _ethOrder();
         vm.prank(client);
-        core.cancelOrder(cancelled);
+        core.cancelOrder(cancelled, 0);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrFrozen.selector);
         core.depositEscrow{value: 1}(cancelled, 1);
@@ -116,7 +116,7 @@ contract EdgeCaseSkillTest is NESPHarness {
         _depositErc20(plain, 10 ether);
         _accept(plain);
         vm.prank(client);
-        core.approveReceipt(plain);
+        core.settle(plain, 10 ether);
         FeeOnTransferToken outFee = new FeeOnTransferToken();
         outFee.mint(address(core), 10 ether);
         bytes32 slot = keccak256(abi.encode(contractor, keccak256(abi.encode(address(outFee), uint256(7)))));
@@ -164,12 +164,58 @@ contract EdgeCaseSkillTest is NESPHarness {
         vm.prank(address(sink));
         core.acceptOrder(id);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         assertEq(core.withdrawableOf(address(0), address(sink)), ONE);
         vm.prank(address(sink));
         vm.expectRevert(bytes("ETH transfer failed"));
         core.withdraw(address(0));
         assertEq(core.withdrawableOf(address(0), address(sink)), ONE);
         assertEq(address(core).balance, ONE);
+    }
+
+    function test_fee_cap_is_independent_of_recipient_and_asset() public {
+        for (uint256 asset; asset < 2; ++asset) {
+            address currency = asset == 0 ? address(0) : address(token);
+            for (uint256 recipient; recipient < 2; ++recipient) {
+                address payee = recipient == 0 ? address(0) : feeTo;
+                vm.prank(client);
+                uint256 id = core.createOrder(currency, contractor, DUE, REV, DIS, payee, 10_000);
+                assertEq(core.getOrder(id).feeBps, 10_000);
+                _rejectOverCap(currency, payee, 10_001);
+                _rejectOverCap(currency, payee, type(uint16).max);
+                uint256 value = currency == address(0) ? 1 : 0;
+                vm.prank(client);
+                uint256 paid = core.createAndDeposit{value: value}(
+                    currency, contractor, DUE, REV, DIS, payee, 10_000, 1
+                );
+                assertEq(core.getOrder(paid).feeBps, 10_000);
+                assertEq(core.getOrder(paid).escrow, 1);
+            }
+        }
+    }
+
+    function _rejectOverCap(address currency, address payee, uint16 bps) internal {
+        uint256 next = core.nextOrderId();
+        uint256 eth = client.balance;
+        uint256 balance = token.balanceOf(client);
+        if (currency != address(0)) {
+            vm.prank(client);
+            token.approve(address(core), 1);
+        }
+        vm.recordLogs();
+        vm.startPrank(client);
+        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        core.createOrder(currency, contractor, DUE, REV, DIS, payee, bps);
+        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        core.createAndDeposit{value: currency == address(0) ? 1 : 0}(
+            currency, contractor, DUE, REV, DIS, payee, bps, 1
+        );
+        vm.stopPrank();
+        assertEq(vm.getRecordedLogs().length, 0);
+        assertEq(core.nextOrderId(), next);
+        assertEq(core.getOrder(next).client, address(0));
+        assertEq(client.balance, eth);
+        assertEq(token.balanceOf(client), balance);
+        if (currency != address(0)) assertEq(token.allowance(client, address(core)), 1);
     }
 }

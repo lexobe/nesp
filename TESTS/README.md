@@ -1,8 +1,8 @@
 # 测试指南
 
 - 工具：Foundry
-- 样例：直通结清（无争议）、签名协商结清、争议超时没收
-- 守卫：时间窗口与主体约束（E1–E13），终态清零与三笔记账守恒
+- #25 的三份可重放夹具在 [runs/issue25](onchain/runs/issue25/)。旧 ABI 与当前终态的离线分版索引由 `python3 -B TESTS/onchain/index_versions.py` 核对，需要仓库历史和本地构建。历史双签单独用 `python3 TESTS/onchain/check_legacy.py` 核验。
+- 新版检查有效收款权、三类时限、逐单累计分配和终态冻结。事件重建用 `python3 TESTS/onchain/check_ledger.py`。
 
 ## 运行所有测试
 
@@ -13,6 +13,8 @@ FOUNDRY_DISABLE_REMOTE_LOOKUPS=1 forge test
 ```
 
 首次环境如需下载 solc，对网络有要求；此与 `FOUNDRY_DISABLE_REMOTE_LOOKUPS` 无冲突。
+
+以下为历史迁移记录。各版的入口、测试名称和结果只对应当时的源码。
 
 ## 直接建单（issue #9，取代 issue #4 的代下单）
 

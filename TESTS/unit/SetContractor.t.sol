@@ -73,8 +73,7 @@ contract SetContractorTest is BaseTest {
         assertEq(core.withdrawableOf(address(token), contractor), 0);
         assertEq(core.donationBalance(address(token)), 0);
         assertEq(core.lockedForfeitBalance(address(token)), 0);
-        assertEq(core.nonces(id, client), 0);
-        assertEq(core.nonces(id, contractor), 0);
+        assertFalse(core.contractorCanSettle(id));
         vm.prank(contractor);
         core.acceptOrder(id);
     }
@@ -87,14 +86,14 @@ contract SetContractorTest is BaseTest {
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
         core.acceptOrder(id);
         vm.expectRevert(NESPCore.ErrUnauthorized.selector);
-        core.cancelOrder(id);
+        core.cancelOrder(id, ESCROW_AMOUNT);
         vm.stopPrank();
         vm.prank(thirdParty);
         core.acceptOrder(id);
         assertEq(core.getOrder(id).contractor, thirdParty);
     }
 
-    function test_ABAReturnRestoresCurrentWalletWithoutNewNonceOrRound() public {
+    function test_ABAReturnRestoresCurrentWalletWithoutNewRound() public {
         uint256 id = _open(false);
         _set(id, contractor);
         _set(id, thirdParty);
@@ -104,8 +103,7 @@ contract SetContractorTest is BaseTest {
         core.acceptOrder(id);
         vm.prank(contractor);
         core.acceptOrder(id);
-        assertEq(core.nonces(id, client), 0);
-        assertEq(core.nonces(id, contractor), 0);
+        assertFalse(core.contractorCanSettle(id));
     }
 
     function test_ClearToZeroAndSameValueAreAllowedAndTraceable() public {
@@ -162,7 +160,7 @@ contract SetContractorTest is BaseTest {
         vm.prank(thirdParty);
         core.depositEscrow{value: ESCROW_AMOUNT}(id, ESCROW_AMOUNT);
         vm.prank(client);
-        core.cancelOrder(id);
+        core.cancelOrder(id, 2 * ESCROW_AMOUNT);
         assertEq(core.getOrder(id).escrow, 0);
         assertEq(core.withdrawableOf(address(0), client), 2 * ESCROW_AMOUNT);
         assertEq(core.withdrawableOf(address(0), thirdParty), 0);
@@ -242,15 +240,18 @@ contract SetContractorTest is BaseTest {
         _set(id, contractor);
         if (state == uint8(OrderState.Cancelled)) {
             vm.prank(client);
-            core.cancelOrder(id);
+            core.cancelOrder(id, ESCROW_AMOUNT);
         } else {
             vm.prank(contractor);
             core.acceptOrder(id);
             if (state == uint8(OrderState.Reviewing)) {
                 vm.prank(contractor); core.markReady(id);
             } else if (state == uint8(OrderState.Settled)) {
-                vm.prank(client); core.approveReceipt(id);
+                uint256 expectedE1 = core.getOrder(id).escrow;
+                vm.prank(client); core.settle(id, expectedE1);
             } else if (state == uint8(OrderState.Disputing) || state == uint8(OrderState.Forfeited)) {
+                vm.prank(contractor);
+                core.markReady(id);
                 vm.prank(client); core.raiseDispute(id);
                 if (state == uint8(OrderState.Forfeited)) {
                     vm.warp(block.timestamp + DIS_SEC); core.timeoutForfeit(id);

@@ -8,7 +8,7 @@ The CHC engine leaves some of these unknown even at 600 s per query (the frame o
 function summary). This script proves them another way, on the same model.
 
 In TESTS/formal/generated/NESPCoreEscrowModel.sol every external call of NESPCore (ERC-20 transfers, the fee
-validator, signature checks, ETH sends) is replaced by an internal MODEL function, so a call to an entry runs
+validator and ETH sends) is replaced by an internal MODEL function, so a call to an entry runs
 exactly the functions and modifiers reachable from it through internal calls. The script builds that call graph
 and requires that no function or modifier reachable from an entry
   - assigns, increments, decrements or deletes donationBalance[...], lockedForfeitBalance[...], modelDonated or
@@ -46,9 +46,10 @@ ENTRIES = {
     "raiseDispute": "SpecLedgerRaiseDispute",
     "extendDue": "SpecLedgerExtendDue",
     "extendReview": "SpecLedgerExtendReview",
-    "approveReceipt": "SpecLedgerApproveReceipt",
+    "settle": "SpecLedgerApproveReceipt",
     "timeoutSettle": "SpecLedgerTimeoutSettle",
-    "settleWithSigs": "SpecLedgerSettleWithSigs",
+    "topUp": "SpecLedgerTopUp",
+    "decreaseAmount": "SpecLedgerDecrease",
     "cancelOrder": "SpecLedgerCancelOrder",
     "setForfeitPolicy": "SpecLedgerSetForfeitPolicy",
     "setContractor": "SpecLedgerSetContractor",

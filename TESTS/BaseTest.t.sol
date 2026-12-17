@@ -233,10 +233,11 @@ contract BaseTest is Test {
         // 3. 标记完成（E3: Executing → Reviewing）
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         // 4. 验收（E8: Reviewing → Settled）
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
     }
 
     /**

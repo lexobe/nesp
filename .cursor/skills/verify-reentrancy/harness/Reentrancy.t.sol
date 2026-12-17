@@ -101,7 +101,7 @@ contract StaticValidator {
     }
 
     function validate(address, uint16) external returns (bool) {
-        try core.cancelOrder(orderId) {
+        try core.cancelOrder(orderId, 1 ether) {
             mutated = true;
         } catch {
             mutated = false;
@@ -168,7 +168,7 @@ contract ReentrancySkillTest is NESPHarness {
         taxed.mint(client, 50 ether);
         vm.prank(client);
         uint256 id = core.createOrder(address(taxed), contractor, DUE, REV, DIS, address(0), 0);
-        taxed.arm(id, abi.encodeWithSignature("cancelOrder(uint256)", id));
+        taxed.arm(id, abi.encodeCall(core.cancelOrder, (id, 0)));
         vm.startPrank(client);
         taxed.approve(address(core), 4 ether);
         core.depositEscrow(id, 4 ether);
@@ -184,7 +184,7 @@ contract ReentrancySkillTest is NESPHarness {
         CallbackToken taxed = new CallbackToken(core);
         taxed.mint(client, 50 ether);
         uint256 predicted = core.nextOrderId();
-        taxed.arm(predicted, abi.encodeWithSignature("cancelOrder(uint256)", predicted));
+        taxed.arm(predicted, abi.encodeCall(core.cancelOrder, (predicted, 0)));
         vm.startPrank(client);
         taxed.approve(address(core), 2 ether);
         uint256 id = core.createAndDeposit(
@@ -263,7 +263,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.prank(address(puller));
         core.acceptOrder(id);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         uint256 before = address(puller).balance;
         puller.pullEth();
         assertTrue(puller.entered());
@@ -334,7 +334,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.prank(address(puller));
         core.depositEscrow{value: ONE}(refundId, ONE);
         vm.prank(address(puller));
-        core.cancelOrder(refundId);
+        core.cancelOrder(refundId, ONE);
 
         uint256 target = _ethOrder();
         puller.arm(target);
@@ -353,7 +353,7 @@ contract ReentrancySkillTest is NESPHarness {
         vm.prank(address(hook));
         core.depositEscrow{value: ONE}(refundId, ONE);
         vm.prank(address(hook));
-        core.cancelOrder(refundId);
+        core.cancelOrder(refundId, ONE);
 
         vm.prank(address(hook));
         uint256 live = core.createOrder(address(0), contractor, DUE, REV, DIS, address(0), 0);

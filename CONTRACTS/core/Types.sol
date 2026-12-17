@@ -28,7 +28,7 @@ enum ForfeitPolicy {
 enum SettleActor {
     Client,
     Timeout,
-    Negotiated
+    Contractor
 }
 
 struct Order {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
+import {INESPEvents} from "../../CONTRACTS/interfaces/INESPEvents.sol";
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
 import {Order, OrderState, SettleActor} from "../../CONTRACTS/core/Types.sol";
@@ -20,10 +21,7 @@ contract SettlementTest is BaseTest {
      * @dev 无手续费场景（A = E）
      */
     function test_Conservation_NoFee_FullAmount() public {
-        uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
-
-        // 执行完整流程（无手续费）
-        orderId = _executeHappyPath();
+        _executeHappyPath();
 
         // 验证守恒式
         uint256 contractorBalance = core.withdrawableOf(address(0), contractor);
@@ -49,8 +47,9 @@ contract SettlementTest is BaseTest {
         _toExecuting(orderId);
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         // 计算预期值
         uint256 expectedFee = (ESCROW_AMOUNT * FEE_BPS) / 10000; // 2.5%
@@ -80,31 +79,23 @@ contract SettlementTest is BaseTest {
         // 协商部分结清（60%）
         uint256 amountToSeller = (ESCROW_AMOUNT * 60) / 100;
 
-        // 快进时间（避免 deadline 过期）
-        vm.warp(block.timestamp + 100);
-
-        // 签名协商结清（简化：跳过签名验证，直接测试 _settle）
-        // 这里我们测试从 Executing 状态的 approveReceipt，但手动设置金额
-        // 实际场景应该用 settleWithSigs
-
-        // 创建新订单用于测试部分结清
-        uint256 orderId2 = _createETHOrderWithFee();
-        _depositETH(orderId2, ESCROW_AMOUNT, client);
-        _toExecuting(orderId2);
-
-        // 这里无法直接测试 settleWithSigs（需要签名），所以测试 approveReceipt
+        vm.prank(contractor);
+        core.decreaseAmount(orderId, ESCROW_AMOUNT, amountToSeller);
+        uint256 refund = ESCROW_AMOUNT - amountToSeller;
+        assertEq(core.withdrawableOf(address(0), client), refund);
+        assertEq(core.withdrawableOf(address(0), provider), 0);
         vm.prank(client);
-        core.approveReceipt(orderId2);
+        core.withdraw(address(0));
+        assertEq(address(core).balance, amountToSeller);
 
-        // 验证守恒式（全额结清）
-        uint256 contractorBalance = core.withdrawableOf(address(0), contractor);
-        uint256 providerBalance = core.withdrawableOf(address(0), provider);
-
-        uint256 expectedFee = (ESCROW_AMOUNT * FEE_BPS) / 10000;
-        uint256 expectedPayout = ESCROW_AMOUNT - expectedFee;
-
-        assertEq(contractorBalance, expectedPayout, "Contractor balance incorrect");
-        assertEq(providerBalance, expectedFee, "Provider balance incorrect");
+        vm.prank(client);
+        core.settle(orderId, amountToSeller);
+        uint256 expectedFee = amountToSeller * FEE_BPS / 10_000;
+        assertEq(core.withdrawableOf(address(0), contractor), amountToSeller - expectedFee);
+        assertEq(core.withdrawableOf(address(0), provider), expectedFee);
+        assertEq(core.withdrawableOf(address(0), client), 0);
+        assertEq(core.getOrder(orderId).escrow, 0);
+        assertEq(refund + address(core).balance, ESCROW_AMOUNT);
     }
 
     /**
@@ -126,23 +117,26 @@ contract SettlementTest is BaseTest {
 
         // 全部结清
         _toExecuting(orderId1);
+        uint256 expectedE3 = core.getOrder(orderId1).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId1);
+        core.settle(orderId1, expectedE3);
 
         _toExecuting(orderId2);
+        uint256 expectedE4 = core.getOrder(orderId2).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId2);
+        core.settle(orderId2, expectedE4);
 
         _toExecuting(orderId3);
+        uint256 expectedE5 = core.getOrder(orderId3).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId3);
+        core.settle(orderId3, expectedE5);
 
         // 验证聚合守恒式
         uint256 totalEscrow = amount1 + amount2 + amount3;
         uint256 contractorBalance = core.withdrawableOf(address(0), contractor);
         uint256 providerBalance = core.withdrawableOf(address(0), provider);
 
-        uint256 totalFee = ((amount1 + amount2 + amount3) * FEE_BPS) / 10000;
+        uint256 totalFee = (amount1 * FEE_BPS / 10_000) + (amount2 * FEE_BPS / 10_000) + (amount3 * FEE_BPS / 10_000);
         uint256 totalPayout = totalEscrow - totalFee;
 
         assertEq(contractorBalance + providerBalance, totalEscrow, "Multi-order conservation violated");
@@ -164,8 +158,9 @@ contract SettlementTest is BaseTest {
 
         // 执行结清
         _toExecuting(orderId);
+        uint256 expectedE6 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE6);
 
         // 验证手续费正确计算（内联 BPS）
         uint256 expectedFee = (ESCROW_AMOUNT * FEE_BPS) / 10000;
@@ -178,22 +173,24 @@ contract SettlementTest is BaseTest {
      * @notice 测试 FeeHook 在不同结清路径中都被调用
      */
     function test_Fee_Applied_In_All_Settle_Paths() public {
-        // E4: Executing → Settled (approveReceipt)
+        // E4: Executing → Settled (settle)
         uint256 orderId1 = _createETHOrderWithFee();
         _depositETH(orderId1, ESCROW_AMOUNT, client);
         _toExecuting(orderId1);
+        uint256 expectedE7 = core.getOrder(orderId1).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId1);
+        core.settle(orderId1, expectedE7);
 
         uint256 expectedFee = (ESCROW_AMOUNT * FEE_BPS) / 10000;
         assertEq(core.withdrawableOf(address(0), provider), expectedFee, "E4 fee incorrect");
 
-        // E8: Reviewing → Settled (approveReceipt)
+        // E8: Reviewing → Settled (settle)
         uint256 orderId2 = _createETHOrderWithFee();
         _depositETH(orderId2, ESCROW_AMOUNT, client);
         _toReviewing(orderId2);
+        uint256 expectedE8 = core.getOrder(orderId2).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId2);
+        core.settle(orderId2, expectedE8);
 
         assertEq(core.withdrawableOf(address(0), provider), expectedFee * 2, "E8 fee incorrect");
 
@@ -211,12 +208,51 @@ contract SettlementTest is BaseTest {
         assertEq(core.withdrawableOf(address(0), provider), expectedFee * 3, "E9 fee incorrect");
     }
 
-    /**
-     * @notice 测试 FeeHook 返回 fee > amountToSeller 时应 revert
-     */
-    function test_Fee_RevertWhen_ExceedsAmount_TODO() public {
-        // 这需要一个恶意的 FeeHook，SimpleFeeHook 不会返回超额 fee
-        // 跳过此测试（需要部署恶意 FeeHook）
+    function test_Fee_NonzeroRecipientRejectsExcessRate() public {
+        vm.startPrank(client);
+        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        core.createOrder(address(0), contractor, 0, 0, 0, provider, 10_001);
+        vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+        core.createAndDeposit{value: 1}(address(0), contractor, 0, 0, 0, provider, type(uint16).max, 1);
+        vm.stopPrank();
+        assertEq(address(core).balance, 0);
+    }
+
+    /// #25 retains the fee-free 10,000 bps order and rejects historical exceptions on either entry.
+    function test_Fee_ZeroRecipientHardLimit() public {
+        uint16[3] memory rates = [uint16(10_000), 10_001, type(uint16).max];
+        for (uint256 i; i < rates.length; i++) {
+            vm.startPrank(client);
+            if (rates[i] > 10_000) {
+                uint256 next = core.nextOrderId();
+                vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+                core.createOrder(address(0), contractor, 0, 0, 0, address(0), rates[i]);
+                vm.expectRevert(NESPCore.ErrUnauthorized.selector);
+                core.createAndDeposit{value: 100}(address(0), contractor, 0, 0, 0, address(0), rates[i], 100);
+                vm.stopPrank();
+                assertEq(core.nextOrderId(), next);
+                assertEq(address(core).balance, 200);
+                continue;
+            }
+            uint256 id = core.createOrder(address(0), contractor, 0, 0, 0, address(0), rates[i]);
+            core.depositEscrow{value: 100}(id, 100);
+            uint256 other = core.createAndDeposit{value: 100}(address(0), contractor, 0, 0, 0, address(0), rates[i], 100);
+            vm.stopPrank();
+            assertEq(core.getOrder(id).feeBps, rates[i]);
+            assertEq(core.getOrder(other).feeBps, rates[i]);
+            _toDisputing(id);
+            vm.prank(contractor);
+            core.decreaseAmount(id, 100, 60);
+            vm.prank(client);
+            core.settle(id, 60);
+            _toReviewing(other);
+            Order memory o = core.getOrder(other);
+            vm.warp(uint256(o.readyAt) + o.revSec);
+            core.timeoutSettle(other);
+            assertEq(core.withdrawableOf(address(0), contractor), 160);
+            assertEq(core.withdrawableOf(address(0), client), 40);
+            assertEq(core.withdrawableOf(address(0), address(0)), 0);
+        }
     }
 
     /**
@@ -227,8 +263,9 @@ contract SettlementTest is BaseTest {
 
         // 执行结清（无 FeeHook）
         _toExecuting(orderId);
+        uint256 expectedE9 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE9);
 
         // 验证 provider 没有收到手续费
         assertEq(core.withdrawableOf(address(0), provider), 0, "Provider should not receive fee");
@@ -241,30 +278,43 @@ contract SettlementTest is BaseTest {
     // Issue #9: SettleActor 测试
     // ============================================
 
-    /**
-     * @notice 测试 E4/E8 使用 SettleActor.Client
-     * @dev TODO: 需要事件声明才能测试
-     */
-    function test_SettleActor_Client_TODO() public {
-        // 暂时跳过事件测试
-        // TODO: 在 BaseTest 中添加事件声明后取消注释
+    function test_SettleActor_Client() public {
+        uint256 id = _createAndDepositETH(100);
+        _toDisputing(id);
+        vm.expectEmit(true, false, false, true, address(core));
+        emit INESPEvents.Settled(id, 100, 100, SettleActor.Client);
+        vm.prank(client);
+        core.settle(id, 100);
     }
 
-    /**
-     * @notice 测试 E9 使用 SettleActor.Timeout
-     * @dev TODO: 需要事件声明才能测试
-     */
-    function test_SettleActor_Timeout_TODO() public {
-        // 暂时跳过事件测试
-        // TODO: 在 BaseTest 中添加事件声明后取消注释
+    function test_SettleActor_Timeout() public {
+        uint256 id = _createAndDepositETH(100);
+        _toReviewing(id);
+        Order memory o = core.getOrder(id);
+        vm.warp(uint256(o.readyAt) + o.revSec);
+        vm.expectEmit(true, false, false, true, address(core));
+        emit INESPEvents.Settled(id, 100, 100, SettleActor.Timeout);
+        core.timeoutSettle(id);
     }
 
-    /**
-     * @notice 测试 E12 应该使用 SettleActor.Negotiated（需要签名，暂跳过）
-     */
-    function test_SettleActor_Negotiated_TODO() public {
-        // 需要实现 EIP-712 签名生成
-        // TODO: 添加 E12 签名协商测试
+    function test_SettleActor_ContractorAndRefund() public {
+        uint256 id = _createAndDepositETH(100);
+        _toExecuting(id);
+        vm.prank(client);
+        core.depositEscrow{value: 20}(id, 100, 20);
+        vm.expectEmit(true, false, false, true, address(core));
+        emit INESPEvents.Settled(id, 120, 120, SettleActor.Contractor);
+        vm.prank(contractor);
+        core.settle(id, 120);
+
+        id = _createAndDepositETH(100);
+        _toExecuting(id);
+        vm.expectEmit(true, false, false, true, address(core));
+        emit INESPEvents.Cancelled(id, contractor, OrderState.Executing, 100, true);
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 0);
+        _assertState(id, OrderState.Cancelled);
+        _assertWithdrawable(address(0), client, 100);
     }
 
     // ============================================
@@ -280,8 +330,9 @@ contract SettlementTest is BaseTest {
 
         // 执行结清
         _toExecuting(orderId);
+        uint256 expectedE10 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE10);
 
         // 验证余额已记账
         uint256 expectedFee = (ESCROW_AMOUNT * FEE_BPS) / 10000;
@@ -311,8 +362,7 @@ contract SettlementTest is BaseTest {
      * @notice 测试幂等提现：重复提现无副作用
      */
     function test_PullPayment_IdempotentWithdraw() public {
-        uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
-        orderId = _executeHappyPath();
+        _executeHappyPath();
 
         // 第一次提现
         vm.prank(contractor);
@@ -335,16 +385,19 @@ contract SettlementTest is BaseTest {
 
         // 全部结清
         _toExecuting(orderId1);
+        uint256 expectedE11 = core.getOrder(orderId1).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId1);
+        core.settle(orderId1, expectedE11);
 
         _toExecuting(orderId2);
+        uint256 expectedE12 = core.getOrder(orderId2).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId2);
+        core.settle(orderId2, expectedE12);
 
         _toExecuting(orderId3);
+        uint256 expectedE13 = core.getOrder(orderId3).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId3);
+        core.settle(orderId3, expectedE13);
 
         // 验证聚合余额
         uint256 totalAmount = 10 ether + 20 ether + 15 ether;

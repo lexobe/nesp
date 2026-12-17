@@ -6,7 +6,7 @@ import {BalanceKind} from "../../CONTRACTS/core/Types.sol";
 
 // D8 by decomposition, lemma C (TESTS/formal/README.md, check_settle_parties.py). From any state the env* setters reach,
 // a credit whose recipient is read from one of the order's three party fields at the call never counts as a credit
-// outside the parties. Token and amount are arbitrary. check_settle_parties.py checks that approveReceipt and
+// outside the parties. Token and amount are arbitrary. check_settle_parties.py checks that settle and
 // timeoutSettle credit only that way and change no party field, which with this lemma gives D8 for both entries.
 contract SpecCreditLemmaContractor is AnyStateHarness {
     function proveCreditToContractor(uint256 orderId, address tokenAddr, uint256 amount) external {

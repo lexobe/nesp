@@ -39,7 +39,7 @@ contract ExitFeeToken {
     }
 }
 
-/// @notice INV.4, INV.8, INV.10, INV.14, A ≤ E, escrow monotone until a terminal clear.
+/// @notice INV.4, INV.8, INV.10, INV.14, immediate refunds, remaining escrow and terminal allocation.
 contract FundConservationSkillTest is NESPHarness {
     function _ids(uint256 a) internal pure returns (uint256[] memory ids) {
         ids = new uint256[](1);
@@ -60,7 +60,7 @@ contract FundConservationSkillTest is NESPHarness {
         assertEq(_holdings(address(0)), _accounted(address(0), _ids(id)));
         _accept(id);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         assertEq(core.getOrder(id).escrow, 0);
         assertEq(core.withdrawableOf(address(0), contractor), ONE);
         assertEq(core.withdrawableOf(address(0), client), 0);
@@ -107,7 +107,7 @@ contract FundConservationSkillTest is NESPHarness {
         _depositEth(full, 10_000);
         _accept(full);
         vm.prank(client);
-        core.approveReceipt(full);
+        core.settle(full, 10_000);
         uint256 fee = (10_000 * 250) / 10_000;
         assertEq(core.withdrawableOf(address(0), contractor), 10_000 - fee);
         assertEq(core.withdrawableOf(address(0), feeTo), fee);
@@ -123,7 +123,10 @@ contract FundConservationSkillTest is NESPHarness {
         _depositEth(partialId, 10_000);
         _toDisputing(partialId);
         uint256 amount = 6_000;
-        _settleSigned(partialId, address(0), amount);
+        vm.prank(contractor);
+        core.decreaseAmount(partialId, 10_000, amount);
+        vm.prank(client);
+        core.settle(partialId, amount);
         uint256 negotiatedFee = (amount * 250) / 10_000;
         uint256 payout = amount - negotiatedFee;
         uint256 refund = 10_000 - amount;
@@ -135,16 +138,16 @@ contract FundConservationSkillTest is NESPHarness {
         assertEq(_holdings(address(0)), _accounted(address(0), _ids2(full, partialId)));
     }
 
-    function test_single_credit_and_A_le_E() public {
+    function test_terminal_credit_once_and_expected_amount() public {
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
         _accept(id);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         uint256 once = core.withdrawableOf(address(0), contractor);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         vm.prank(stranger);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.timeoutSettle(id);
@@ -154,18 +157,14 @@ contract FundConservationSkillTest is NESPHarness {
         uint256 disputed = _ethOrder();
         _depositEth(disputed, ONE);
         _toDisputing(disputed);
-        uint256 deadline = block.timestamp + 100;
-        bytes memory clientSig = _sign(CLIENT_PK, disputed, address(0), ONE + 1, client, contractor, 0, deadline);
-        bytes memory contractorSig =
-            _sign(CONTRACTOR_PK, disputed, address(0), ONE + 1, client, contractor, 0, deadline);
-        vm.prank(stranger);
-        vm.expectRevert(NESPCore.ErrOverEscrow.selector);
-        core.settleWithSigs(disputed, ONE + 1, client, contractor, 0, deadline, clientSig, contractorSig);
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrInvalidAmount.selector);
+        core.settle(disputed, ONE + 1);
         assertEq(core.getOrder(disputed).escrow, ONE);
         assertEq(uint256(core.getOrder(disputed).state), uint256(OrderState.Disputing));
     }
 
-    function test_escrow_grows_until_a_terminal_path_zeroes_it() public {
+    function test_escrow_grows_by_explicit_increase_then_clears() public {
         uint256 id = _ethOrder();
         _depositEth(id, 5);
         uint256 mid = core.getOrder(id).escrow;
@@ -175,10 +174,10 @@ contract FundConservationSkillTest is NESPHarness {
         _accept(id);
         uint256 executing = core.getOrder(id).escrow;
         vm.prank(client);
-        core.depositEscrow{value: 1}(id, 1);
+        core.depositEscrow{value: 1}(id, executing, 1);
         assertEq(core.getOrder(id).escrow, executing + 1);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, executing + 1);
         assertEq(core.getOrder(id).escrow, 0);
         assertEq(uint256(core.getOrder(id).state), uint256(OrderState.Settled));
     }
@@ -190,7 +189,7 @@ contract FundConservationSkillTest is NESPHarness {
         uint256 coreBefore = address(core).balance;
         _accept(id);
         vm.prank(client);
-        core.approveReceipt(id);
+        core.settle(id, ONE);
         assertEq(contractor.balance, contractorBefore);
         assertEq(address(core).balance, coreBefore);
         assertEq(core.withdrawableOf(address(0), contractor), ONE);
@@ -203,7 +202,14 @@ contract FundConservationSkillTest is NESPHarness {
         uint256 id = _ethOrderWithFee(feeBps);
         _depositEth(id, escrowAmt);
         _toDisputing(id);
-        _settleSigned(id, address(0), amount);
+        if (amount < escrowAmt) {
+            vm.prank(contractor);
+            core.decreaseAmount(id, escrowAmt, amount);
+        }
+        if (amount > 0) {
+            vm.prank(client);
+            core.settle(id, amount);
+        }
         uint256 fee = feeBps == 0 || amount == 0 ? 0 : (amount * uint256(feeBps)) / 10_000;
         uint256 payout = amount - fee;
         uint256 refund = escrowAmt - amount;
@@ -212,6 +218,9 @@ contract FundConservationSkillTest is NESPHarness {
         assertEq(core.withdrawableOf(address(0), feeTo), fee);
         assertEq(payout + refund + fee, escrowAmt);
         assertLe(amount, escrowAmt);
+        OrderState expected = amount == 0 ? OrderState.Cancelled : OrderState.Settled;
+        assertEq(uint256(core.getOrder(id).state), uint256(expected));
+        assertFalse(core.contractorCanSettle(id));
         assertEq(core.getOrder(id).escrow, 0);
         assertEq(address(core).balance, _accounted(address(0), _ids(id)));
     }
@@ -293,9 +302,7 @@ contract FundConservationSkillTest is NESPHarness {
         exitFee.approve(address(core), 10 ether);
         core.depositEscrow(id, 10 ether);
         vm.stopPrank();
-        _accept(id);
-        vm.prank(client);
-        core.raiseDispute(id);
+        _toDisputing(id);
         vm.warp(core.getOrder(id).disputeStart + DIS);
         vm.prank(stranger);
         core.timeoutForfeit(id);
@@ -307,5 +314,72 @@ contract FundConservationSkillTest is NESPHarness {
         core.withdrawDonation(address(exitFee), governance, 10 ether);
         assertEq(exitFee.balanceOf(address(core)), before);
         assertEq(core.donationBalance(address(exitFee)), 10 ether);
+    }
+
+    function test_remaining_amount_only_after_withdrawal_for_both_assets() public {
+        _remainingOnly(address(0));
+        _remainingOnly(address(token));
+    }
+
+    function _remainingOnly(address currency) internal {
+        vm.prank(client);
+        uint256 id = core.createOrder(currency, contractor, DUE, REV, DIS, feeTo, 500);
+        if (currency == address(0)) _depositEth(id, 100);
+        else _depositErc20(id, 100);
+        _toDisputing(id);
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 60);
+        assertEq(core.withdrawableOf(currency, client), 40);
+        vm.prank(client);
+        core.withdraw(currency);
+        assertEq(core.withdrawableOf(currency, client), 0);
+        assertEq(_holdings(currency), 60);
+        uint256 branch = vm.snapshotState();
+        vm.prank(contractor);
+        core.cancelOrder(id, 60);
+        assertEq(core.withdrawableOf(currency, client), 60);
+        assertEq(core.withdrawableOf(currency, feeTo), 0);
+        assertEq(_holdings(currency), _accounted(currency, _ids(id)));
+        assertTrue(vm.revertToState(branch));
+        vm.warp(core.getOrder(id).disputeStart + DIS);
+        core.timeoutForfeit(id);
+        assertEq(core.donationBalance(currency), 60);
+        assertEq(core.withdrawableOf(currency, client), 0);
+        assertEq(core.withdrawableOf(currency, feeTo), 0);
+        assertEq(_holdings(currency), _accounted(currency, _ids(id)));
+        assertTrue(vm.revertToStateAndDelete(branch));
+        vm.startPrank(client);
+        if (currency != address(0)) token.approve(address(core), 20);
+        core.depositEscrow{value: currency == address(0) ? 20 : 0}(id, 60, 20);
+        vm.stopPrank();
+        vm.prank(contractor);
+        core.settle(id, 80);
+        assertEq(core.withdrawableOf(currency, contractor), 76);
+        assertEq(core.withdrawableOf(currency, feeTo), 4);
+        assertEq(core.withdrawableOf(currency, client), 0);
+        assertEq(_holdings(currency), 80);
+        assertEq(_holdings(currency), _accounted(currency, _ids(id)));
+        assertFalse(core.contractorCanSettle(id));
+    }
+
+    function test_round_per_order_and_full_fee_does_not_cancel_a_sale() public {
+        for (uint256 i; i < 2; ++i) {
+            uint256 id = _ethOrderWithFee(500);
+            _depositEth(id, 19);
+            _accept(id);
+            vm.prank(client);
+            core.settle(id, 19);
+        }
+        assertEq(core.withdrawableOf(address(0), contractor), 38);
+        assertEq(core.withdrawableOf(address(0), feeTo), 0);
+        uint256 tiny = _ethOrderWithFee(10_000);
+        _depositEth(tiny, 1);
+        _accept(tiny);
+        vm.prank(client);
+        core.settle(tiny, 1);
+        assertEq(uint256(core.getOrder(tiny).state), uint256(OrderState.Settled));
+        assertEq(core.withdrawableOf(address(0), feeTo), 1);
+        assertEq(core.withdrawableOf(address(0), contractor), 38);
+        assertEq(_holdings(address(0)), 39);
     }
 }

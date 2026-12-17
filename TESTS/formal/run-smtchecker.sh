@@ -36,6 +36,12 @@ mkdir -p "$OUT_DIR"
 status=0
 for c in "${CONTRACTS[@]}"; do
     SPEC=$(grep -l "^contract $c " TESTS/formal/*Spec.sol | head -1 || true)
+    if [ "$c" = SpecLedgerCancelOrder ]; then
+        # Check the generated unit against the live canonical spec and model.
+        # A failed check must never fall back to the unexpanded compilation.
+        python3 -B TESTS/formal/check_cancel_equivalence.py
+        SPEC=TESTS/formal/generated/CancelFrame.sol
+    fi
     if [ -z "$SPEC" ]; then
         echo "$c: no contract of that name in TESTS/formal/*Spec.sol"
         status=1
@@ -43,6 +49,7 @@ for c in "${CONTRACTS[@]}"; do
     fi
     log="$OUT_DIR/$c.log"
     start=$(date +%s)
+    compiler_exit=0
     "$SOLC" --base-path . \
         --model-checker-engine chc \
         --model-checker-targets assert \
@@ -50,11 +57,14 @@ for c in "${CONTRACTS[@]}"; do
         --model-checker-timeout "$TIMEOUT_MS" \
         --model-checker-show-proved-safe \
         --model-checker-show-unproved \
-        "$SPEC" >"$log" 2>&1 || true
+        "$SPEC" >"$log" 2>&1 || compiler_exit=$?
     safe=$(grep -c "Assertion violation check is safe" "$log" || true)
     unproved=$(grep -c "Assertion violation might happen" "$log" || true)
     cex=$(grep -c "Assertion violation happens here" "$log" || true)
     errors=$(grep -cE "^Error|Error during interaction|bad_alloc|Uncaught exception" "$log" || true)
+    if [ "$compiler_exit" -ne 0 ] || ! python3 TESTS/formal/run_focused.py --verify-full-log "$SPEC" "$c" "$log"; then
+        errors=$((errors + 1))
+    fi
     printf '%-20s proved=%-3s unproved=%-3s counterexamples=%-3s errors=%-3s %ss  (%s)\n' \
         "$c" "$safe" "$unproved" "$cex" "$errors" "$(( $(date +%s) - start ))" "$log"
     if [ "$cex" -gt 0 ] || [ "$errors" -gt 0 ] || [ $((safe + unproved)) -eq 0 ]; then

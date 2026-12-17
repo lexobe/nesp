@@ -1,6 +1,6 @@
 ---
 name: formal-escrow-ledger
-description: Formal proof with the solc SMTChecker (CHC engine) that every NESPCore entry point keeps an order's escrow ledger exact. Escrow plus credits plus forfeits always equals deposits, settled, forfeited and cancelled orders hold nothing, an expired dispute can only be forfeited, an order id that has not been issued holds nothing, a forfeit goes only to the pool its policy names (donation or locked), the policy starts as Donate and only the client's setForfeitPolicy changes it while the order is Initialized, and only governance lowers the donation pool. Use it when a change touches money or lifecycle code in CONTRACTS/core/NESPCore.sol (create, deposit, accept, ready, approve, dispute, timeout settle, signed settle, cancel, forfeit, withdraw donation, extend, set forfeit policy), CONTRACTS/core/Types.sol, TESTS/formal/extract_model.py or TESTS/formal/EscrowLedgerSpec.sol, and before moving this skill's sync commit.
+description: Formal proof with the solc SMTChecker (CHC engine) that every NESPCore entry point keeps an order's escrow ledger exact. Escrow plus credits plus forfeits always equals deposits, settled, forfeited and cancelled orders hold nothing, an expired dispute can only be forfeited, an order id that has not been issued holds nothing, a forfeit goes only to the pool its policy names (donation or locked), the policy starts as Donate and only the client's setForfeitPolicy changes it while the order is Initialized, and only governance lowers the donation pool. Use it when a change touches money or lifecycle code in CONTRACTS/core/NESPCore.sol (create, deposit, accept, ready, settle, dispute, timeout settle, decrease, cancel, forfeit, withdraw donation, extend, set forfeit policy), CONTRACTS/core/Types.sol, TESTS/formal/extract_model.py or TESTS/formal/EscrowLedgerSpec.sol, and before moving this skill's sync commit.
 ---
 
 # NESPCore escrow ledger proof
@@ -18,16 +18,24 @@ description: Formal proof with the solc SMTChecker (CHC engine) that every NESPC
 | P1 | The call moves money only between escrow, credits and the two forfeit pools, and adds exactly what it deposits. | `_order.escrow + modelCredited + modelDonated + modelLocked == escrowBefore + modelDeposited` |
 | P2 | A Settled, Forfeited or Cancelled order holds no escrow. | `!_closed() \|\| _order.escrow == 0` |
 | P0 | An order id that has not been issued has no client and no escrow. | `_unissuedIsEmpty()` |
-| P3 | A call that starts on an expired dispute credits nobody and leaves the order Disputing or Forfeited. Checked for approve, timeout settle, signed settle, cancel and forfeit. | `!expired \|\| (...)` |
+| P3 | A call that starts on an expired dispute credits nobody and leaves the order Disputing or Forfeited. Checked at settlement, cancellation and forfeiture. Repricing also requires a live window. | `!expired \|\| (...)` |
 | P4 | A forfeit goes only to the account the order's policy names. Lock adds nothing to the donated total, Donate adds nothing to the locked total. | `_order.forfeitPolicy == Lock ? modelDonated == 0 : modelLocked == 0` |
 | P5 | For any token `probe`, `timeoutForfeit` adds exactly the forfeit to the pool its policy names, in the order's token, and every other entry except `withdrawDonation` leaves both pools of every token unchanged. | `donationBalance[probe] == donBefore (+ amount)`, same for `lockedForfeitBalance` |
 | P6 | A create entry stores Donate. `setForfeitPolicy` succeeds only on an Initialized order, for its client, with an input other than Default; it stores the input and moves no funds. Every other entry keeps the policy, so nothing changes it once the order has left Initialized (issue #11). | `_order.forfeitPolicy == policyBefore`, `== ForfeitPolicy.Donate`, or the setter's `stateBefore == Initialized`, `msg.sender == clientBefore`, `policy != Default`, `_order.forfeitPolicy == policy` and the no-funds asserts |
 | P7 | An issued order holds Donate or Lock, never Default. Assumed before the call, checked after. | `_issuedHasPolicy()` |
 | P8 | `withdrawDonation`: only governance succeeds, the donation pool of its token drops by exactly the amount paid out, and every other pool, every locked balance and the order stay unchanged. | see `SpecLedgerWithdrawDonation` |
 
-`_begin()` assumes P0, P2 and P7 before the call, and every proof asserts them after it. Both hold in the all-zero initial state, so they hold in every reachable state. `_begin()` also zeroes the ghost totals, so P1 is exact per call. Summed over any sequence of calls from the initial state, it gives escrow + all credits + all forfeits == all deposits. Values are unbounded uint256. Each proof covers one call, and the induction above covers sequences of any length.
+`_begin()` assumes P0, P2 and P7 before the call, and every proof asserts them after it. Both hold in the all-zero initial state, so they hold in every reachable state. `_begin()` also zeroes the ghost totals, so P1 is exact per call. Summed over any sequence of calls from the initial state, it gives escrow + all credits + all forfeits == all deposits. Step arithmetic assumes the Solidity amounts are representable and the model abstractions hold. Each proof covers one call, and the induction above covers sequences of any length.
 
-## Coverage record
+## #25 candidate coverage
+
+For #25, see [the release proof procedure](../../../TESTS/formal/README.md). From the repository root run `.claude/skills/formal-escrow-ledger/scripts/ledger verify-25` to regenerate and verify query hashes. Use `.claude/skills/formal-escrow-ledger/scripts/ledger prove-25 out/fresh-25` to solve the 31 original groups using the pinned strategies and budgets. Keep failed runs in separate directories. The original `ledger run` command checks only the ledger groups.
+
+The working model uses two-argument `depositEscrow` and a model-only alias `topUp` for its three-argument overload. Both share `_depositEscrow`. The historical proof name `SpecLedgerApproveReceipt` now runs `settle`. `SpecLedgerDecrease` includes the full-refund path. Only direct and timeout payments use `_settle`. A positive reduction to zero and an amount-checked cancellation both use `_cancel`, returning the outstanding amount once without fees. The contractor can cancel in an open dispute. `_deadline` and `_checkAmountWindow` affect the adjustment, dispute, payment and extension proofs. See `scripts/ledger` for the exact map. There is no signature oracle in #24. The fee abstraction is conditional on a nonzero recipient, positive bps and positive gross payment. Both creation entries reject rates above 10000 even with a zero recipient. Positive gross with zero net remains a paid sale. Free completion is a distinct Settled outcome. The effective-right view is covered separately by `SpecSettlementRights.proveRight` and tested in the role matrix. See TESTS/formal for results and exclusions.
+
+Current procedure and restrictions are in TESTS/formal/README.md.
+
+## Historical coverage record
 
 Sync commit: `fd772e2`
 
@@ -68,7 +76,7 @@ python3 TESTS/formal/extract_model.py --check                    # exit 1 when a
 ```bash
 python3 TESTS/formal/extract_model.py --check || python3 TESTS/formal/extract_model.py
 git diff -- TESTS/formal/generated/          # read it: every change must mirror the code change
-.claude/skills/formal-escrow-ledger/scripts/ledger run                                          # all 15 contracts, hours on this host (see the baseline)
+.claude/skills/formal-escrow-ledger/scripts/ledger run                                          # all ledger contracts, hours on this host (see the baseline)
 .claude/skills/formal-escrow-ledger/scripts/ledger run SpecLedgerCancelOrder SpecLedgerTimeoutForfeit   # what scope named
 ```
 
@@ -77,7 +85,7 @@ git diff -- TESTS/formal/generated/          # read it: every change must mirror
 - The helper picks `~/.local/share/svm/0.8.31/solc-0.8.31`, or `SOLC` when set. It needs solc 0.8.30 or later, because the 0.8.24 and 0.8.28 static builds cannot load libz3 4.13. The runner uses a `z3` on PATH, or `TESTS/formal/z3shim/z3` (libz3 via ctypes) when there is none.
 - Called directly, `TESTS/formal/run-smtchecker.sh` uses 120 s per query (`SMT_TIMEOUT_MS`). Logs go to `OUT_DIR` (default `out/smtchecker/<Contract>.log`).
 - The runner refuses to start when a model is stale. `TESTS/formal/run-smtchecker.sh` with no arguments also runs the creation, permission and payout proofs in `TESTS/formal/DirectCreateSpec.sol` (see `TESTS/formal/README.md`).
-- `python3 TESTS/formal/check_pool_frame.py` checks P4 and P5 for the thirteen entries that never write a pool (`setForfeitPolicy` included), from the call graph of the same model, in a second. Run it after every model change. It does not replace the CHC run for P1 to P3, P6 to P8, or for `timeoutForfeit` and `withdrawDonation`.
+- `python3 TESTS/formal/check_pool_frame.py` checks P4 and P5 for entries that never write a pool (`setForfeitPolicy` included), from the call graph of the same model, in a second. Run it after every model change. It does not replace the CHC run for P1 to P3, P6 to P8, or for `timeoutForfeit` and `withdrawDonation`.
 
 ## Reading the result
 
@@ -151,7 +159,6 @@ visible; rerun and independently review the projection argument before changing 
 - Extracted functions become `internal`, the `Order storage order` alias is inlined, and custom errors become string reverts.
 - The ERC-20 pull is a transfer that delivers exactly `amount`. The real code reverts on any other balance change.
 - The fee validator is a fixed arbitrary verdict, and the fee in `_settle` is any amount in `[0, amountToSeller]`. The real fee is `amountToSeller * feeBps / 10_000` with `feeBps <= 10_000`.
-- The EIP-712 digest and both signature checks in `settleWithSigs` become one arbitrary verdict. The state, expiry, deadline, amount, party and nonce checks are kept.
 - The ETH send or ERC-20 push in `withdrawDonation` is a transfer that succeeds and records its amount. The real code reverts when the send fails or the balance drops by anything but `amount`.
 - `timeoutForfeit` records the forfeit in the donated or the locked ghost total, by the branch it takes.
 - `_credit` adds to a ghost total instead of writing `_balances`. No modelled function reads `_balances`, and dropping its overflow revert only adds executions.

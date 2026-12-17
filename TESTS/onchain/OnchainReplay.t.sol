@@ -9,11 +9,11 @@ import {Test, Vm} from "forge-std/Test.sol";
  *         每笔交易的成败、回滚数据、事件（发出地址、topics、data）以及每次只读调用的返回值都必须和链上一致。
  *         在这个测试上跑 forge coverage，量到的就是那串链上交易实际走过的代码。
  *
- *         回放文件由 `nespv export-replay` 生成，放在 TESTS/onchain/runs/。
+ *         回放文件由 `nespv export-replay` 生成，放在 TESTS/onchain/runs/issue25/。
  *         NESP_REPLAY_FILE 指定单个文件；不指定时回放该目录下的全部文件；一个也没有时跳过。
  */
 contract OnchainReplayTest is Test {
-    string internal constant RUNS = "TESTS/onchain/runs";
+    string internal constant RUNS = "TESTS/onchain/runs/issue25";
 
     function test_ReplayMatchesChain() public {
         string[] memory files = _replayFiles();

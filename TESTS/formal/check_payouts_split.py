@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that the payout proofs in TESTS/formal/DirectCreateSpec.sol are an exact split of the pre-#8
+"""Check that the payout proofs in TESTS/formal/DirectCreateSpec.sol retain the assertions and resets of the pre-#8
 SpecForPayouts contract (TESTS/formal/CreateOrderForSpec.sol at BASE; issue #9 renamed the file and the contracts).
 
 Before issue #8, SpecForPayouts held two proofs:
@@ -7,15 +7,15 @@ Before issue #8, SpecForPayouts held two proofs:
   proveSettleCreditsOnlyParties(uint256 orderId, bool viaTimeout)
       _resetGhosts(); if (viaTimeout) timeoutSettle(orderId); else approveReceipt(orderId); assert...; assert...;
 The CHC engine left two of their assertions unknown. Issue #8 runs each entry point from its own contract:
-  SpecCancelPayouts.proveCancelRefundsClient(orderId)                    == the original, verbatim
-  SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove(orderId)    == the original with viaTimeout = false
+  SpecCancelPayouts.proveCancelRefundsClient(orderId, expectedE) adds the #25 amount and grant check
+  SpecApprovePayouts.proveSettleCreditsOnlyPartiesViaApprove(orderId, expectedE) uses settle(orderId, expectedE) for #24
   SpecTimeoutPayouts.proveSettleCreditsOnlyPartiesViaTimeout(orderId)    == the original with viaTimeout = true
 This script derives the two settle bodies from the original text by evaluating the if statement for each value
-of viaTimeout, and requires the new bodies to equal them token for token. It also requires that each new
-contract inherits AnyStateHarness, that its function has the original parameters minus viaTimeout, the same
+of viaTimeout, mapping the retired approveReceipt(orderId) to settle(orderId, expectedE) on the false branch.
+Match every token after adding #25 exact terminal/grant checks and the cancellation amount. It also requires that each new
+contract inherits AnyStateHarness, that its function has the original parameters minus viaTimeout, plus uint256 expectedE for cancellation and settlement, the same
 visibility and no modifiers, and that AnyStateHarness only gained env* setters (which widen the start states).
-So every assertion, reset and call is kept, no precondition is added, and the two settle functions together
-take exactly the original inputs {(orderId, false)} and {(orderId, true)}.
+This checks proof structure, not equivalence between the old and new contract entry points.
 
 Usage: check_payouts_split.py [BASE]   (BASE: commit holding the pre-split file, default 307292f)
 Exit 0 when the split matches, 1 otherwise.
@@ -66,14 +66,14 @@ def tokens(s):
 
 def params(head):
     inner = head[head.index("(") + 1: head.rindex(")")]
-    return [p.split()[-1] for p in inner.split(",") if p.strip()], head[head.rindex(")") + 1:].split()
+    return [p.strip() for p in inner.split(",") if p.strip()], head[head.rindex(")") + 1:].split()
 
 
 def specialise(body, via_timeout):
     m = re.search(r"if \(viaTimeout\) (timeoutSettle\(orderId\));\s*else (approveReceipt\(orderId\));", body)
     if not m:
         raise SystemExit("original proveSettleCreditsOnlyParties no longer has the expected if/else")
-    chosen = m.group(1) if via_timeout else m.group(2)
+    chosen = m.group(1) if via_timeout else "settle(orderId, expectedE)"
     return body[: m.start()] + chosen + ";" + body[m.end():]
 
 
@@ -97,8 +97,10 @@ def main(argv):
     old_h, new_h = contract(old, "AnyStateHarness"), contract(new, "AnyStateHarness")
     added = setters(new_h) - setters(old_h)
     check("AnyStateHarness keeps every original function", setters(old_h) <= setters(new_h))
-    check("AnyStateHarness only adds env* setters: %s" % sorted(added), all(a.startswith("envSet") for a in added))
-    for name in setters(old_h):
+    check("AnyStateHarness only adds env* setters: %s" % sorted(added), added == {"envSetPolicy", "envGrant"})
+    check("envGrant gives the solver arbitrary pre-call grant state",
+          tokens(function(new_h, "envGrant")[1]) == tokens("_granted[id] = granted;"))
+    for name in sorted(setters(old_h)):
         check("AnyStateHarness.%s unchanged" % name, tokens(function(old_h, name)[1]) == tokens(function(new_h, name)[1]))
 
     cases = [
@@ -114,18 +116,25 @@ def main(argv):
         nhead, nbody = function(c, fname)
         oparams, omods = params(ohead)
         nparams, nmods = params(nhead)
-        want_params = [p for p in oparams if p != "viaTimeout"]
+        want_params = [p for p in oparams if p != "bool viaTimeout"]
+        if via is not True:
+            want_params.append("uint256 expectedE")
         check("%s.%s parameters %s" % (cname, fname, nparams), nparams == want_params)
         check("%s.%s visibility/modifiers %s" % (cname, fname, nmods), nmods == omods)
         want = obody if via is None else specialise(obody, via)
+        if via is None:
+            want = want.replace("cancelOrder(orderId);", "cancelOrder(orderId, expectedE);")
+            want = want.replace("if (escrow == 0)", "assert(expectedE == escrow && !_granted[orderId]); if (escrow == 0)")
+        else:
+            want += " assert(!_granted[orderId] && _orders[orderId].state == OrderState.Settled);"
         same = tokens(want) == tokens(nbody)
-        check("%s.%s body == original%s" % (cname, fname, "" if via is None else " with viaTimeout = %s" % str(via).lower()), same,
+        check("%s.%s body == mapped original%s" % (cname, fname, "" if via is None else " with viaTimeout = %s" % str(via).lower()), same,
               "want %r got %r" % (" ".join(tokens(want)), " ".join(tokens(nbody))))
         check("%s.%s adds no require" % (cname, fname), tokens(nbody).count("require") == tokens(want).count("require"))
         print("      asserts kept: %d" % tokens(nbody).count("assert"))
 
     check("SpecForPayouts is gone (no duplicate proofs)", re.search(r"^contract SpecForPayouts\b", new, re.M) is None)
-    print("input union: viaTimeout in {false, true} -> ViaApprove (false) + ViaTimeout (true); orderId, sender, value, time and start state free in both")
+    print("input union: viaTimeout in {false, true} -> settle with arbitrary expectedE (false) + ViaTimeout (true); orderId, sender, value, time and start state free in both")
     return 0 if ok else 1
 
 

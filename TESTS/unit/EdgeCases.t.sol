@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 pragma solidity ^0.8.24;
 
+import {MockERC1271Wallet} from "../../CONTRACTS/mocks/MockERC1271Wallet.sol";
+import {INESPEvents} from "../../CONTRACTS/interfaces/INESPEvents.sol";
+import {BalanceKind} from "../../CONTRACTS/core/Types.sol";
 import {BaseTest} from "../BaseTest.t.sol";
 import {NESPCore} from "../../CONTRACTS/core/NESPCore.sol";
 import {Order, OrderState, SettleActor, ForfeitPolicy} from "../../CONTRACTS/core/Types.sol";
@@ -31,7 +34,7 @@ contract EdgeCasesTest is BaseTest {
         // G.E6 specifies `now ≥ startTime + D_due` (includes equality)
         // 所以在 boundary 时刻**可以**取消
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // 验证状态
         _assertState(orderId, OrderState.Cancelled);
@@ -48,12 +51,13 @@ contract EdgeCasesTest is BaseTest {
 
         // 快进到恰好评审期结束
         vm.warp(order.readyAt + order.revSec);
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         // INV.6 要求 now >= readyAt + revSec 时 revert
         // 所以在 boundary 时刻应该 revert
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         // timeoutSettle 应该可以调用
         vm.prank(thirdParty);
@@ -122,7 +126,7 @@ contract EdgeCasesTest is BaseTest {
         assertGt(block.timestamp, order.startTime + order.dueSec, "Should be after timeout");
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         _assertState(orderId, OrderState.Cancelled);
     }
@@ -154,7 +158,7 @@ contract EdgeCasesTest is BaseTest {
         assertGt(block.timestamp, order.startTime + order.dueSec, "Should be after timeout");
 
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         _assertState(orderId, OrderState.Cancelled);
     }
@@ -194,8 +198,9 @@ contract EdgeCasesTest is BaseTest {
         _toExecuting(orderId);
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
 
         // 验证结清
         _assertState(orderId, OrderState.Settled);
@@ -217,8 +222,9 @@ contract EdgeCasesTest is BaseTest {
         _toExecuting(orderId);
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE3 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE3);
 
         // 验证结清
         _assertState(orderId, OrderState.Settled);
@@ -233,7 +239,7 @@ contract EdgeCasesTest is BaseTest {
      * @notice 测试 Race: client 和 contractor 同时取消
      * @dev 在同一个区块中，只有一个能成功
      */
-    function test_EdgeCase_RaceCancellation_TODO() public {
+    function test_EdgeCase_RaceCancellation() public {
         // Foundry 的事务是顺序执行的，无法真正模拟并发
         // 但可以测试快速连续调用
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
@@ -245,16 +251,16 @@ contract EdgeCasesTest is BaseTest {
 
         // client 先取消
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
 
         // contractor 再取消应该 revert（状态已是 Cancelled）
         vm.prank(contractor);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, 0);
     }
 
     /**
-     * @notice 测试 Race: approveReceipt vs timeoutSettle
+     * @notice 测试 Race: settle vs timeoutSettle
      * @dev INV.6 应该防止这种抢先
      */
     function test_EdgeCase_RaceSettlement() public {
@@ -263,11 +269,12 @@ contract EdgeCasesTest is BaseTest {
 
         Order memory order = core.getOrder(orderId);
         vm.warp(order.readyAt + order.revSec + 1);
+        uint256 expectedE4 = core.getOrder(orderId).escrow;
 
         // client 尝试验收（应该被 INV.6 阻止）
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE4);
 
         // timeoutSettle 应该成功
         vm.prank(thirdParty);
@@ -296,7 +303,7 @@ contract EdgeCasesTest is BaseTest {
         // client 尝试取消应该 revert（G.E11: Reviewing → Cancelled requires contractor）
         vm.prank(client);
         vm.expectRevert(); // 可能是 ErrExpired 或 ErrUnauthorized
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
     }
 
     // ============================================
@@ -328,10 +335,12 @@ contract EdgeCasesTest is BaseTest {
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
         _toExecuting(orderId);
 
-        // 尝试再次 deposit（当前实现允许，但可能不是期望行为）
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrFrozen.selector);
+        core.depositEscrow{value: 10 ether}(orderId, 10 ether);
         vm.deal(client, 10 ether);
         vm.prank(client);
-        core.depositEscrow{value: 10 ether}(orderId, 10 ether);
+        core.depositEscrow{value: 10 ether}(orderId, ESCROW_AMOUNT, 10 ether);
 
         // 验证托管额增加
         Order memory order = core.getOrder(orderId);
@@ -406,12 +415,30 @@ contract EdgeCasesTest is BaseTest {
     // 错误恢复测试
     // ============================================
 
-    /**
-     * @notice 测试合约暂停后恢复（如果实现了 pause 功能）
-     */
-    function test_EdgeCase_PauseResume_TODO() public {
-        // 当前实现没有 pause 功能
-        // TODO: 如果添加紧急暂停功能，需要测试恢复后的状态一致性
+    function test_EdgeCase_PauseResume() public {
+        uint256 id = _createAndDepositETH(100);
+        _toExecuting(id);
+        vm.prank(client);
+        core.extendDue(id, 4 days);
+        vm.prank(governance);
+        core.schedulePause(true);
+        vm.warp(core.pauseEta());
+        core.executePause();
+        vm.prank(client);
+        vm.expectRevert(NESPCore.ErrPaused.selector);
+        core.depositEscrow{value: 20}(id, 100, 20);
+        assertFalse(core.contractorCanSettle(id));
+        vm.prank(contractor);
+        core.decreaseAmount(id, 100, 60);
+        vm.prank(governance);
+        core.schedulePause(false);
+        vm.warp(core.pauseEta());
+        core.executePause();
+        vm.prank(client);
+        core.depositEscrow{value: 20}(id, 60, 20);
+        assertTrue(core.contractorCanSettle(id));
+        assertEq(core.getOrder(id).escrow, 80);
+        assertEq(core.withdrawableOf(address(0), client), 40);
     }
 
     /**
@@ -430,9 +457,21 @@ contract EdgeCasesTest is BaseTest {
      * @notice 测试 client/contractor 使用合约地址
      * @dev 合约地址应该能正常接收 ETH（如果实现了 receive）
      */
-    function test_EdgeCase_ContractAddressAsParty_TODO() public {
-        // 需要部署测试合约作为 client/contractor
-        // TODO: 测试合约地址能否正常参与订单
+    function test_EdgeCase_ContractAddressAsParty() public {
+        MockERC1271Wallet wallet = new MockERC1271Wallet(contractor);
+        vm.prank(client);
+        uint256 id = core.createAndDeposit{value: 100}(address(0), address(wallet), 0, 0, 0, address(0), 0, 100);
+        vm.prank(contractor);
+        wallet.execute(address(core), 0, abi.encodeCall(core.acceptOrder, id));
+        vm.prank(client);
+        core.depositEscrow{value: 20}(id, 100, 20);
+        vm.prank(contractor);
+        wallet.execute(address(core), 0, abi.encodeCall(core.settle, (id, 120)));
+        assertEq(core.withdrawableOf(address(0), contractor), 0);
+        assertEq(core.withdrawableOf(address(0), address(wallet)), 120);
+        vm.prank(contractor);
+        wallet.execute(address(core), 0, abi.encodeCall(core.withdraw, address(0)));
+        assertEq(address(wallet).balance, 120);
     }
 
     /**
@@ -442,8 +481,9 @@ contract EdgeCasesTest is BaseTest {
         uint256 orderId = _createETHOrder(); // feeRecipient=0, feeBps=0
         _depositETH(orderId, ESCROW_AMOUNT, client);
         _toExecuting(orderId);
+        uint256 expectedE5 = core.getOrder(orderId).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE5);
 
         // provider 不应收到手续费
         assertEq(core.withdrawableOf(address(0), provider), 0, "Zero-fee path should not credit provider");
@@ -473,8 +513,9 @@ contract EdgeCasesTest is BaseTest {
         _toExecuting(orderIds[3]);
         vm.prank(contractor);
         core.markReady(orderIds[3]);
+        uint256 expectedE6 = core.getOrder(orderIds[3]).escrow;
         vm.prank(client);
-        core.approveReceipt(orderIds[3]);
+        core.settle(orderIds[3], expectedE6);
 
         // 验证每个订单独立
         _assertState(orderIds[0], OrderState.Executing);
@@ -496,21 +537,23 @@ contract EdgeCasesTest is BaseTest {
         _toExecuting(orderId1);
         vm.prank(contractor);
         core.markReady(orderId1);
+        uint256 expectedE7 = core.getOrder(orderId1).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId1);
+        core.settle(orderId1, expectedE7);
 
         // 订单2：取消退款给 client
         uint256 orderId2 = _createAndDepositETH(20 ether);
         vm.prank(client);
-        core.cancelOrder(orderId2);
+        core.cancelOrder(orderId2, 20 ether);
 
         // 订单3：再给 contractor
         uint256 orderId3 = _createAndDepositETH(15 ether);
         _toExecuting(orderId3);
         vm.prank(contractor);
         core.markReady(orderId3);
+        uint256 expectedE8 = core.getOrder(orderId3).escrow;
         vm.prank(client);
-        core.approveReceipt(orderId3);
+        core.settle(orderId3, expectedE8);
 
         // 验证聚合余额
         assertEq(core.withdrawableOf(address(0), contractor), 10 ether + 15 ether, "Contractor balance incorrect");
@@ -521,12 +564,27 @@ contract EdgeCasesTest is BaseTest {
     // 事件顺序测试
     // ============================================
 
-    /**
-     * @notice 测试 Happy Path 的完整事件序列
-     * @dev TODO: 需要在 BaseTest 中声明事件才能测试
-     */
-    function test_EdgeCase_EventSequence_HappyPath_TODO() public {
-        // 暂时跳过事件测试，需要导入事件定义
-        // TODO: 在 BaseTest 中添加事件声明后取消注释
+    function test_EdgeCase_EventSequence_HappyPath() public {
+        uint256 id = core.nextOrderId();
+        vm.expectEmit(address(core));
+        emit INESPEvents.OrderCreated(id, client, contractor, address(0), DUE_SEC, REV_SEC, DIS_SEC, address(0), 0);
+        vm.expectEmit(address(core));
+        emit INESPEvents.EscrowDeposited(id, client, ESCROW_AMOUNT, ESCROW_AMOUNT, address(0));
+        vm.expectEmit(address(core));
+        emit INESPEvents.ForfeitPolicySet(id, ForfeitPolicy.Donate);
+        assertEq(_createAndDepositETH(ESCROW_AMOUNT), id);
+        vm.expectEmit(address(core));
+        emit INESPEvents.Accepted(id, ESCROW_AMOUNT);
+        _toExecuting(id);
+        vm.expectEmit(address(core));
+        emit INESPEvents.ReadyMarked(id, uint48(block.timestamp));
+        vm.prank(contractor);
+        core.markReady(id);
+        vm.expectEmit(address(core));
+        emit INESPEvents.BalanceCredited(id, contractor, address(0), ESCROW_AMOUNT, BalanceKind.Payout);
+        vm.expectEmit(address(core));
+        emit INESPEvents.Settled(id, ESCROW_AMOUNT, ESCROW_AMOUNT, SettleActor.Client);
+        vm.prank(client);
+        core.settle(id, ESCROW_AMOUNT);
     }
 }

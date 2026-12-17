@@ -258,7 +258,7 @@ contract ForfeitPolicyTest is BaseTest {
             // cancelled from Initialized
             uint256 c = _funded(address(0), keep, 1 ether);
             vm.prank(contractor);
-            core.cancelOrder(c);
+            core.cancelOrder(c, 1 ether);
             vm.prank(client);
             vm.expectRevert(NESPCore.ErrInvalidState.selector);
             core.setForfeitPolicy(c, other);
@@ -282,13 +282,14 @@ contract ForfeitPolicyTest is BaseTest {
             // Settled and Cancelled from Executing
             uint256 s = _funded(address(0), keep, 1 ether);
             _toExecuting(s);
+            uint256 expectedE1 = core.getOrder(s).escrow;
             vm.prank(client);
-            core.approveReceipt(s);
+            core.settle(s, expectedE1);
             _expectFrozen(s, other, p);
             uint256 x = _funded(address(0), keep, 1 ether);
             _toExecuting(x);
             vm.prank(contractor);
-            core.cancelOrder(x);
+            core.cancelOrder(x, 1 ether);
             _expectFrozen(x, other, p);
         }
     }
@@ -303,7 +304,7 @@ contract ForfeitPolicyTest is BaseTest {
         _toExecuting(exec);
         uint256 cancelled = _funded(address(0), ForfeitPolicy.Lock, 1 ether);
         vm.prank(contractor);
-        core.cancelOrder(cancelled);
+        core.cancelOrder(cancelled, 1 ether);
         for (uint256 i = 0; i < 3; i++) {
             for (uint8 p = 0; p < 3; p++) {
                 vm.prank(others[i]);
@@ -413,6 +414,8 @@ contract ForfeitPolicyTest is BaseTest {
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.setForfeitPolicy(id, ForfeitPolicy.Lock);
 
+        vm.prank(contractor);
+        core.markReady(id);
         vm.prank(client);
         core.raiseDispute(id);
         Order memory o = core.getOrder(id);
@@ -434,6 +437,8 @@ contract ForfeitPolicyTest is BaseTest {
         core.setForfeitPolicy(id, ForfeitPolicy.Donate);
         assertEq(_policy(id), uint8(ForfeitPolicy.Lock));
 
+        vm.prank(contractor);
+        core.markReady(id);
         vm.prank(client);
         core.raiseDispute(id);
         Order memory o = core.getOrder(id);
@@ -461,6 +466,8 @@ contract ForfeitPolicyTest is BaseTest {
         _set(id, ForfeitPolicy.Lock);
         vm.prank(contractor);
         core.acceptOrder(id);
+        vm.prank(contractor);
+        core.markReady(id);
         vm.prank(client);
         core.raiseDispute(id);
         Vm.Log[] memory logs = vm.getRecordedLogs();
@@ -542,6 +549,8 @@ contract ForfeitPolicyTest is BaseTest {
             _toExecuting(id);
             vm.expectRevert(NESPCore.ErrInvalidState.selector);
             core.timeoutForfeit(id); // Executing
+            vm.prank(contractor);
+            core.markReady(id);
             vm.prank(client);
             core.raiseDispute(id);
             Order memory o = core.getOrder(id);
@@ -640,11 +649,12 @@ contract ForfeitPolicyTest is BaseTest {
         if (variant == 2) _set(id, ForfeitPolicy.Donate);
         if (path == 0) {
             vm.prank(client);
-            core.cancelOrder(id);
+            core.cancelOrder(id, 10 ether);
         } else if (path == 1) {
             _toExecuting(id);
+            uint256 expectedE2 = core.getOrder(id).escrow;
             vm.prank(client);
-            core.approveReceipt(id);
+            core.settle(id, expectedE2);
         } else if (path == 2) {
             _toReviewing(id);
             Order memory o = core.getOrder(id);
@@ -655,7 +665,7 @@ contract ForfeitPolicyTest is BaseTest {
             Order memory o = core.getOrder(id);
             vm.warp(uint256(o.startTime) + o.dueSec);
             vm.prank(client);
-            core.cancelOrder(id);
+            core.cancelOrder(id, 10 ether);
         }
         state = uint8(core.getOrder(id).state);
         toClient = core.withdrawableOf(address(token), client);

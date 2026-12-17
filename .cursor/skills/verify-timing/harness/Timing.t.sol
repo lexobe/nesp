@@ -5,7 +5,7 @@ import {NESPHarness} from "nesp-harness/NESPHarness.sol";
 import {NESPCore} from "core/NESPCore.sol";
 import {Order} from "core/Types.sol";
 
-/// @notice Complementary timeout boundaries from SPEC/zh §3.3 and INV.6 / INV.12 / G1.
+/// @notice Complementary timeout boundaries from SPEC/zh/spec-full.md §§2.1, 3.0.
 contract TimingSkillTest is NESPHarness {
     function test_due_boundary_is_complementary() public {
         uint256 early = _ethOrder();
@@ -15,7 +15,7 @@ contract TimingSkillTest is NESPHarness {
         vm.warp(order.startTime + order.dueSec - 1);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.cancelOrder(early);
+        core.cancelOrder(early, ONE);
         vm.prank(contractor);
         core.markReady(early);
 
@@ -28,10 +28,10 @@ contract TimingSkillTest is NESPHarness {
         vm.expectRevert(NESPCore.ErrExpired.selector);
         core.markReady(atDue);
         vm.prank(client);
-        vm.expectRevert(NESPCore.ErrExpired.selector);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.raiseDispute(atDue);
         vm.prank(client);
-        core.cancelOrder(atDue);
+        core.cancelOrder(atDue, ONE);
         assertEq(uint256(core.getOrder(atDue).state), 6);
     }
 
@@ -45,7 +45,7 @@ contract TimingSkillTest is NESPHarness {
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
         core.timeoutSettle(id);
         vm.prank(contractor);
-        core.cancelOrder(id);
+        core.cancelOrder(id, ONE);
 
         uint256 expired = _ethOrder();
         _depositEth(expired, ONE);
@@ -54,36 +54,70 @@ contract TimingSkillTest is NESPHarness {
         vm.warp(order.readyAt + order.revSec);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.approveReceipt(expired);
+        core.settle(expired, ONE);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
         core.raiseDispute(expired);
         vm.prank(contractor);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.cancelOrder(expired);
+        core.cancelOrder(expired, ONE);
         vm.prank(stranger);
         core.timeoutSettle(expired);
         assertEq(uint256(core.getOrder(expired).state), 4);
         assertEq(core.getOrder(expired).escrow, 0);
     }
 
-    /// @dev SPEC/zh §3.3: at disputeStart + D_dis only timeoutForfeit is allowed.
-    ///     settleWithSigs must revert even when the signature deadline is still in the future.
-    function test_dispute_boundary_blocks_signature_settle() public {
+    function test_dispute_boundary_blocks_direct_payment_and_collection() public {
         uint256 id = _ethOrder();
         _depositEth(id, ONE);
         _toDisputing(id);
         Order memory order = core.getOrder(id);
-        uint256 deadline = order.disputeStart + order.disSec + 1 days;
-        bytes memory clientSig = _sign(CLIENT_PK, id, address(0), ONE / 2, client, contractor, 0, deadline);
-        bytes memory contractorSig = _sign(CONTRACTOR_PK, id, address(0), ONE / 2, client, contractor, 0, deadline);
-        vm.warp(order.disputeStart + order.disSec);
+        vm.warp(order.disputeStart + order.disSec - 1);
         vm.prank(stranger);
+        vm.expectRevert(NESPCore.ErrInvalidState.selector);
+        core.timeoutForfeit(id);
+        vm.prank(client);
+        core.depositEscrow{value: 1}(id, ONE, 1);
+        assertTrue(core.contractorCanSettle(id));
+        vm.warp(order.disputeStart + order.disSec);
+        assertFalse(core.contractorCanSettle(id));
+        vm.prank(client);
         vm.expectRevert(NESPCore.ErrExpired.selector);
-        core.settleWithSigs(id, ONE / 2, client, contractor, 0, deadline, clientSig, contractorSig);
+        core.settle(id, ONE + 1);
+        vm.prank(contractor);
+        vm.expectRevert(NESPCore.ErrExpired.selector);
+        core.settle(id, ONE + 1);
         vm.prank(stranger);
         core.timeoutForfeit(id);
         assertEq(uint256(core.getOrder(id).state), 5);
+        assertEq(core.donationBalance(address(0)), ONE + 1);
+    }
+
+    function test_grant_survives_timely_extensions_but_expiry_cannot_be_reversed() public {
+        uint256 id = _ethOrder();
+        _accept(id);
+        vm.prank(client);
+        core.depositEscrow{value: ONE}(id, 0, ONE);
+        uint256 due = core.getOrder(id).startTime + DUE;
+        vm.warp(due - 1);
+        vm.prank(client);
+        core.extendDue(id, DUE + 2);
+        vm.warp(due);
+        assertTrue(core.contractorCanSettle(id));
+        _ready(id);
+        uint256 review = core.getOrder(id).readyAt + REV;
+        vm.warp(review - 1);
+        vm.prank(contractor);
+        core.extendReview(id, REV + 2);
+        vm.warp(review);
+        assertTrue(core.contractorCanSettle(id));
+        vm.warp(review + 2);
+        assertFalse(core.contractorCanSettle(id));
+        vm.prank(contractor);
+        vm.expectRevert(NESPCore.ErrExpired.selector);
+        core.extendReview(id, REV + 4);
+        core.timeoutSettle(id);
+        assertEq(core.withdrawableOf(address(0), contractor), ONE);
     }
 
     function test_windows_extend_only_forward_and_dis_is_fixed() public {
@@ -106,6 +140,7 @@ contract TimingSkillTest is NESPHarness {
         assertEq(core.getOrder(id).dueSec, due + 3);
         assertEq(core.getOrder(id).revSec, rev + 4);
         assertEq(core.getOrder(id).disSec, dis);
+        _ready(id);
         _dispute(id);
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
@@ -115,5 +150,85 @@ contract TimingSkillTest is NESPHarness {
         core.extendReview(id, rev + 9);
         assertEq(core.getOrder(id).disSec, dis);
         assertEq(core.getOrder(id).dueSec, due + 3);
+    }
+
+    function test_preextend_then_repeat_in_each_phase_without_resetting_the_grant() public {
+        uint256 id = _ethOrder();
+        _accept(id);
+        vm.prank(client);
+        core.depositEscrow{value: ONE}(id, 0, ONE);
+        uint256 start = core.getOrder(id).startTime;
+        for (uint48 step = 1; step <= 2; ++step) {
+            vm.warp(start + DUE + step - 2);
+            vm.prank(contractor);
+            core.extendReview(id, REV + step);
+            vm.prank(client);
+            core.extendDue(id, DUE + step);
+            Order memory x = core.getOrder(id);
+            assertEq(x.startTime, start);
+            assertEq(x.readyAt, 0);
+            assertEq(x.dueSec, DUE + step);
+            assertEq(x.revSec, REV + step);
+            assertTrue(core.contractorCanSettle(id));
+        }
+        uint256 ready = start + DUE + 1;
+        vm.warp(ready);
+        _ready(id);
+        for (uint48 step = 3; step <= 4; ++step) {
+            vm.warp(ready + REV + step - 2);
+            vm.prank(contractor);
+            core.extendReview(id, REV + step);
+            Order memory v = core.getOrder(id);
+            assertEq(v.startTime, start);
+            assertEq(v.readyAt, ready);
+            assertEq(v.revSec, REV + step);
+            assertEq(v.escrow, ONE);
+            assertTrue(core.contractorCanSettle(id));
+        }
+        uint256 dispute = ready + REV + 3;
+        vm.warp(dispute);
+        _dispute(id);
+        assertEq(core.getOrder(id).disputeStart, dispute);
+        assertTrue(core.contractorCanSettle(id));
+        vm.warp(dispute + DIS - 1);
+        uint256 beforeExpiry = vm.snapshotState();
+        vm.prank(contractor);
+        core.cancelOrder(id, ONE);
+        assertEq(core.withdrawableOf(address(0), client), ONE);
+        assertTrue(vm.revertToStateAndDelete(beforeExpiry));
+        for (uint256 delta; delta <= 1; ++delta) {
+            vm.warp(dispute + DIS + delta);
+            assertFalse(core.contractorCanSettle(id));
+            vm.prank(contractor);
+            vm.expectRevert(NESPCore.ErrExpired.selector);
+            core.cancelOrder(id, ONE);
+            vm.prank(contractor);
+            vm.expectRevert(NESPCore.ErrExpired.selector);
+            core.decreaseAmount(id, ONE, 0);
+            assertEq(core.getOrder(id).escrow, ONE);
+        }
+        core.timeoutForfeit(id);
+        assertEq(core.donationBalance(address(0)), ONE);
+        assertEq(core.withdrawableOf(address(0), client), 0);
+    }
+
+    function test_no_preextension_after_execution_expires() public {
+        uint256 id = _ethOrder();
+        _accept(id);
+        uint256 due = core.getOrder(id).startTime + DUE;
+        for (uint256 delta; delta <= 1; ++delta) {
+            vm.warp(due + delta);
+            vm.prank(contractor);
+            vm.expectRevert(NESPCore.ErrExpired.selector);
+            core.extendReview(id, REV + 1);
+            vm.prank(client);
+            vm.expectRevert(NESPCore.ErrExpired.selector);
+            core.extendDue(id, DUE + 1);
+        }
+        assertEq(core.getOrder(id).revSec, REV);
+        assertEq(core.getOrder(id).dueSec, DUE);
+        vm.prank(client);
+        core.settle(id, 0);
+        assertEq(uint256(core.getOrder(id).state), 4);
     }
 }

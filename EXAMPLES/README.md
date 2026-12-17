@@ -1,7 +1,6 @@
-Examples
+<!-- Derived from SPEC/zh/spec-full.md and SPEC/en/whitepaper.md @ issue #25. -->
+# NESP examples
 
-- EIP-712 settlement payload schema and sample JSON
-- ERC-2771 meta-tx call flow (subject resolution, optional)
-- ERC-4337 userOp flow (subject resolution, optional)
+Use the [Chinese](zh/minimal-flow.md) or [English](en/minimal-flow.md) flow for #25. Both use direct wallet calls with amounts in the smallest asset unit.
 
-Keep examples minimal and copy-paste runnable once the reference code is added.
+[settlement_typed_data.json](settlement_typed_data.json) is a **historical placeholder** for pre-#24 signed settlement. Its domain is illustrative. It is neither a deployment configuration nor a message for this candidate. Keep legacy signatures, ABIs and replays tied to the original deployment.

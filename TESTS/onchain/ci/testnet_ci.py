@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""GitHub Actions driver for the public Base Sepolia run (issue #13).
+"""GitHub Actions driver for the versioned public Base Sepolia runs.
 
     testnet_ci.py gate   --state DIR [--candidate SHA --candidate-run ID --candidate-manifest FILE] [--force-new] [--retry]
     testnet_ci.py step   --state DIR --run-id ID --commit SHA --manifest FILE [--ci-manifest FILE --ci-run ID]
@@ -30,7 +30,7 @@ check-build exits 0 when FILE (this checkout's build) has the bytecode the run d
 scripts of the newest main, so a fix to the journey or the driver reaches a run that waits on its timelock; otherwise it
 checks out the run's own commit.
 
-report renders the run's latest event as a markdown comment for issue #13 and prints key=<event key>; the workflow posts it
+report renders the run's latest event as a markdown comment for the run’s release issue and prints key=<event key>; the workflow posts it
 only when no comment on the issue carries that key yet.
 """
 import argparse
@@ -164,7 +164,7 @@ def release_policy():
         from urllib.parse import urlparse
         if urlparse(RPC).hostname not in ("localhost", "127.0.0.1", "::1") or os.environ.get("TESTNET_STATE_PUSH") != "0":
             die("rehearsal policy requires loopback RPC and disabled state pushes")
-        return {"issue": 20}
+        return {"issue": load_json(REPO / "TESTS/onchain/ci/release.json")["issue"]}
     return load_json(REPO / "TESTS/onchain/ci/release.json", {})
 
 
@@ -617,6 +617,10 @@ class Runner:
         if p.returncode != 0:
             return False, {"error": (p.stdout + p.stderr)[-1500:]}
         shutil.copy(path, self.rdir / "evidence" / "replay-export.json")
+        ledger = sh([sys.executable, "TESTS/onchain/check_ledger.py", str(path)], check=False)
+        (self.rdir / "evidence" / "ledger.txt").write_text(ledger.stdout + ledger.stderr)
+        if ledger.returncode != 0:
+            return False, {"error": "allocation ledger check failed", "exit": ledger.returncode}
         env = dict(self.env, NESP_REPLAY_FILE=str(path.relative_to(REPO)))
         c = sh(["forge", "coverage", "--match-path", "TESTS/onchain/OnchainReplay.t.sol", "--no-match-coverage", "(TESTS/|lib/|script/)",
                 "--report", "summary"], check=False, env=env)

@@ -29,5 +29,5 @@ PR Checklist
 
 Coding Style (if adding Solidity)
 - Prefer checks-effects-interactions, pull-based withdrawals, nonReentrant on `withdraw`.
-- EIP-712 payloads include per-signer nonces and deadlines; support IERC1271.
+- Follow SPEC/zh/spec-full.md §3 for expected escrow, caller and deadline checks. Keep legacy EIP-712/1271 fixtures version-bound.
 

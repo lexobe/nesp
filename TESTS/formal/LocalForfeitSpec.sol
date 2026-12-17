@@ -22,7 +22,7 @@ abstract contract LocalEscrowHarness is NESPCoreEscrowModel {
     }
 
     // The pools and the policy before a call, in one memory value; used where a prove* function would
-    // otherwise run out of stack slots (settleWithSigs takes eight arguments).
+    // otherwise run out of stack slots.
     struct Before {
         uint256 escrow;
         bool expired;

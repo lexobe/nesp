@@ -41,7 +41,6 @@ contract Handler is Test {
     uint256 internal constant NUM_EOA_ACTORS = 5;
     uint256 public constant NUM_ACTORS = NUM_EOA_ACTORS + 1;
 
-    mapping(address => uint256) internal signingKey;
 
     address public donationSink;
 
@@ -52,6 +51,15 @@ contract Handler is Test {
     /*//////////////////////////////////////////////////////////////
                             GHOST VARIABLES
     //////////////////////////////////////////////////////////////*/
+
+    // Per-order flows. The handler creates zero-fee orders. Track actual credit deltas at
+    // each successful action so an intervening pull cannot erase an earlier allocation.
+    mapping(uint256 => uint256) public incoming;
+    mapping(uint256 => uint256) public refunded;
+    mapping(uint256 => uint256) public paid;
+    mapping(uint256 => uint256) public forfeited;
+    mapping(uint256 => bytes32) public closedOrder;
+    bool public allocationMismatch;
 
     // Track total deposits and withdrawals for conservation check
     uint256 public ghost_ethDeposited;
@@ -97,15 +105,15 @@ contract Handler is Test {
     uint256 public callCount_outsiderTopUpERC20;
     uint256 public callCount_acceptOrder;
     uint256 public callCount_markReady;
-    uint256 public callCount_approveReceipt;
+    uint256 public callCount_settleAsActor;
     uint256 public callCount_raiseDispute;
     uint256 public callCount_cancelOrder;
     uint256 public callCount_timeoutSettle;
     uint256 public callCount_timeoutForfeit;
     uint256 public callCount_withdraw;
     uint256 public callCount_driveToDispute;
-    uint256 public callCount_settleWithSigs;
-    uint256 public callCount_settleWithSigs1271;
+    uint256 public callCount_collectAsContractor;
+    uint256 public callCount_collectAsContractorWallet;
     uint256 public callCount_lateSettleAttempt;
     uint256 public callCount_withdrawDonation;
     uint256 public callCount_nonGovDonationAttempt;
@@ -121,11 +129,11 @@ contract Handler is Test {
 
         // Create actors
         for (uint256 i = 0; i < NUM_EOA_ACTORS; i++) {
-            (address actor, uint256 pk) = makeAddrAndKey(string(abi.encodePacked("actor", vm.toString(i))));
-            _addActor(actor, pk);
+            address actor = makeAddr(string(abi.encodePacked("actor", vm.toString(i))));
+            _addActor(actor);
         }
-        (address walletOwner, uint256 ownerPk) = makeAddrAndKey("walletOwner");
-        _addActor(address(new MockERC1271Wallet(walletOwner)), ownerPk);
+        address walletOwner = makeAddr("walletOwner");
+        _addActor(address(new MockERC1271Wallet(walletOwner)));
 
         donationSink = makeAddr("donationSink");
 
@@ -138,10 +146,9 @@ contract Handler is Test {
                             HELPER FUNCTIONS
     //////////////////////////////////////////////////////////////*/
 
-    function _addActor(address actor, uint256 pk) internal {
+    function _addActor(address actor) internal {
         actors.push(actor);
         isActor[actor] = true;
-        signingKey[actor] = pk;
 
         vm.deal(actor, 1000 ether);
         token.mint(actor, 1000000e18);
@@ -239,11 +246,12 @@ contract Handler is Test {
         }
     }
 
-    /// @notice The outsider gifts escrow to a random order (depositEscrow is permissionless, WP §6.3).
+    /// @notice The outsider gifts escrow to a random order (two arguments, Initialized only).
     function outsiderTopUp(uint256 orderSeed, uint256 amount) external {
         uint256 orderId = _randomOrder(orderSeed);
         if (orderId == 0) return;
-        address tokenAddr = core.getOrder(orderId).tokenAddr;
+        Order memory beforeOrder = core.getOrder(orderId);
+        address tokenAddr = beforeOrder.tokenAddr;
         bool eth = tokenAddr == address(0);
         amount = eth ? _boundAmount(amount) : bound(amount, 1e18, 1000e18);
         if (!eth) {
@@ -252,6 +260,8 @@ contract Handler is Test {
         }
         vm.prank(outsider);
         try core.depositEscrow{value: eth ? amount : 0}(orderId, amount) {
+            if (beforeOrder.state != OrderState.Initialized) allocationMismatch = true;
+            incoming[orderId] += amount;
             if (eth) {
                 ghost_ethDeposited += amount;
                 callCount_outsiderTopUpETH++;
@@ -260,7 +270,7 @@ contract Handler is Test {
                 callCount_outsiderTopUpERC20++;
             }
         } catch {
-            // Expected: ErrFrozen in Disputing or a terminal state
+            // Expected: ErrFrozen after acceptance or cancellation
         }
     }
 
@@ -280,6 +290,7 @@ contract Handler is Test {
         orderId = abi.decode(ret, (uint256));
         orderIds.push(orderId);
         orderExists[orderId] = true;
+        incoming[orderId] = amount;
         // WP §2.6: every order starts as Donate.
         ghost_policy[orderId] = ForfeitPolicy.Donate;
         ghost_client[orderId] = client;
@@ -357,11 +368,27 @@ contract Handler is Test {
         );
     }
 
+    function _rememberClose(uint256 id) internal {
+        if (closedOrder[id] != bytes32(0)) allocationMismatch = true;
+        closedOrder[id] = keccak256(abi.encode(core.getOrder(id)));
+    }
+
+    function _creditDelta(uint256 id, Order memory beforeOrder, bool refund, uint256 beforeCredit, uint256 expected) internal {
+        address who = refund ? beforeOrder.client : beforeOrder.contractor;
+        uint256 afterCredit = core.withdrawableOf(beforeOrder.tokenAddr, who);
+        if (afterCredit != beforeCredit + expected) allocationMismatch = true;
+        if (refund) refunded[id] += expected;
+        else paid[id] += expected;
+        if (expected == beforeOrder.escrow) _rememberClose(id);
+    }
+
     /// @dev Calls timeoutForfeit and books the escrow to the destination the order's policy names.
     function _forfeit(uint256 orderId) internal {
         Order memory order = core.getOrder(orderId);
         try core.timeoutForfeit(orderId) {
             callCount_timeoutForfeit++;
+            forfeited[orderId] += order.escrow;
+            _rememberClose(orderId);
             if (order.forfeitPolicy == ForfeitPolicy.Lock) {
                 ghost_locked[order.tokenAddr] += order.escrow;
                 callCount_forfeitLock++;
@@ -436,20 +463,23 @@ contract Handler is Test {
     }
 
     /**
-     * @notice Approve receipt and settle
+     * @notice Settle at the current E from a sampled actor
      */
-    function approveReceipt(uint256 orderSeed, uint256 actorSeed) external {
+    function settleAsActor(uint256 orderSeed, uint256 actorSeed) external {
         uint256 orderId = _randomOrder(orderSeed);
         if (orderId == 0) return;
 
         Order memory order = core.getOrder(orderId);
-        if (order.state != OrderState.Executing && order.state != OrderState.Reviewing) return;
+        if (order.state != OrderState.Executing && order.state != OrderState.Reviewing
+            && order.state != OrderState.Disputing) return;
 
         address actor = _randomActor(actorSeed);
 
+        uint256 prior = core.withdrawableOf(order.tokenAddr, order.contractor);
         vm.prank(actor);
-        try core.approveReceipt(orderId) {
-            callCount_approveReceipt++;
+        try core.settle(orderId, order.escrow) {
+            _creditDelta(orderId, order, false, prior, order.escrow);
+            callCount_settleAsActor++;
         } catch {
             // Expected: ErrUnauthorized, ErrExpired
         }
@@ -478,24 +508,34 @@ contract Handler is Test {
     /**
      * @notice Cancel order
      */
-    function cancelOrder(uint256 orderSeed, uint256 actorSeed) external {
+    function cancelOrder(uint256 orderSeed, uint256 actorSeed, bool stale) external {
         uint256 orderId = _randomOrder(orderSeed);
         if (orderId == 0) return;
-
         Order memory order = core.getOrder(orderId);
-        if (
-            order.state != OrderState.Initialized && order.state != OrderState.Executing
-                && order.state != OrderState.Reviewing
-        ) return;
-
         address actor = _randomActor(actorSeed);
-
+        bool buyer = actor == order.client;
+        bool seller = actor == order.contractor;
+        bool permitted;
+        if (order.state == OrderState.Initialized) permitted = buyer || seller;
+        if (order.state == OrderState.Executing) {
+            permitted = seller || (buyer && block.timestamp >= uint256(order.startTime) + order.dueSec);
+        }
+        if (order.state == OrderState.Reviewing) {
+            permitted = seller && block.timestamp < uint256(order.readyAt) + order.revSec;
+        }
+        if (order.state == OrderState.Disputing) {
+            permitted = seller && block.timestamp < uint256(order.disputeStart) + order.disSec;
+        }
+        uint256 prior = core.withdrawableOf(order.tokenAddr, order.client);
+        uint256 expected = stale ? order.escrow ^ 1 : order.escrow;
         vm.prank(actor);
-        try core.cancelOrder(orderId) {
+        try core.cancelOrder(orderId, expected) {
+            if (stale || !permitted || core.getOrder(orderId).state != OrderState.Cancelled) allocationMismatch = true;
+            _creditDelta(orderId, order, true, prior, order.escrow);
             callCount_cancelOrder++;
             if (order.state == OrderState.Initialized) _leaveInitialized(orderId);
         } catch {
-            // Expected: ErrUnauthorized, ErrInvalidState
+            if (permitted && !stale) allocationMismatch = true;
         }
     }
 
@@ -514,7 +554,9 @@ contract Handler is Test {
             vm.warp(order.readyAt + order.revSec + 1);
         }
 
+        uint256 prior = core.withdrawableOf(order.tokenAddr, order.contractor);
         try core.timeoutSettle(orderId) {
+            _creditDelta(orderId, order, false, prior, order.escrow);
             callCount_timeoutSettle++;
         } catch {
             // Expected: ErrInvalidState, ErrExpired
@@ -581,50 +623,76 @@ contract Handler is Test {
         if (orderId == 0) return;
 
         Order memory order = core.getOrder(orderId);
+        if (order.state == OrderState.Executing) {
+            vm.prank(order.contractor);
+            try core.markReady(orderId) {} catch { return; }
+        }
         vm.prank(byClient ? order.client : order.contractor);
         try core.raiseDispute(orderId) {
             callCount_driveToDispute++;
         } catch {}
     }
 
-    function settleWithSigs(uint256 orderSeed, uint256 amountSeed, bool clientProposes) external {
-        uint256 orderId = _findOrder(orderSeed, OrderState.Disputing);
-        if (orderId == 0) return;
-
-        Order memory order = core.getOrder(orderId);
-        if (order.state != OrderState.Disputing) return;
-        if (block.timestamp >= order.disputeStart + order.disSec) return;
-
-        (address proposer, address acceptor) =
-            clientProposes ? (order.client, order.contractor) : (order.contractor, order.client);
-        bytes memory data = _settleCalldata(orderId, bound(amountSeed, 0, order.escrow), proposer, acceptor);
-
-        (bool ok,) = address(core).call(data);
-        if (ok) {
-            callCount_settleWithSigs++;
-            if (_isWallet(proposer) || _isWallet(acceptor)) callCount_settleWithSigs1271++;
+    function adjust(uint256 orderSeed, uint256 seed, bool up, bool viaDeposit) external {
+        uint256 id = _randomOrder(orderSeed);
+        if (id == 0) return;
+        Order memory o = core.getOrder(id);
+        if (o.state == OrderState.Initialized) return;
+        if (up) {
+            uint256 delta = bound(seed, 1, 1 ether);
+            bool eth = o.tokenAddr == address(0);
+            if (!eth) {
+                vm.prank(o.client);
+                token.approve(address(core), delta);
+            }
+            bytes memory callData = viaDeposit
+                ? abi.encodeWithSignature("depositEscrow(uint256,uint256,uint256)", id, o.escrow, delta)
+                : abi.encodeWithSignature("depositEscrow(uint256,uint256)", id, delta);
+            vm.prank(o.client);
+            (bool ok,) = address(core).call{value: eth ? delta : 0}(callData);
+            if (ok) {
+                if (!viaDeposit || !core.contractorCanSettle(id)) allocationMismatch = true;
+                incoming[id] += delta;
+                if (eth) ghost_ethDeposited += delta;
+                else ghost_tokenDeposited += delta;
+            }
+        } else if (o.escrow > 0) {
+            uint256 target = seed % o.escrow;
+            uint256 prior = core.withdrawableOf(o.tokenAddr, o.client);
+            vm.prank(o.contractor);
+            try core.decreaseAmount(id, o.escrow, target) {
+                _creditDelta(id, o, true, prior, o.escrow - target);
+                if (core.contractorCanSettle(id)) allocationMismatch = true;
+                if (core.getOrder(id).state != (target == 0 ? OrderState.Cancelled : o.state)) allocationMismatch = true;
+            } catch {}
         }
     }
 
-    function settleWithSigsAfterExpiry(uint256 orderSeed, uint256 amountSeed, uint256 delaySeed) external {
-        uint256 orderId = _findOrder(orderSeed, OrderState.Disputing);
-        if (orderId == 0) return;
+    function collectAsContractor(uint256 seed) external {
+        uint256 id = _randomOrder(seed);
+        if (id == 0) return;
+        Order memory o = core.getOrder(id);
+        uint256 prior = core.withdrawableOf(o.tokenAddr, o.contractor);
+        bool granted = core.contractorCanSettle(id);
+        vm.prank(o.contractor);
+        try core.settle(id, o.escrow) {
+            if (!granted) allocationMismatch = true;
+            _creditDelta(id, o, false, prior, o.escrow);
+            callCount_collectAsContractor++;
+            if (_isWallet(o.client) || _isWallet(o.contractor)) callCount_collectAsContractorWallet++;
+        } catch {}
+    }
 
-        Order memory order = core.getOrder(orderId);
-        if (order.state != OrderState.Disputing) return;
-
-        uint256 expiry = order.disputeStart + order.disSec;
+    function settleAfterExpiry(uint256 orderSeed, uint256 delaySeed) external {
+        uint256 id = _findOrder(orderSeed, OrderState.Disputing);
+        if (id == 0) return;
+        Order memory o = core.getOrder(id);
+        uint256 expiry = uint256(o.disputeStart) + o.disSec;
         if (block.timestamp < expiry) vm.warp(expiry + bound(delaySeed, 0, 3 days));
-
-        bytes memory data = _settleCalldata(orderId, bound(amountSeed, 0, order.escrow), order.client, order.contractor);
         callCount_lateSettleAttempt++;
-        (bool ok,) = address(core).call(data);
-        if (ok) {
-            ghost_lateSettleSucceeded = true;
-            return;
-        }
-
-        _forfeit(orderId);
+        vm.prank(o.client);
+        try core.settle(id, o.escrow) { ghost_lateSettleSucceeded = true; } catch {}
+        _forfeit(id);
     }
 
     function withdrawDonationAsGovernance(uint256 amountSeed, uint256 tokenChoice) external {
@@ -652,42 +720,6 @@ contract Handler is Test {
         try core.withdrawDonation(tokenAddr, caller, amount) {
             ghost_nonGovDonationWithdrawSucceeded = true;
         } catch {}
-    }
-
-    function _settleCalldata(uint256 orderId, uint256 amountToSeller, address proposer, address acceptor)
-        internal
-        view
-        returns (bytes memory)
-    {
-        uint256 nonce = core.nonces(orderId, proposer);
-        uint256 deadline = block.timestamp + 1 hours;
-        bytes32 digest = keccak256(
-            abi.encodePacked(
-                "\x19\x01",
-                core.DOMAIN_SEPARATOR(),
-                keccak256(
-                    abi.encode(
-                        core.SETTLEMENT_TYPEHASH(),
-                        orderId,
-                        core.getOrder(orderId).tokenAddr,
-                        amountToSeller,
-                        proposer,
-                        acceptor,
-                        nonce,
-                        deadline
-                    )
-                )
-            )
-        );
-        return abi.encodeCall(
-            core.settleWithSigs,
-            (orderId, amountToSeller, proposer, acceptor, nonce, deadline, _sign(proposer, digest), _sign(acceptor, digest))
-        );
-    }
-
-    function _sign(address signer, bytes32 digest) internal view returns (bytes memory) {
-        (uint8 v, bytes32 r, bytes32 s) = vm.sign(signingKey[signer], digest);
-        return abi.encodePacked(r, s, v);
     }
 
     /*//////////////////////////////////////////////////////////////

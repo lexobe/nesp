@@ -11,7 +11,7 @@ import {Order, OrderState, BalanceKind} from "../../CONTRACTS/core/Types.sol";
  * @dev Priority P1 invariants: INV.4, INV.8, INV.10, INV.11
  *
  * Test Coverage:
- * - INV.4: Single credit per order (prevent double-spend)
+ * - INV.4: A closed order cannot allocate its remainder twice
  * - INV.8: Global balance equality
  * - INV.10: Pull semantics (only withdraw() transfers funds)
  * - INV.11: Anchor immutability (client/contractor/tokenAddr)
@@ -26,20 +26,20 @@ contract InvariantsTest is BaseTest {
     );
 
     /*//////////////////////////////////////////////////////////////
-                        INV.4: SINGLE CREDIT PER ORDER
+                        INV.4: FINAL ALLOCATION ONCE
     //////////////////////////////////////////////////////////////*/
 
     /**
-     * @notice INV.4: Each order can only be credited once (prevent double-spend)
-     * @dev WP §4.1 INV.4: "一个订单只会被记账一次（防止双花）"
+     * @notice INV.4: Closing an order cannot repeat the final payout
+     * @dev 前序降价可以多次退差。终局只处置尚未分配的余额。
      *
      * Test Scenario:
-     * 1. Create order and settle via approveReceipt
+     * 1. Create order and settle via settle
      * 2. Verify BalanceCredited event emitted exactly once
-     * 3. Attempt to call approveReceipt again
+     * 3. Attempt to call settle again
      * 4. Verify revert with ErrInvalidState
      */
-    function test_INV4_SingleCreditPerOrder_ApproveReceipt() public {
+    function test_INV4_TerminalAllocation_ClientSettlement() public {
         // 1. Create order (ETH)
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
 
@@ -60,19 +60,21 @@ contract InvariantsTest is BaseTest {
             ESCROW_AMOUNT,
             BalanceKind.Payout
         );
+        uint256 expectedE1 = core.getOrder(orderId).escrow;
 
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE1);
 
         // Verify order is now Settled (terminal state)
         Order memory order = core.getOrder(orderId);
         assertEq(uint8(order.state), uint8(OrderState.Settled));
         assertEq(order.escrow, 0); // Escrow cleared
+        uint256 expectedE2 = core.getOrder(orderId).escrow;
 
         // 5. Attempt to approve again - should revert (INV.4 protection)
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE2);
 
         // 6. Verify balance credited only once
         uint256 contractorBalance = core.withdrawableOf(address(0), contractor);
@@ -83,7 +85,7 @@ contract InvariantsTest is BaseTest {
      * @notice INV.4: Forfeited order cannot be credited
      * @dev After timeoutForfeit, order cannot be settled or approved
      */
-    function test_INV4_SingleCreditPerOrder_ForfeitedOrderImmutable() public {
+    function test_INV4_TerminalAllocation_ForfeitedOrderImmutable() public {
         // 1. Create order
         uint256 orderId = _createAndDepositETH(ESCROW_AMOUNT);
 
@@ -91,6 +93,8 @@ contract InvariantsTest is BaseTest {
         vm.prank(contractor);
         core.acceptOrder(orderId);
 
+        vm.prank(contractor);
+        core.markReady(orderId);
         vm.prank(client);
         core.raiseDispute(orderId);
 
@@ -105,11 +109,12 @@ contract InvariantsTest is BaseTest {
         order = core.getOrder(orderId);
         assertEq(uint8(order.state), uint8(OrderState.Forfeited));
         assertEq(order.escrow, 0);
+        uint256 expectedE3 = core.getOrder(orderId).escrow;
 
         // 5. Attempt to approve receipt - should revert
         vm.prank(client);
         vm.expectRevert(NESPCore.ErrInvalidState.selector);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE3);
 
         // 6. Attempt to raise dispute - should revert
         vm.prank(client);
@@ -153,9 +158,10 @@ contract InvariantsTest is BaseTest {
         vm.prank(contractor);
         core.markReady(order1);
         _assertBalanceEquality(address(0));
+        uint256 expectedE4 = core.getOrder(order1).escrow;
 
         vm.prank(client);
-        core.approveReceipt(order1);
+        core.settle(order1, expectedE4);
         _assertBalanceEquality(address(0)); // Check after settlement
 
         // Order 2: Forfeited (credits forfeit pool)
@@ -166,6 +172,8 @@ contract InvariantsTest is BaseTest {
         core.acceptOrder(order2);
         _assertBalanceEquality(address(0));
 
+        vm.prank(contractor);
+        core.markReady(order2);
         vm.prank(client);
         core.raiseDispute(order2);
         _assertBalanceEquality(address(0));
@@ -188,7 +196,7 @@ contract InvariantsTest is BaseTest {
         _assertBalanceEquality(address(0));
 
         vm.prank(client);
-        core.cancelOrder(order4);
+        core.cancelOrder(order4, 0.5 ether);
         _assertBalanceEquality(address(0)); // Check after cancellation
 
         // Final state verification
@@ -235,9 +243,10 @@ contract InvariantsTest is BaseTest {
 
         vm.prank(contractor);
         core.markReady(order1);
+        uint256 expectedE5 = core.getOrder(order1).escrow;
 
         vm.prank(client);
-        core.approveReceipt(order1);
+        core.settle(order1, expectedE5);
 
         _assertBalanceEquality(address(token));
 
@@ -273,6 +282,8 @@ contract InvariantsTest is BaseTest {
         vm.prank(contractor);
         core.acceptOrder(orderId);
 
+        vm.prank(contractor);
+        core.markReady(orderId);
         vm.prank(client);
         core.raiseDispute(orderId);
 
@@ -302,7 +313,7 @@ contract InvariantsTest is BaseTest {
      * @dev WP §4.3 INV.10: "只有 withdraw() 会实际转账给用户"
      *
      * Test Scenario:
-     * 1. Settle an order via approveReceipt
+     * 1. Settle an order via settle
      * 2. Verify contractor balance increased internally
      * 3. Verify contractor's ETH balance unchanged (no push payment)
      * 4. Call withdraw()
@@ -319,9 +330,10 @@ contract InvariantsTest is BaseTest {
 
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE6 = core.getOrder(orderId).escrow;
 
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE6);
 
         // 2. Verify internal balance increased
         uint256 internalBalance = core.withdrawableOf(address(0), contractor);
@@ -359,9 +371,10 @@ contract InvariantsTest is BaseTest {
 
         vm.prank(contractor);
         core.markReady(orderId);
+        uint256 expectedE7 = core.getOrder(orderId).escrow;
 
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE7);
 
         // 2. Verify no automatic transfer
         assertEq(
@@ -455,10 +468,11 @@ contract InvariantsTest is BaseTest {
         vm.prank(contractor);
         core.markReady(orderId);
         _assertAnchorsUnchanged(orderId, anchorClient, anchorContractor, anchorToken);
+        uint256 expectedE8 = core.getOrder(orderId).escrow;
 
         // 4. Reviewing -> Settled
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE8);
         _assertAnchorsUnchanged(orderId, anchorClient, anchorContractor, anchorToken);
 
         // 5. Verify final state
@@ -480,7 +494,7 @@ contract InvariantsTest is BaseTest {
 
         // 2. Initialized -> Cancelled
         vm.prank(client);
-        core.cancelOrder(orderId);
+        core.cancelOrder(orderId, ESCROW_AMOUNT);
         _assertAnchorsUnchanged(orderId, anchorClient, anchorContractor, anchorToken);
 
         // 3. Verify final state
@@ -514,9 +528,10 @@ contract InvariantsTest is BaseTest {
         vm.prank(contractor);
         core.markReady(orderId);
         _assertAnchorsUnchanged(orderId, anchorClient, anchorContractor, anchorToken);
+        uint256 expectedE9 = core.getOrder(orderId).escrow;
 
         vm.prank(client);
-        core.approveReceipt(orderId);
+        core.settle(orderId, expectedE9);
         _assertAnchorsUnchanged(orderId, anchorClient, anchorContractor, anchorToken);
 
         // Final verification: tokenAddr still token

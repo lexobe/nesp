@@ -16,7 +16,7 @@ SKILL = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     try:
-        results = SKILL / "results"
+        results = SKILL / "results" / "issue25"
         results.mkdir(parents=True, exist_ok=True)
         code, text = run_forge(SKILL)
         (results / "forge.txt").write_text(text)
@@ -25,7 +25,7 @@ def main() -> None:
         if code == 0:
             print("verdict=pass")
             return
-        print("verdict=fail property. Counterexample is results/forge.txt.", file=sys.stderr)
+        print("verdict=fail property. Counterexample is results/issue25/forge.txt.", file=sys.stderr)
         sys.exit(1)
     except CheckFailure as exc:
         print(exc.message, file=sys.stderr)

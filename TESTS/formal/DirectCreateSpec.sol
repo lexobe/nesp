@@ -50,6 +50,8 @@ abstract contract AnyStateHarness is NESPCoreModel {
         _balances[token][who] = a;
     }
 
+    function envGrant(uint256 id, bool granted) external { _granted[id] = granted; }
+
     function envSetPaused(bool p) external {
         paused = p;
     }
@@ -147,10 +149,14 @@ contract SpecPartyPermissions is AnyStateHarness {
         assert(msg.sender == contractor);
     }
 
-    function proveApproveOnlyClient(uint256 orderId) external {
+    function proveAuthorizedSettlement(uint256 orderId, uint256 expectedE) external {
         address client = _orders[orderId].client;
-        approveReceipt(orderId);
-        assert(msg.sender == client);
+        address contractor = _orders[orderId].contractor;
+        bool granted = contractorCanSettle(orderId);
+        uint256 beforeE = _orders[orderId].escrow;
+        settle(orderId, expectedE);
+        assert(msg.sender == client || (msg.sender == contractor && granted));
+        assert(beforeE == expectedE && !_granted[orderId]);
     }
 
     function proveExtendDueOnlyClient(uint256 orderId, uint48 newDueSec) external {
@@ -165,18 +171,21 @@ contract SpecPartyPermissions is AnyStateHarness {
         assert(msg.sender == contractor);
     }
 
-    function proveDisputeOnlyParties(uint256 orderId) external {
+    function proveDisputeOnlyBuyerInReview(uint256 orderId) external {
         address client = _orders[orderId].client;
-        address contractor = _orders[orderId].contractor;
+        OrderState beforeState = _orders[orderId].state;
+        bool granted = _granted[orderId];
         raiseDispute(orderId);
-        assert(msg.sender == client || msg.sender == contractor);
+        assert(msg.sender == client && beforeState == OrderState.Reviewing);
+        assert(_granted[orderId] == granted);
     }
 
-    function proveCancelOnlyParties(uint256 orderId) external {
+    function proveCancelOnlyParties(uint256 orderId, uint256 expectedE) external {
         address client = _orders[orderId].client;
         address contractor = _orders[orderId].contractor;
-        cancelOrder(orderId);
+        cancelOrder(orderId, expectedE);
         assert(msg.sender == client || msg.sender == contractor);
+        assert(!_granted[orderId] && _orders[orderId].state == OrderState.Cancelled);
     }
 
     // WP §3.2 SIA4 (issue #11): the setter succeeds only for the client of an Initialized order and an input other
@@ -199,20 +208,21 @@ contract SpecPartyPermissions is AnyStateHarness {
 
 // The payout proofs, one entry point per contract. They hold for any order, however it was created. Before issue
 // #8 they were one contract, SpecForPayouts, whose
-// proveSettleCreditsOnlyParties(orderId, viaTimeout) ran timeoutSettle when viaTimeout and approveReceipt
+// proveSettleCreditsOnlyParties(orderId, viaTimeout) ran timeoutSettle when viaTimeout and settle
 // otherwise. Each function below keeps that function's reset, call and assertions verbatim and adds no
 // precondition; the two settle functions take viaTimeout == false and viaTimeout == true, so together they cover
 // exactly the original inputs. TESTS/formal/check_payouts_split.py checks this mapping against the pre-split
 // text. Splitting changes no reachable start state: every storage field these functions read can be set by the
 // AnyStateHarness env* setters, which every Spec contract here inherits.
 contract SpecCancelPayouts is AnyStateHarness {
-    function proveCancelRefundsClient(uint256 orderId) external {
+    function proveCancelRefundsClient(uint256 orderId, uint256 expectedE) external {
         address client = _orders[orderId].client;
         uint256 escrow = _orders[orderId].escrow;
         _resetGhosts();
-        cancelOrder(orderId);
+        cancelOrder(orderId, expectedE);
         assert(_orders[orderId].state == OrderState.Cancelled);
         assert(_orders[orderId].escrow == 0);
+        assert(expectedE == escrow && !_granted[orderId]);
         if (escrow == 0) {
             assert(modelCreditCount == 0);
         } else {
@@ -225,11 +235,12 @@ contract SpecCancelPayouts is AnyStateHarness {
 
 contract SpecApprovePayouts is AnyStateHarness {
     // proveSettleCreditsOnlyParties(orderId, viaTimeout = false)
-    function proveSettleCreditsOnlyPartiesViaApprove(uint256 orderId) external {
+    function proveSettleCreditsOnlyPartiesViaApprove(uint256 orderId, uint256 expectedE) external {
         _resetGhosts();
-        approveReceipt(orderId);
+        settle(orderId, expectedE);
         assert(modelCreditsOutsideParties == 0);
         assert(_orders[orderId].escrow == 0);
+        assert(!_granted[orderId] && _orders[orderId].state == OrderState.Settled);
     }
 }
 
@@ -240,5 +251,6 @@ contract SpecTimeoutPayouts is AnyStateHarness {
         timeoutSettle(orderId);
         assert(modelCreditsOutsideParties == 0);
         assert(_orders[orderId].escrow == 0);
+        assert(!_granted[orderId] && _orders[orderId].state == OrderState.Settled);
     }
 }
