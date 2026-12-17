@@ -1,0 +1,100 @@
+{
+  "label": "u3-extend-review-executing",
+  "action": {
+    "role": "contractor",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "extendReview(uint256,uint48)",
+    "args": [
+      "14",
+      "172800"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x340c1",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x7c52c80f537495af73039cc43e4edaede806b1816cb073c91aae77aa3dc8ea79",
+          "0x000000000000000000000000000000000000000000000000000000000000000e"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000015180000000000000000000000000000000000000000000000000000000000002a30000000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+        "blockHash": "0x797d7e334993aa22f752d9d228b7f0f5169c568ab06fd9c0ccb1e687d5a0c224",
+        "blockNumber": "0x4566b7f",
+        "blockTimestamp": "0x6b23500c",
+        "transactionHash": "0xf6a1ae36d568f0a8dd41c51094b37f33e4d8de95882322792c6d93aecba9341a",
+        "transactionIndex": "0x3",
+        "logIndex": "0x1",
+        "removed": false,
+        "blockTimestampMs": "0x1a281f0b138"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000000000200000000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000001000000000000000000008000000000000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0xf6a1ae36d568f0a8dd41c51094b37f33e4d8de95882322792c6d93aecba9341a",
+    "transactionIndex": "0x3",
+    "blockHash": "0x797d7e334993aa22f752d9d228b7f0f5169c568ab06fd9c0ccb1e687d5a0c224",
+    "blockNumber": "0x4566b7f",
+    "gasUsed": "0x8cec",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x16",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x24109b461",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x8beb68a",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 134,
+  "events": [
+    {
+      "event": "ReviewExtended",
+      "address": "core",
+      "args": {
+        "orderId": "14",
+        "oldRevSec": "86400",
+        "newRevSec": "172800",
+        "actor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "u3-extend-review-executing",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xce1dc4f9000000000000000000000000000000000000000000000000000000000000000e000000000000000000000000000000000000000000000000000000000002a300",
+    "block": 72772479,
+    "timestamp": 1797476364,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xf6a1ae36d568f0a8dd41c51094b37f33e4d8de95882322792c6d93aecba9341a",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x7c52c80f537495af73039cc43e4edaede806b1816cb073c91aae77aa3dc8ea79",
+          "0x000000000000000000000000000000000000000000000000000000000000000e"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000015180000000000000000000000000000000000000000000000000000000000002a30000000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events ReviewExtended (saw ReviewExtended)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

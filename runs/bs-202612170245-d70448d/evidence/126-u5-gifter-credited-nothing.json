@@ -1,0 +1,24 @@
+{
+  "label": "u5-gifter-credited-nothing",
+  "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+  "sig": "withdrawableOf(address,address)(uint256)",
+  "args": [
+    "0x0000000000000000000000000000000000000000",
+    "0x96211B8C00003070DA8740c280791774Ec0CAf7B"
+  ],
+  "result": "0",
+  "equals": "0",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view withdrawableOf(address,address)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x4ee629d3000000000000000000000000000000000000000000000000000000000000000000000000000000000000000096211b8c00003070da8740c280791774ec0caf7b",
+    "block": 72773008,
+    "timestamp": 1797476470,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
