@@ -263,3 +263,100 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   ForfeitPolicySet orderId=9 policy=1
   events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
   evidence: 063-k5-create.json
+[064 k5-set-lock] client setForfeitPolicy ok tx=0x9d84b548970aa23b31b7304a39b7f25ac02472875cf329e2f2e346bff5eef1e7 block=72771249 gas=35098
+  ForfeitPolicySet orderId=9 policy=2
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  evidence: 064-k5-set-lock.json
+[065 k5-contractor-reads-lock] order 9
+  state        Initialized, want Initialized: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[066 k5-client-sets-donate-first] client setForfeitPolicy ok tx=0xacea03e9a878a08e48ba08cec23370bad4cb1f12e5840f7efa5b9990413920c1 block=72771292 gas=35098
+  ForfeitPolicySet orderId=9 policy=1
+  events ForfeitPolicySet (saw ForfeitPolicySet): PASS
+  expect ForfeitPolicySet.policy=1: PASS
+  evidence: 066-k5-client-sets-donate-first.json
+[067 k5-accept-freezes-donate] contractor acceptOrder ok tx=0xcce8eb9a52d5f96a5038a0065df993c48ad341f7186290855c5a323abac07f86 block=72771322 gas=40012
+  Accepted orderId=9 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 067-k5-accept-freezes-donate.json
+[068 k5-frozen-donate] order 9
+  state        Executing, want Executing: PASS
+  forfeitPolicy Donate, want Donate: PASS
+[069 k5-ready] contractor markReady ok tx=0x204c34353df7b6335c803d42d21622e37fb2d8df83b06a4619f5d8bd96373691 block=72771366 gas=38131
+  ReadyMarked orderId=9 readyAt=1797476142
+  events ReadyMarked (saw ReadyMarked): PASS
+  evidence: 069-k5-ready.json
+[070 k5-dispute] client raiseDispute ok tx=0x4284525ec1923a3897c880f6f4d6ae3470af3eb2c980ac773271c0d7ef015c8c block=72771395 gas=40710
+  DisputeRaised orderId=9 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events DisputeRaised (saw DisputeRaised): PASS
+  evidence: 070-k5-dispute.json
+[071 s1-create] client createAndDeposit ok tx=0x51ff173bb2bad25abfe404dea4cef9639143b180cddd32515eeb99ec55175c0b block=72771425 gas=237971
+  OrderCreated orderId=10 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) dueSec=120 revSec=120 disSec=120 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  Transfer from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) to=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) value=1000000000000000000
+  EscrowDeposited orderId=10 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000000000 newEscrow=1000000000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=10 policy=1
+  evidence: 071-s1-create.json
+[072 s1-accept] contractor acceptOrder ok tx=0xbfb9972d3064524350f6deae48c340bea7ab5ea4ea6eeda671b44930f194d991 block=72771456 gas=40012
+  Accepted orderId=10 escrow=1000000000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 072-s1-accept.json
+[073 s1-ready] contractor markReady ok tx=0x581e2454507498761d099319b2b23825c2a9b95d4939fadb09156a4d61e77b06 block=72771485 gas=38131
+  ReadyMarked orderId=10 readyAt=1797476165
+  events ReadyMarked (saw ReadyMarked): PASS
+  evidence: 073-s1-ready.json
+[074 s1-dispute] client raiseDispute ok tx=0x259ee5c7309ad9007d91050eabc6b6268ea5d1c1e1ee9b231fdce6048f6f0092 block=72771514 gas=40710
+  DisputeRaised orderId=10 by=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client)
+  events DisputeRaised (saw DisputeRaised): PASS
+  evidence: 074-s1-dispute.json
+[075 create-unassigned] client createOrder ok tx=0x77583fa30008aabc8da7f024dffd455c60a4f6f8c0f79ccc2566c753d4e45c51 block=72771547 gas=151814
+  OrderCreated orderId=11 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x0000000000000000000000000000000000000000(ETH/zero) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0x0000000000000000000000000000000000000000(ETH/zero) feeBps=0
+  ForfeitPolicySet orderId=11 policy=1
+  events OrderCreated,ForfeitPolicySet (saw OrderCreated,ForfeitPolicySet): PASS
+  evidence: 075-create-unassigned.json
+[076 create-unassigned-order] order 11
+  contractor   0x0000000000000000000000000000000000000000(ETH/zero), want 0x0000000000000000000000000000000000000000: PASS
+  escrow       0, want 0: PASS
+  state        Initialized, want Initialized: PASS
+[077 cancel-unassigned-empty] client cancelOrder ok tx=0xea6d8cc934e42c324f059f54a55c58e102057097d97a1f79a100e055d63bed21 block=72771591 gas=38815
+  Cancelled orderId=11 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) previousState=Initialized refund=0 viaDecrease=False
+  events Cancelled (saw Cancelled): PASS
+  evidence: 077-cancel-unassigned-empty.json
+[078 create-self-dealing] client createOrder REVERT ErrSelfDealing tx=0x695e65ab40b21f4823743ef3f77a635bc43887fecebcadbcc346f36c95122082 block=72771619
+  expected revert ErrSelfDealing: PASS
+  mined and reverted in block 72771619: PASS
+  not out of gas (25447 of 1500000): PASS
+  evidence: 078-create-self-dealing.json
+[079 create-fee-over-100pct] client createOrder REVERT ErrUnauthorized tx=0xbe072b93729e93592374fabc8452652074c1e97cb21f765dd89820ae2c03a20c block=72771648
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72771648: PASS
+  not out of gas (25851 of 1500000): PASS
+  evidence: 079-create-fee-over-100pct.json
+[080 direct-eth-to-core] outsider - ok tx=0x0abc5c5b18b6782b39df5fe21f98e7dd29d5df6e86f7f94ea239056ccb6c0ec0 block=72771678 gas=21055
+  evidence: 080-direct-eth-to-core.json
+[081 u1-create] client createAndDeposit ok tx=0x07203c31d86d73638c6173391ea85918ad38c4b726434a30ac58cc0af31b6d0a block=72771707 gas=203402
+  OrderCreated orderId=12 client=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) contractor=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) dueSec=86400 revSec=86400 disSec=604800 feeRecipient=0xf437675214dbbfd8ed937a6ed3231a914745e4f7(feeto) feeBps=250
+  EscrowDeposited orderId=12 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  ForfeitPolicySet orderId=12 policy=1
+  events OrderCreated,EscrowDeposited,ForfeitPolicySet (saw OrderCreated,EscrowDeposited,ForfeitPolicySet): PASS
+  evidence: 081-u1-create.json
+[082 u1-accept] contractor acceptOrder ok tx=0xde9abc0d63934e14a0b7f36ad6957688fd6ba1b4e92e98d33e73aae76fb2f900 block=72771738 gas=40012
+  Accepted orderId=12 escrow=1000000000000
+  events Accepted (saw Accepted): PASS
+  evidence: 082-u1-accept.json
+[083 u1-outsider-approve] outsider settle REVERT ErrUnauthorized tx=0xec9c7f7f8e5b94c9a3953f4963025e50f10ddfb70d1048143aa9488138ac380b block=72771766
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72771766: PASS
+  not out of gas (35926 of 1500000): PASS
+  evidence: 083-u1-outsider-approve.json
+[084 u1-approve-executing] client settle ok tx=0xcd8d4674421563120e4c13a54ef89b1ad9d3b8901ac28b5c29b9ac47d633d668 block=72771796 gas=91968
+  BalanceCredited orderId=12 to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=975000000000 kind=Payout
+  BalanceCredited orderId=12 to=0xf437675214dbbfd8ed937a6ed3231a914745e4f7(feeto) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=25000000000 kind=Fee
+  Settled orderId=12 amountToSeller=1000000000000 escrow=1000000000000 actor=Client
+  events BalanceCredited,BalanceCredited,Settled (saw BalanceCredited,BalanceCredited,Settled): PASS
+  expect Settled.actor=Client: PASS
+  evidence: 084-u1-approve-executing.json
+[085 u1-fee-credited] withdrawableOf 0x0000000000000000000000000000000000000000 0xf437675214dBbFD8ed937A6eD3231a914745e4f7 = 25000000000 [2.5e10], want 25000000000: PASS
+[086 u1-feeto-withdraw] feeto withdraw ok tx=0x05324cc9f1f83da080db6bd9956ebeaf03d28c919592029c5ccdb8b04404a6e6 block=72771840 gas=33160
+  BalanceWithdrawn to=0xf437675214dbbfd8ed937a6ed3231a914745e4f7(feeto) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=25000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  evidence: 086-u1-feeto-withdraw.json

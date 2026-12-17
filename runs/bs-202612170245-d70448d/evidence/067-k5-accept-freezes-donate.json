@@ -1,0 +1,97 @@
+{
+  "label": "k5-accept-freezes-donate",
+  "action": {
+    "role": "contractor",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "acceptOrder(uint256)",
+    "args": [
+      "9"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x5d5372",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xb76abbe4f718d3a5437da4640abcd02e3a2e2975873bd4b168d55f8df507780b",
+          "0x0000000000000000000000000000000000000000000000000000000000000009"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000e8d4a51000",
+        "blockHash": "0xe4d82f8ec9e64464ac0efc2edba4310e2284c35b90a9a77126765dc16406ea19",
+        "blockNumber": "0x45666fa",
+        "blockTimestamp": "0x6b234f25",
+        "transactionHash": "0xcce8eb9a52d5f96a5038a0065df993c48ad341f7186290855c5a323abac07f86",
+        "transactionIndex": "0x8",
+        "logIndex": "0x24",
+        "removed": false,
+        "blockTimestampMs": "0x1a281ed2950"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000200000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000001000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000004000000000000000000000000000800000",
+    "transactionHash": "0xcce8eb9a52d5f96a5038a0065df993c48ad341f7186290855c5a323abac07f86",
+    "transactionIndex": "0x8",
+    "blockHash": "0xe4d82f8ec9e64464ac0efc2edba4310e2284c35b90a9a77126765dc16406ea19",
+    "blockNumber": "0x45666fa",
+    "gasUsed": "0x9c4c",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x19",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x387cc236e",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0xdb26e18",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 123,
+  "events": [
+    {
+      "event": "Accepted",
+      "address": "core",
+      "args": {
+        "orderId": "9",
+        "escrow": "1000000000000"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "k5-accept-freezes-donate",
+    "from": "0x44a77F4efb6449f12D6fd899e64F16Ba09a3F252",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0xef18e9ed0000000000000000000000000000000000000000000000000000000000000009",
+    "block": 72771322,
+    "timestamp": 1797476133,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xcce8eb9a52d5f96a5038a0065df993c48ad341f7186290855c5a323abac07f86",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0xb76abbe4f718d3a5437da4640abcd02e3a2e2975873bd4b168d55f8df507780b",
+          "0x0000000000000000000000000000000000000000000000000000000000000009"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000e8d4a51000"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events Accepted (saw Accepted)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}

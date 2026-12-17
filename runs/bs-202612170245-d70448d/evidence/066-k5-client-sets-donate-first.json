@@ -1,0 +1,102 @@
+{
+  "label": "k5-client-sets-donate-first",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "sig": "setForfeitPolicy(uint256,uint8)",
+    "args": [
+      "9",
+      "1"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x6bbbf",
+    "logs": [
+      {
+        "address": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x08ae2235353aed75b9b5eeebb6a2a0371e8d79a573ff0f7236150fa377fd78d2",
+          "0x0000000000000000000000000000000000000000000000000000000000000009"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "blockHash": "0xc52b57d6ba7f83b393f69a112abc2c50647d6acfadeb0ceeecff527eb2f82a56",
+        "blockNumber": "0x45666dc",
+        "blockTimestamp": "0x6b234f1f",
+        "transactionHash": "0xacea03e9a878a08e48ba08cec23370bad4cb1f12e5840f7efa5b9990413920c1",
+        "transactionIndex": "0x4",
+        "logIndex": "0x5",
+        "removed": false,
+        "blockTimestampMs": "0x1a281ed11e0"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000000000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000001000000000000000000000001000000000000000000002000000000000000000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000800000",
+    "transactionHash": "0xacea03e9a878a08e48ba08cec23370bad4cb1f12e5840f7efa5b9990413920c1",
+    "transactionIndex": "0x4",
+    "blockHash": "0xc52b57d6ba7f83b393f69a112abc2c50647d6acfadeb0ceeecff527eb2f82a56",
+    "blockNumber": "0x45666dc",
+    "gasUsed": "0x891a",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "contractAddress": null,
+    "l1GasPrice": "0x19",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0x3b1462d38",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0xe535883",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 238,
+  "events": [
+    {
+      "event": "ForfeitPolicySet",
+      "address": "core",
+      "args": {
+        "orderId": "9",
+        "policy": "1"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "k5-client-sets-donate-first",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x9818401100000000000000000000000000000000000000000000000000000000000000090000000000000000000000000000000000000000000000000000000000000001",
+    "block": 72771292,
+    "timestamp": 1797476127,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0xacea03e9a878a08e48ba08cec23370bad4cb1f12e5840f7efa5b9990413920c1",
+    "logs": [
+      {
+        "emitter": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+        "topics": [
+          "0x08ae2235353aed75b9b5eeebb6a2a0371e8d79a573ff0f7236150fa377fd78d2",
+          "0x0000000000000000000000000000000000000000000000000000000000000009"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000001"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events ForfeitPolicySet (saw ForfeitPolicySet)",
+      "pass": true
+    },
+    {
+      "check": "expect ForfeitPolicySet.policy=1",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
