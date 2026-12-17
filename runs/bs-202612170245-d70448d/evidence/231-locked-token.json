@@ -1,0 +1,23 @@
+{
+  "label": "locked-token",
+  "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+  "sig": "lockedForfeitBalance(address)(uint256)",
+  "args": [
+    "0xe704eb055d6db3606ecc70de0a155330a3123e33"
+  ],
+  "result": "1000000000000000000 [1e18]",
+  "equals": "1000000000000000000",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view lockedForfeitBalance(address)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x5b250a3c000000000000000000000000e704eb055d6db3606ecc70de0a155330a3123e33",
+    "block": 72775713,
+    "timestamp": 1797477011,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000"
+  }
+}

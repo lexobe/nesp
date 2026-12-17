@@ -1,0 +1,23 @@
+{
+  "label": "donation-eth-drained",
+  "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+  "sig": "donationBalance(address)(uint256)",
+  "args": [
+    "0x0000000000000000000000000000000000000000"
+  ],
+  "result": "0",
+  "equals": "0",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view donationBalance(address)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x3b8a5e270000000000000000000000000000000000000000000000000000000000000000",
+    "block": 72775870,
+    "timestamp": 1797477042,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

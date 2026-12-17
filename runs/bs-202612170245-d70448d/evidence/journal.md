@@ -930,3 +930,85 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   events Forfeited (saw Forfeited): PASS
   expect Forfeited.amount=1000000000000: PASS
   evidence: 222-k1-forfeit-lock.json
+[223 k2-forfeit-lock] outsider timeoutForfeit ok tx=0x3b3fe0fc26867d2693c5ca7674649440c4f6261520ed40c8f343f70a214d7a1c block=72775538 gas=60360
+  Forfeited orderId=7 tokenAddr=0xe704eb055d6db3606ecc70de0a155330a3123e33(token) amount=1000000000000000000
+  events Forfeited (saw Forfeited): PASS
+  evidence: 223-k2-forfeit-lock.json
+[224 k5-forfeit-donate] outsider timeoutForfeit ok tx=0x1fc8bf9cc1be8a1b7c5131a26615cc146157b8852e0369788463d622619fd272 block=72775567 gas=43247
+  Forfeited orderId=9 tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events Forfeited (saw Forfeited): PASS
+  expect Forfeited.amount=1000000000000: PASS
+  evidence: 224-k5-forfeit-donate.json
+[225 k1-final] order 6
+  state        Forfeited, want Forfeited: PASS
+  escrow       0, want 0: PASS
+  forfeitPolicy Lock, want Lock: PASS
+[226 k5-final] order 9
+  state        Forfeited, want Forfeited: PASS
+  escrow       0, want 0: PASS
+  forfeitPolicy Donate, want Donate: PASS
+[227 donation-eth] donationBalance 0x0000000000000000000000000000000000000000 = 2000000000000 [2e12], want 2000000000000: PASS
+[228 donation-skim] donationBalance 0x2b0bb637c292a982dda26da20009f4900f04c9a2 = 1000000000000000000 [1e18], want 1000000000000000000: PASS
+[229 donation-token-empty] donationBalance 0xe704eb055d6db3606ecc70de0a155330a3123e33 = 0, want 0: PASS
+[230 locked-eth] lockedForfeitBalance 0x0000000000000000000000000000000000000000 = 1000000000000 [1e12], want 1000000000000: PASS
+[231 locked-token] lockedForfeitBalance 0xe704eb055d6db3606ecc70de0a155330a3123e33 = 1000000000000000000 [1e18], want 1000000000000000000: PASS
+[232 outsider-withdraw-donation] outsider withdrawDonation REVERT ErrUnauthorized tx=0xabf1d46e7768e6bcf6aeb453579a852b7b7311c5940cd56981de51e47d2e122d block=72775728
+  expected revert ErrUnauthorized: PASS
+  mined and reverted in block 72775728: PASS
+  not out of gas (29349 of 1500000): PASS
+  evidence: 232-outsider-withdraw-donation.json
+[233 withdraw-donation-zero] gov withdrawDonation REVERT ErrZeroAmount tx=0x2acbf6cca576582d3c371f6d3473b247bada25f0c991203f757208b25cb2c408 block=72775757
+  expected revert ErrZeroAmount: PASS
+  mined and reverted in block 72775757: PASS
+  not out of gas (29383 of 1500000): PASS
+  evidence: 233-withdraw-donation-zero.json
+[234 withdraw-donation-too-much] gov withdrawDonation REVERT ErrInsufficientDonation tx=0x4a02a94b2fb6fc92bc237c3a53989ccae829b8c96fda38b67726ab7dc7773b84 block=72775786
+  expected revert ErrInsufficientDonation: PASS
+  mined and reverted in block 72775786: PASS
+  not out of gas (31667 of 1500000): PASS
+  evidence: 234-withdraw-donation-too-much.json
+[235 withdraw-donation-to-rejector] gov withdrawDonation REVERT ETH transfer failed tx=0x90daab077437a415fccc2945d1c34b732505aa5d358a85cd9d3b67ee7ce57ca4 block=72775814
+  expected revert ETH transfer failed: PASS
+  mined and reverted in block 72775814: PASS
+  not out of gas (44413 of 1500000): PASS
+  evidence: 235-withdraw-donation-to-rejector.json
+[236 withdraw-donation-eth] gov withdrawDonation ok tx=0xf58520b8c1688ce4046966a1f181b91395282da48cda31355d6beb615a5ef010 block=72775844 gas=38832
+  DonationWithdrawn tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) to=0xf437675214dbbfd8ed937a6ed3231a914745e4f7(feeto) amount=2000000000000 actor=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov)
+  events DonationWithdrawn (saw DonationWithdrawn): PASS
+  evidence: 236-withdraw-donation-eth.json
+[237 donation-eth-drained] donationBalance 0x0000000000000000000000000000000000000000 = 0, want 0: PASS
+[238 withdraw-donation-locked-eth] gov withdrawDonation REVERT ErrInsufficientDonation tx=0x45fd797b365d9e372863977536e9be07edb3f0d732277e0acf719d6e98b75c7e block=72775886
+  expected revert ErrInsufficientDonation: PASS
+  mined and reverted in block 72775886: PASS
+  not out of gas (31607 of 1500000): PASS
+  evidence: 238-withdraw-donation-locked-eth.json
+[239 withdraw-donation-locked-token] gov withdrawDonation REVERT ErrInsufficientDonation tx=0x12779013764d89a509e53ac270c7296e6e3baf28eee2bd6b4fab2b4fb85ede67 block=72775916
+  expected revert ErrInsufficientDonation: PASS
+  mined and reverted in block 72775916: PASS
+  not out of gas (31847 of 1500000): PASS
+  evidence: 239-withdraw-donation-locked-token.json
+[240 locked-eth-stays] lockedForfeitBalance 0x0000000000000000000000000000000000000000 = 1000000000000 [1e12], want 1000000000000: PASS
+[241 skim-extra-out-again] gov configure ok tx=0xcf742e59bebd6cd365b1261ab05e5de1f67249cdfd121caab3776b96798e1e8e block=72775961 gas=27394
+  evidence: 241-skim-extra-out-again.json
+[242 withdraw-donation-extra-out] gov withdrawDonation REVERT Fee-on-transfer not supported tx=0x696053bc84dbab9aef823241ac1b2f6e45c991489fab51368b9b66810ea61b9f block=72775990
+  expected revert Fee-on-transfer not supported: PASS
+  mined and reverted in block 72775990: PASS
+  not out of gas (97177 of 1500000): PASS
+  evidence: 242-withdraw-donation-extra-out.json
+[243 skim-plain-last] gov configure ok tx=0x912f08a5c8772cff1e336a80290f28a53d7c0ea008af1ee1399c72dd64a0ca09 block=72776020 gas=27382
+  evidence: 243-skim-plain-last.json
+[244 withdraw-donation-skim] gov withdrawDonation ok tx=0xd9e366c59d0c65570272bf9b39f5c994d32afc14cc07dcacf50ec7ef7b8b94cb block=72776051 gas=71690
+  Transfer from=0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c(core) to=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov) value=500000000000000000
+  DonationWithdrawn tokenAddr=0x2b0bb637c292a982dda26da20009f4900f04c9a2(skim) to=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov) amount=500000000000000000 actor=0xf78137cdb920bf021ffce964bf4d48e729991dca(gov)
+  evidence: 244-withdraw-donation-skim.json
+[245 client-withdraw-eth] client withdraw ok tx=0x5d516f9ef9d4e49cbe31205d396552e9e12cd6ac4ead2b0dbbe79a741eaa4532 block=72776081 gas=33160
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=6000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  evidence: 245-client-withdraw-eth.json
+[246 contractor-withdraw-eth] contractor withdraw ok tx=0x8e22391447d5a6bf095b87fe511368b5437de70d8122142c2f66c9ada6d2d1f0 block=72776111 gas=33160
+  BalanceWithdrawn to=0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=3275000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+  evidence: 246-contractor-withdraw-eth.json
+[247 t3-final] order 3
+  state        Settled, want Settled: PASS
+  escrow       0, want 0: PASS

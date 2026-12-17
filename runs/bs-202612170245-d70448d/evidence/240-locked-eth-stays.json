@@ -1,0 +1,23 @@
+{
+  "label": "locked-eth-stays",
+  "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+  "sig": "lockedForfeitBalance(address)(uint256)",
+  "args": [
+    "0x0000000000000000000000000000000000000000"
+  ],
+  "result": "1000000000000 [1e12]",
+  "equals": "1000000000000",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view lockedForfeitBalance(address)",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x5b250a3c0000000000000000000000000000000000000000000000000000000000000000",
+    "block": 72775944,
+    "timestamp": 1797477057,
+    "ok": true,
+    "ret": "0x000000000000000000000000000000000000000000000000000000e8d4a51000"
+  }
+}
