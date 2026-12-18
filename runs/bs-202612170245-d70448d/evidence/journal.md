@@ -1482,3 +1482,19 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   evidence: 346-rp-payout.json
 [347 core2-pause-eta] call pauseEta()(uint256)  -> 1797563294 [1.797e9]
 [recover] 0 unrecorded transaction(s) since block 72779296: []
+[348 wait] until 1797563294, block time 1797562707 -> 1797563295
+[349 core2-execute-pause] outsider executePause ok tx=0x1bf3be6cb096625209e8ec33d7961fed6190ee886ae7463e1da890a48e26a6b2 block=73207149 gas=28146
+  PauseExecuted paused=True actor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events PauseExecuted (saw PauseExecuted): PASS
+  evidence: 349-core2-execute-pause.json
+[350 core2-paused] paused  = true, want true: PASS
+[351 core2-create-while-paused] client createOrder REVERT ErrPaused tx=0xa8788323b27b460d7bfb813e352dd86fe357df977122ad53517b3d5de3883ef3 block=73207191
+  expected revert ErrPaused: PASS
+  mined and reverted in block 73207191: PASS
+  not out of gas (25407 of 1500000): PASS
+  evidence: 351-core2-create-while-paused.json
+[352 core2-deposit-while-paused] client depositEscrow REVERT ErrPaused tx=0x717f5592c35b94944311e962ad121980adbd3696fd200a589cb3fc622fbc1e4b block=73207219
+  expected revert ErrPaused: PASS
+  mined and reverted in block 73207219: PASS
+  not out of gas (31168 of 1500000): PASS
+  evidence: 352-core2-deposit-while-paused.json
