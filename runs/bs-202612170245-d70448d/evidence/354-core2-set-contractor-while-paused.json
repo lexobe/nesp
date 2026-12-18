@@ -1,0 +1,103 @@
+{
+  "label": "core2-set-contractor-while-paused",
+  "action": {
+    "role": "client",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+    "sig": "setContractor(uint256,address)",
+    "args": [
+      "1",
+      "0x96211B8C00003070DA8740c280791774Ec0CAf7B"
+    ],
+    "value": null
+  },
+  "receipt": {
+    "type": "0x2",
+    "status": "0x1",
+    "cumulativeGasUsed": "0x5417bd",
+    "logs": [
+      {
+        "address": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b"
+        ],
+        "data": "0x",
+        "blockHash": "0xa0360c71c2295cbe61f9139f320c0b66d30b7b723a4af59d15eddc4f7583d104",
+        "blockNumber": "0x45d0ded",
+        "blockTimestamp": "0x6b24a3bc",
+        "transactionHash": "0x3eb646bdb83799c27dcb31d0da902081b90b1ce2c1b41d04325dfc07c6f724af",
+        "transactionIndex": "0x3",
+        "logIndex": "0x16",
+        "removed": false,
+        "blockTimestampMs": "0x1a2871f9728"
+      }
+    ],
+    "logsBloom": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200000010000000000040000000080000000000000000000000000000000000000040000000000000000000000000080400000000000000000000000000000000000000000800000000000000000000001000000080000000000000000000000000000000000000000000000000000000000000000000000000000000080400000000000000000000000000000000000800000000002000000000000000000000000000000000000000040000000000000000000000000000000000000000000000000000000000000000000",
+    "transactionHash": "0x3eb646bdb83799c27dcb31d0da902081b90b1ce2c1b41d04325dfc07c6f724af",
+    "transactionIndex": "0x3",
+    "blockHash": "0xa0360c71c2295cbe61f9139f320c0b66d30b7b723a4af59d15eddc4f7583d104",
+    "blockNumber": "0x45d0ded",
+    "gasUsed": "0x8cac",
+    "effectiveGasPrice": "0x5b8d80",
+    "blobGasUsed": "0xae38",
+    "from": "0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7",
+    "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+    "contractAddress": null,
+    "l1GasPrice": "0x3bda9",
+    "l1GasUsed": "0x640",
+    "l1Fee": "0xe72c9",
+    "l1BaseFeeScalar": "0x44d",
+    "l1BlobBaseFee": "0x1e7d",
+    "l1BlobBaseFeeScalar": "0xa118b",
+    "daFootprintGasScalar": "0x1be"
+  },
+  "nonce": 345,
+  "events": [
+    {
+      "event": "ContractorSet",
+      "address": "core2",
+      "args": {
+        "orderId": "1",
+        "previousContractor": "0x44a77f4efb6449f12d6fd899e64f16ba09a3f252(contractor)",
+        "newContractor": "0x96211b8c00003070da8740c280791774ec0caf7b(outsider)"
+      }
+    }
+  ],
+  "error": null,
+  "outcome": "ok",
+  "replay": {
+    "kind": "tx",
+    "label": "core2-set-contractor-while-paused",
+    "from": "0x5eB349a9aC0AE85FeC62C51A05C79390C8D7b7F7",
+    "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+    "value": "0",
+    "data": "0xe357b0d5000000000000000000000000000000000000000000000000000000000000000100000000000000000000000096211b8c00003070da8740c280791774ec0caf7b",
+    "block": 73207277,
+    "timestamp": 1797563324,
+    "ok": true,
+    "ret": "0x",
+    "tx": "0x3eb646bdb83799c27dcb31d0da902081b90b1ce2c1b41d04325dfc07c6f724af",
+    "logs": [
+      {
+        "emitter": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+        "topics": [
+          "0x6f8c85c1833e182f9a5f7d7f38b304c37cdac6cf51642342e35eed5b044f034a",
+          "0x0000000000000000000000000000000000000000000000000000000000000001",
+          "0x00000000000000000000000044a77f4efb6449f12d6fd899e64f16ba09a3f252",
+          "0x00000000000000000000000096211b8c00003070da8740c280791774ec0caf7b"
+        ],
+        "data": "0x"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "check": "events ContractorSet (saw ContractorSet)",
+      "pass": true
+    }
+  ],
+  "pass": true
+}
