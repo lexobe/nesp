@@ -1,1 +1,8 @@
 [360 core2-unpause-eta] resumed from evidence: PASS
+[361 wait] until 1797649744, block time 1797649519 -> 1797649745
+[362 core2-execute-unpause] outsider executePause ok tx=0x4e3f20cdee93fa09d8e1b8514cf090e97535672f8b7c961caac451d701133da9 block=73639397 gas=26357
+  PauseExecuted paused=False actor=0x96211b8c00003070da8740c280791774ec0caf7b(outsider)
+  events PauseExecuted (saw PauseExecuted): PASS
+[363 core2-unpaused] paused  = false, want false: PASS
+[364 core2-no-pending-eta] pauseEta  = 0, want 0: PASS
+[365 core2-no-pending-flag] pendingPause  = false, want false: PASS

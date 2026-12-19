@@ -36,7 +36,7 @@
     "client": 347,
     "contractor": 179,
     "newgov": 17,
-    "outsider": 184,
+    "outsider": 185,
     "feeto": 8
   },
   "attach_block": 72768549,
@@ -1917,6 +1917,12 @@
       "nonce": 183,
       "hash": "0x10338cea1f96ba9ab3be98aa8734ebcb160d75bf46f6cf6810eb50ddc68ceda9",
       "block": 73207404
+    },
+    "core2-execute-unpause": {
+      "role": "outsider",
+      "nonce": 184,
+      "hash": "0x4e3f20cdee93fa09d8e1b8514cf090e97535672f8b7c961caac451d701133da9",
+      "block": 73639397
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",
