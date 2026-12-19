@@ -1,0 +1,21 @@
+{
+  "label": "core2-final-governance",
+  "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+  "sig": "governance()(address)",
+  "args": [],
+  "result": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+  "equals": "0x91dD932de72414e6f0A510eF17695e6a2Ce63077",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view governance()",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x9e4e614cdbc752c3a44edda72f9ca303b3ae5dc2",
+    "value": "0",
+    "data": "0x5aa6e675",
+    "block": 73639461,
+    "timestamp": 1797649761,
+    "ok": true,
+    "ret": "0x00000000000000000000000091dd932de72414e6f0a510ef17695e6a2ce63077"
+  }
+}

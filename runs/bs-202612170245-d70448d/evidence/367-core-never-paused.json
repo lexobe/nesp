@@ -1,0 +1,21 @@
+{
+  "label": "core-never-paused",
+  "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+  "sig": "paused()(bool)",
+  "args": [],
+  "result": "false",
+  "equals": "false",
+  "pass": true,
+  "replay": {
+    "kind": "view",
+    "label": "view paused()",
+    "from": "0x0000000000000000000000000000000000000000",
+    "to": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
+    "value": "0",
+    "data": "0x5c975abb",
+    "block": 73639474,
+    "timestamp": 1797649763,
+    "ok": true,
+    "ret": "0x0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

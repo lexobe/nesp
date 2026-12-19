@@ -6,3 +6,19 @@
 [363 core2-unpaused] paused  = false, want false: PASS
 [364 core2-no-pending-eta] pauseEta  = 0, want 0: PASS
 [365 core2-no-pending-flag] pendingPause  = false, want false: PASS
+[366 core2-final-governance] governance  = 0x91dD932de72414e6f0A510eF17695e6a2Ce63077, want 0x91dD932de72414e6f0A510eF17695e6a2Ce63077: PASS
+[367 core-never-paused] paused  = false, want false: PASS
+[368 core-final-governance] governance  = 0xf78137cDb920BF021ffCe964bf4D48E729991DCA, want 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: PASS
+[369 core2-deposit-after-unpause] client depositEscrow ok tx=0xed1ea8826017d459f44a3821addd06c2bdab7c3206aa62fa81dca21163421d8f block=73639503 gas=55578
+  EscrowDeposited orderId=1 from=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) amount=1000000000000 newEscrow=1000000000000 via=0x0000000000000000000000000000000000000000(ETH/zero)
+  events EscrowDeposited (saw EscrowDeposited): PASS
+  expect EscrowDeposited.newEscrow=1000000000000: PASS
+[370 core2-client-cancel-after-unpause] client cancelOrder ok tx=0x7cdd682f10d91ba7f55133f4f41277d2cbe66625f699c567fae85722a376e70f block=73639531 gas=62030
+  BalanceCredited orderId=1 to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000 kind=Refund
+  Cancelled orderId=1 cancelledBy=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) previousState=Initialized refund=1000000000000 viaDecrease=False
+  events BalanceCredited,Cancelled (saw BalanceCredited,Cancelled): PASS
+  expect BalanceCredited.amount=1000000000000: PASS
+[371 core2-client-withdraw-after-unpause] client withdraw ok tx=0xc247f1a4bf511f4998558f73ad0477dbb342e536d68b1cc09eb6b20f6572a419 block=73639559 gas=33160
+  BalanceWithdrawn to=0x5eb349a9ac0ae85fec62c51a05c79390c8d7b7f7(client) tokenAddr=0x0000000000000000000000000000000000000000(ETH/zero) amount=1000000000000
+  events BalanceWithdrawn (saw BalanceWithdrawn): PASS
+onchain-coverage part c: 0 failed step(s)
