@@ -1,0 +1,1 @@
+testnet-bs-202612170245-d70448d.json orders 33 adjustments 6 settlement actors {0: 7, 1: 1, 2: 1} outcomes {'cancel-empty': 3, 'paid': 8, 'cancel': 11, 'zero-cut': 1, 'forfeit': 5, 'forfeit-empty': 1, 'free': 1}

@@ -646,7 +646,7 @@
           }
         }
       },
-      "stage": "part-c",
+      "stage": "replayed",
       "status": "running",
       "started": "2026-12-17T02:46:11+00:00",
       "attempts": {},
@@ -674,6 +674,12 @@
           "at": "2026-12-19T03:09:43+00:00",
           "actions_run": "https://github.com/lexobe/nesp/actions/runs/50435327288",
           "note": "journey part c passed (journey-c-20261219T110517.log)"
+        },
+        {
+          "stage": "replayed",
+          "at": "2026-12-19T03:09:55+00:00",
+          "actions_run": "https://github.com/lexobe/nesp/actions/runs/50435327288",
+          "note": "replay under forge coverage: | Total                                  | 95.25% (281/295)  | 95.86% (347/362)  | 94.78% (109/115)  | 93.48% (43/46)  |"
         }
       ],
       "jobs": [
@@ -704,7 +710,7 @@
       ],
       "issue": 25,
       "audit_start_block": 72768525,
-      "updated": "2026-12-19T03:09:43+00:00",
+      "updated": "2026-12-19T03:09:55+00:00",
       "contracts": {
         "core": "0x17efa5cc7c4f41ee78248cf1160acc0c4b485b6c",
         "token": "0xe704eb055d6db3606ecc70de0a155330a3123e33",
@@ -795,12 +801,18 @@
         ]
       },
       "event": {
-        "key": "bs-202612170245-d70448d:stage:part-c",
-        "summary": "journey part c passed (journey-c-20261219T110517.log)",
-        "at": "2026-12-19T03:09:43+00:00",
+        "key": "bs-202612170245-d70448d:stage:replayed",
+        "summary": "replay under forge coverage: | Total                                  | 95.25% (281/295)  | 95.86% (347/362)  | 94.78% (109/115)  | 93.48% (43/46)  |",
+        "at": "2026-12-19T03:09:55+00:00",
         "actions_run": "https://github.com/lexobe/nesp/actions/runs/50435327288"
+      },
+      "replay": {
+        "export": "export-replay: 373 steps (310 transactions, 106 mined reverts), runtime code of 9 contracts matches the build -> /tmp/nesp-runner/_work/nesp/nesp/TESTS/onchain/runs/testnet-bs-202612170245-d70448d.json",
+        "core": "| CONTRACTS/core/NESPCore.sol            | 100.00% (270/270) | 100.00% (340/340) | 100.00% (107/107) | 100.00% (37/37) |",
+        "total": "| Total                                  | 95.25% (281/295)  | 95.86% (347/362)  | 94.78% (109/115)  | 93.48% (43/46)  |",
+        "exit": 0
       }
     }
   },
-  "updated": "2026-12-19T03:09:43+00:00"
+  "updated": "2026-12-19T03:09:55+00:00"
 }

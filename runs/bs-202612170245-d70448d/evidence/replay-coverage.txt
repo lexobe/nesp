@@ -1,0 +1,58 @@
+Compiling 56 files with Solc 0.8.24
+Solc 0.8.24 finished in 1.42s
+Compiler run successful with warnings:
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> CONTRACTS/NESP.sol
+
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/CancelFrame.sol:281:24:
+    |
+281 |     function _deadline(uint256 orderId) internal view returns (uint256) {
+    |                        ^^^^^^^^^^^^^^^
+
+Warning (5667): Unused function parameter. Remove or comment out the variable name to silence this warning.
+   --> TESTS/formal/generated/NESPCoreEscrowModel.sol:281:24:
+    |
+281 |     function _deadline(uint256 orderId) internal view returns (uint256) {
+    |                        ^^^^^^^^^^^^^^^
+
+Warning (3420): Source file does not specify required compiler version! Consider adding "pragma solidity ^0.8.24;"
+--> CONTRACTS/interfaces/INESP.sol
+
+Warning (2018): Function state mutability can be restricted to view
+  --> TESTS/onchain/OnchainReplay.t.sol:28:5:
+   |
+28 |     function _replayFiles() internal returns (string[] memory files) {
+   |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Warning (2018): Function state mutability can be restricted to view
+   --> TESTS/onchain/OnchainReplay.t.sol:129:5:
+    |
+129 |     function _checkLogs(string memory s, string memory label) internal {
+    |     ^ (Relevant source part starts here and spans across multiple lines).
+
+Analysing contracts...
+Running tests...
+
+Ran 1 test for TESTS/onchain/OnchainReplay.t.sol:OnchainReplayTest
+[PASS] test_ReplayMatchesChain() (gas: 89718722)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 84.17ms (83.97ms CPU time)
+
+Ran 1 test suite in 84.40ms (84.17ms CPU time): 1 tests passed, 0 failed, 0 skipped (1 total tests)
+
+╭----------------------------------------+-------------------+-------------------+-------------------+-----------------╮
+| File                                   | % Lines           | % Statements      | % Branches        | % Funcs         |
++======================================================================================================================+
+| CONTRACTS/core/NESPCore.sol            | 100.00% (270/270) | 100.00% (340/340) | 100.00% (107/107) | 100.00% (37/37) |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| CONTRACTS/mocks/AlwaysYesValidator.sol | 100.00% (1/1)     | 100.00% (1/1)     | N/A (0/0)         | 100.00% (1/1)   |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| CONTRACTS/mocks/MockERC1271Wallet.sol  | 36.36% (8/22)     | 25.00% (5/20)     | 25.00% (2/8)      | 50.00% (3/6)    |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| CONTRACTS/mocks/MockERC20.sol          | 100.00% (2/2)     | 100.00% (1/1)     | N/A (0/0)         | 100.00% (2/2)   |
+|----------------------------------------+-------------------+-------------------+-------------------+-----------------|
+| Total                                  | 95.25% (281/295)  | 95.86% (347/362)  | 94.78% (109/115)  | 93.48% (43/46)  |
+╰----------------------------------------+-------------------+-------------------+-------------------+-----------------╯
+Warning: optimizer settings and `viaIR` have been disabled for accurate coverage reports.
+If you encounter "stack too deep" errors, consider using `--ir-minimum` which enables `viaIR` with minimum optimization resolving most of the errors.
+See more: https://book.getfoundry.sh/guides/best-practices/stack-too-deep
