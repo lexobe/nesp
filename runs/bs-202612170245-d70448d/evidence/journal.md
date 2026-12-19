@@ -1558,3 +1558,4 @@ attached to base-sepolia (chain 84532) via https://sepolia.base.org, core 0x17ef
   events BalanceWithdrawn (saw BalanceWithdrawn): PASS
   evidence: 371-core2-client-withdraw-after-unpause.json
 export-replay: 373 steps (310 transactions, 106 mined reverts), runtime code of 9 contracts matches the build -> /tmp/nesp-runner/_work/nesp/nesp/TESTS/onchain/runs/testnet-bs-202612170245-d70448d.json
+[sweep] back to gov 0xf78137cDb920BF021ffCe964bf4D48E729991DCA: client 1011972212694146 wei tx=0x4007b380466914dc1ab495982d2d0c98135efb8cbe2cb31e26ba7225476e5f46, contractor 337295232954188 wei tx=0x515e4d650da04141525f49622548a8ed3301a02de2e8967510c3fb019a3e329e, newgov 16945748112246 wei tx=0xa97520e6f7b0e1b4e052066cc7ed820b24f9573aa595f1da0f9a041addbad926, outsider 330443837255010 wei tx=0x59c4d657986b8b0d2e259ceb6921ed40d19552c29fdc1a5f46c286773a5882be, feeto 73664670672571 wei tx=0xd7fd148ddcdd94a3899e4c007417f9b9385d6e35c0dca256875c0700c22e3e62

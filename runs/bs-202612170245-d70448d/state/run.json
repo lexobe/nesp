@@ -33,11 +33,11 @@
   },
   "nonce_next": {
     "gov": 119,
-    "client": 350,
-    "contractor": 179,
-    "newgov": 17,
-    "outsider": 185,
-    "feeto": 8
+    "client": 351,
+    "contractor": 180,
+    "newgov": 18,
+    "outsider": 186,
+    "feeto": 9
   },
   "attach_block": 72768549,
   "contracts": {
@@ -1941,6 +1941,36 @@
       "nonce": 349,
       "hash": "0xc247f1a4bf511f4998558f73ad0477dbb342e536d68b1cc09eb6b20f6572a419",
       "block": 73639559
+    },
+    "sweep-client": {
+      "role": "client",
+      "nonce": 350,
+      "hash": "0x4007b380466914dc1ab495982d2d0c98135efb8cbe2cb31e26ba7225476e5f46",
+      "block": 73639662
+    },
+    "sweep-contractor": {
+      "role": "contractor",
+      "nonce": 179,
+      "hash": "0x515e4d650da04141525f49622548a8ed3301a02de2e8967510c3fb019a3e329e",
+      "block": 73639683
+    },
+    "sweep-newgov": {
+      "role": "newgov",
+      "nonce": 17,
+      "hash": "0xa97520e6f7b0e1b4e052066cc7ed820b24f9573aa595f1da0f9a041addbad926",
+      "block": 73639703
+    },
+    "sweep-outsider": {
+      "role": "outsider",
+      "nonce": 185,
+      "hash": "0x59c4d657986b8b0d2e259ceb6921ed40d19552c29fdc1a5f46c286773a5882be",
+      "block": 73639724
+    },
+    "sweep-feeto": {
+      "role": "feeto",
+      "nonce": 8,
+      "hash": "0xd7fd148ddcdd94a3899e4c007417f9b9385d6e35c0dca256875c0700c22e3e62",
+      "block": 73639744
     }
   },
   "deployment_record": "evidence/000-deployment-record.json",
