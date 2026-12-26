@@ -31,6 +31,9 @@ jobs:
       - name: Verify preinstalled build tools
         run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py build --actions
 
+      - name: TEST Verify additional compiler and network tools
+        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all
+
       - name: Build
         run: forge build --sizes
 
@@ -124,9 +127,20 @@ jobs:
           python3 -B TESTS/issue29/public/TESTJourney.test.py
           python3 -B TESTS/issue29/public/TESTLocal.py --artifacts out --out cache/TEST-local29
           python3 -B TESTS/issue29/TESTPublicReplayLedger.py cache/TEST-local29/TEST-replay.json --index cache/TEST-local29/TEST-index.csv
+          python3 -B TESTS/issue29/public/TESTPreRelease.py cache/TEST-local29 cache/TEST-joint29
+          python3 -B TESTS/issue29/public/TESTJoint.test.py cache/TEST-joint29/TEST-coverage.json
           python3 -B TESTS/issue29/public/TESTGuards.test.py
           python3 -IB TESTS/issue29/proof/TESTLedgerProof.py
           python3 -B TESTS/issue29/public/TESTCheck.test.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: TEST-29-offline
+          path: |
+            cache/TEST-local29
+            cache/TEST-joint29
+          if-no-files-found: error
+          retention-days: 30
       - name: TEST Record issue 29 manifest
         run: python3 -IB TESTS/issue29/public/TESTCheck.py --manifest --artifacts out > TEST-manifest.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

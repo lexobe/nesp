@@ -17,7 +17,7 @@ The symbolic checks operate on the real pure Solidity library via a restricted c
 
 ## TEST release candidate and local checks
 
-This local candidate adds a private, dispatch-only Base Sepolia workflow. Existing deployments and their state remain separate. The workflow requires a reviewed merge, matching CI artifacts, the historical Formal and rehearsal evidence, registered predecessor acceptance and a reviewed state revision. Until those checks and the public coverage rule are resolved, keep the release closed. A green local test does not permit deployment.
+This local candidate adds a private, dispatch-only Base Sepolia workflow. Existing deployments and their state remain separate. The workflow requires a reviewed merge, matching CI artifacts, the historical Formal and rehearsal evidence, registered predecessor acceptance and a reviewed state revision. The release requires all checks, including public verification of every reachable journey operation. A green local test does not permit deployment.
 
 Run from a clean offline checkout with pinned dependencies and an empty Forge output directory. Use a new output directory on every run.
 
@@ -36,4 +36,15 @@ python3 -B TESTS/issue29/TESTPublicReplayLedger.py cache/TEST-local29/TEST-repla
 
 The main TEST contract may be shared only after the exact final snapshot is fixed. Governance exercises use a second isolated instance. No unrelated orders or claims may change the measured balances before that snapshot. The fee validator permits one fixed nonzero beneficiary at 10 bps. Explicitly validate the order rate and recipient on both sides. A zero recipient or zero rate is a fee-free order.
 
-The extra creation check must end with TESTVerified(4), zero value, no code and no receipt logs. Any other failure blocks the run. Preserve actual receipts, the zero-sender historical read and the synthetic far-future timestamp case separately. The strict receipt-only criterion remains active. Interrupted state with an unresolved nonce or funding intent requires reconciliation before any subsequent attempt. The TEST funding recipient is separate from the fee beneficiary.
+The extra creation check must end with TESTVerified(4), zero value, no code and no receipt logs. Any other failure blocks the run. Preserve actual receipts, the zero-sender historical read and the synthetic far-future timestamp case separately. Apply the scoped rule below both before funding and at the end of the public run. Interrupted state with an unresolved nonce or funding intent requires reconciliation before any subsequent attempt. The TEST funding recipient is separate from the fee beneficiary.
+
+### TEST scoped decisions for this release
+
+The user explicitly authorized NESP Manager t14 (Codex AI) to accept the existing independent final25 review (Codex AI) for the #25 predecessor. This is a single documented exception to human review, without a human signature, human audit or personal review claim. The [attestation](https://github.com/lexobe/nesp/issues/25#issuecomment-8087409498) binds the original evidence. Earlier records remain unchanged.
+
+For #29, the user authorized joint acceptance with independent tests for exactly two boundary conditions of this source. The same TESTJoint predicate runs before allocation and at the end of public verification. Each of the three contracts must have full line, statement, branch and function coverage in the combined run. The 133 source and branch keys are pinned. The original receipt-only result, isolated tests, incremental zero-sender read and union remain separate. Statement counts come from Forge. LCOV provides the branch identities. The public run must also pass the two-source receipt audit, code and balance checks, historical reads and actual timelocks.
+
+* Line 95 combines a busy-state check with a zero-sender check. A non-idle guard short-circuits the sender check. A synthetic zero sender exercises only the idle guard's right operand. A historical eth_call with a nonzero control is required from both providers. No signed zero-sender transaction or callback coverage is claimed.
+* Line 289 rejects timestamps beyond the uint48 range. Only the isolated far-future test sets a synthetic timestamp of 281474976710656. Real governance time is never changed.
+
+No other missing behavior can be covered by an exception. The decision does not change legacy coverage checks, fee rules, governance delays, production approvals or any deployed contract.

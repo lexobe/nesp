@@ -1,4 +1,4 @@
-"""TEST fail before any signing job if the isolated journey fails the receipt-only rule."""
+"""TEST fail before any signing job if the isolated journey fails the joint release rule."""
 import json
 from pathlib import Path
 import sys
@@ -13,7 +13,7 @@ def verify(run, evidence):
     require(doc["rehearsal"] is True and doc["chainId"]==84532, "offline rehearsal required")
     summary=coverage(replay,evidence)
     print("TEST receipt-only missing branches:", summary["missingFromReceipts"],flush=True)
-    require(summary["receiptOnlyPass"], "receipt-only gate remains closed before funding and deployment")
+    require(summary["joint"]["passed"] is True, "joint gate before funding and deployment")
 
 
 if __name__=="__main__":

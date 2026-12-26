@@ -11,6 +11,7 @@ import tempfile
 from TESTPreflight import both, zero_sender
 from TESTFunds import PROVIDERS
 from TESTTransport import require
+from TESTJoint import verify_joint
 
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
@@ -24,8 +25,9 @@ def write(p,data):
 def coverage(replay,out):
     out=out.resolve()
     cases={"receipts":"^test_TESTPublicReceipts$","zero":"^test_TESTReceiptsAndReads$",
+           "zeroOnly":"^test_TESTZeroGuardOnly$",
            "future":"^test_TESTFarFutureTimestampRejectsBeforeLock$",
-           "union":"^test_TEST(PublicReceipts|ReceiptsAndReads|FarFutureTimestampRejectsBeforeLock)$"}
+           "union":"^test_TEST(PublicReceipts|ReceiptsAndReads|ZeroGuardOnly|FarFutureTimestampRejectsBeforeLock)$"}
     rows={}
     sets={}
     with tempfile.TemporaryDirectory() as tmp:
@@ -48,7 +50,7 @@ def coverage(replay,out):
                                 "--report-file",str(lcov)],stdout=f,stderr=subprocess.STDOUT,
                                 cwd=app,env=env,check=True)
             text=log.read_text()
-            require(len(re.findall(r"^\[PASS\]",text,re.M))==(3 if name=="union" else 1),"missing proof case")
+            require(len(re.findall(r"^\[PASS\]",text,re.M))==(4 if name=="union" else 1),"missing proof case")
             rows[name]={}
             for target in TARGETS:
                 row,=[x for x in text.splitlines() if f"CONTRACTS/issue29/{target}.sol " in x]
@@ -58,7 +60,9 @@ def coverage(replay,out):
                 path=re.search(r"^SF:(CONTRACTS/issue29/.+)$",section,re.M)
                 if not path:continue
                 for loc,hits in re.findall(r"^BRDA:(\d+,\d+,\d+),([0-9-]+)$",section,re.M):
-                    coverage_map[path[1]+":"+loc]=hits not in ("-","0")
+                    key=path[1]+":"+loc
+                    require(key not in coverage_map and (hits=="-" or hits.isdigit()),"duplicate or invalid LCOV key")
+                    coverage_map[key]=hits!="-" and int(hits)>0
             require(coverage_map,"empty branch map")
             sets[name]=coverage_map
     keys=set(sets["receipts"])
@@ -69,6 +73,7 @@ def coverage(replay,out):
     summary=dict(rows=rows,source={n:hashlib.sha256((ROOT/f"CONTRACTS/issue29/{n}.sol").read_bytes()).hexdigest()
                                  for n in TARGETS},branches=sets,missingFromReceipts=sorted(k for k in keys if not sets["receipts"][k]),
                  receiptOnlyPass=all(row.count("100.00%")==4 for row in rows["receipts"].values()))
+    summary["joint"]=verify_joint(summary)
     write(out/"TEST-coverage.json",summary)
     return summary
 
@@ -90,7 +95,7 @@ def main():
     require(results[0]==results[1],"read disagreement")
     write(out/"TEST-zero-eth-call.json",dict(block=st["final"]["block"],selectors=results,transaction=False))
     results=coverage(audit/"TEST-replay.json",out)
-    require(results["receiptOnlyPass"],"receipt-only gate remains closed")
+    require(results["joint"]["passed"] is True, "joint gate")
 
 
 if __name__=="__main__":main()

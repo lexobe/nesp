@@ -19,3 +19,15 @@ contract TESTReceiptAndReads is TESTPublicReplay29 {
         assertEq(c.nextOrderId(), start);
     }
 }
+
+contract TESTZeroGuard is TESTPublicReplay29 {
+    function test_TESTZeroGuardOnly() external {
+        Core c = new Core(address(this));
+        Core.Terms memory t;
+        t.contractor = address(42);
+        vm.expectRevert(Core.Invalid.selector);
+        vm.prank(address(0), address(0));
+        c.createOrder(t);
+        assertEq(c.nextOrderId(), 1);
+    }
+}
