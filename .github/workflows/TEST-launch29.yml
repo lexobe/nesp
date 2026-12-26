@@ -1,0 +1,206 @@
+name: TEST NESP 29 Base Sepolia
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: TEST reviewed main commit
+        required: true
+        type: string
+      pr:
+        description: TEST merged pull request number
+        required: true
+        type: string
+      checkpoint:
+        description: TEST reviewed testnet-state commit
+        required: true
+        type: string
+      stage:
+        description: TEST one reviewed stage
+        type: choice
+        options: [audit, deploy, a, b, c]
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: TEST-nesp-29-base-sepolia
+  cancel-in-progress: false
+env:
+  TEST29_PIN: ${{ inputs.revision }}
+  TEST29_PR: ${{ inputs.pr }}
+  TEST29_STEP: ${{ inputs.stage }}
+  TEST29_STATE: ${{ github.workspace }}/TEST-state
+  TEST29_CHECKPOINT: ${{ inputs.checkpoint }}
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && github.repository == 'lexobe/nesp' && inputs.revision == github.sha
+    runs-on: [self-hosted, linux, ARM64, "nesp-test29-${{ github.run_id }}-${{ github.run_attempt }}-check"]
+    timeout-minutes: 150
+    permissions:
+      actions: read
+      issues: read
+      pull-requests: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all --actions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: testnet-state
+          path: TEST-state
+          persist-credentials: false
+      - name: TEST Rehearse before funding and deployment
+        if: inputs.stage == 'deploy'
+        run: |
+          forge build --offline --force
+          python3 -B TESTS/issue29/public/TESTLocal.py --artifacts out --out cache/TEST-dry
+          python3 -B TESTS/issue29/TESTPublicReplayLedger.py cache/TEST-dry/TEST-replay.json --index cache/TEST-dry/TEST-index.csv
+          python3 -B TESTS/issue29/public/TESTPreRelease.py cache/TEST-dry cache/TEST-coverage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && inputs.stage == 'deploy'
+        with:
+          name: TEST-29-pre-release
+          path: |
+            cache/TEST-dry
+            cache/TEST-coverage
+          if-no-files-found: error
+          retention-days: 90
+      - name: TEST Verify pinned inputs and release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
+          forge build --offline --force
+          python3 -IB TESTS/issue29/public/TESTCheck.py --artifacts out > "$RUNNER_TEMP/TEST-gate.json"
+          python3 -B TESTS/issue29/public/TESTAuthorize.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: success()
+        with:
+          name: TEST-29-check
+          path: ${{ runner.temp }}/TEST-gate.json
+          if-no-files-found: error
+          retention-days: 90
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.repository == 'lexobe/nesp' && inputs.revision == github.sha && inputs.stage == 'deploy'
+    runs-on: [self-hosted, linux, ARM64, "nesp-test29-${{ github.run_id }}-${{ github.run_attempt }}-deploy"]
+    timeout-minutes: 45
+    environment: base-sepolia
+    permissions:
+      actions: read
+      issues: read
+      pull-requests: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all --actions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: testnet-state
+          path: TEST-state
+          persist-credentials: true
+      - name: TEST Verify pinned inputs and release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
+          forge build --offline --force
+          python3 -IB TESTS/issue29/public/TESTCheck.py --artifacts out > "$RUNNER_TEMP/TEST-gate.json"
+          python3 -B TESTS/issue29/public/TESTAuthorize.py
+      - name: TEST Isolated Base Sepolia stage
+        env:
+          NESP_TESTNET_MNEMONIC: ${{ secrets.NESP_TESTNET_MNEMONIC }}
+          NESPV_EXPECT_GOV: ${{ vars.NESP_TESTNET_GOV }}
+          NESPV_ROOT: ${{ runner.temp }}/TEST-network
+        run: bash TESTS/onchain/ci/sign_job.sh TEST29
+  journey:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.repository == 'lexobe/nesp' && inputs.revision == github.sha && contains(fromJSON('["a","b","c"]'), inputs.stage)
+    runs-on: [self-hosted, linux, ARM64, "nesp-test29-${{ github.run_id }}-${{ github.run_attempt }}-journey"]
+    timeout-minutes: 150
+    environment: base-sepolia
+    permissions:
+      actions: read
+      issues: read
+      pull-requests: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all --actions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: testnet-state
+          path: TEST-state
+          persist-credentials: true
+      - name: TEST Verify pinned inputs and release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
+          forge build --offline --force
+          python3 -IB TESTS/issue29/public/TESTCheck.py --artifacts out > "$RUNNER_TEMP/TEST-gate.json"
+          python3 -B TESTS/issue29/public/TESTAuthorize.py
+      - name: TEST Isolated Base Sepolia stage
+        env:
+          NESP_TESTNET_MNEMONIC: ${{ secrets.NESP_TESTNET_MNEMONIC }}
+          NESPV_EXPECT_GOV: ${{ vars.NESP_TESTNET_GOV }}
+          NESPV_ROOT: ${{ runner.temp }}/TEST-network
+        run: bash TESTS/onchain/ci/sign_job.sh TEST29
+  audit:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.repository == 'lexobe/nesp' && inputs.revision == github.sha && inputs.stage == 'audit'
+    runs-on: [self-hosted, linux, ARM64, "nesp-test29-${{ github.run_id }}-${{ github.run_attempt }}-audit"]
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      issues: read
+      pull-requests: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          submodules: recursive
+          fetch-depth: 0
+          persist-credentials: false
+      - run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all --actions
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: testnet-state
+          path: TEST-state
+          persist-credentials: false
+      - name: TEST Verify pinned inputs and release evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
+          forge build --offline --force
+          python3 -IB TESTS/issue29/public/TESTCheck.py --artifacts out > "$RUNNER_TEMP/TEST-gate.json"
+          python3 -B TESTS/issue29/public/TESTAuthorize.py
+      - name: TEST Reconcile independent sources and replay
+        run: python3 -B TESTS/issue29/public/TESTFinal.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: TEST-29-audit
+          path: cache/TEST-audit29
+          if-no-files-found: error
+          retention-days: 90

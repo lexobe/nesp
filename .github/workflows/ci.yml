@@ -19,7 +19,7 @@ jobs:
   test:
     name: Build, tests, bytecode manifest
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, ARM64, nesp-ci]
+    runs-on: [self-hosted, linux, ARM64, "nesp-ci29-${{ github.run_id }}-${{ github.run_attempt }}-test"]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -118,10 +118,28 @@ jobs:
           path: bytecode-manifest.json
           retention-days: 90
 
+      - name: TEST Verify issue 29
+        run: |
+          bash TESTS/issue29/TEST-run.sh
+          python3 -B TESTS/issue29/public/TESTJourney.test.py
+          python3 -B TESTS/issue29/public/TESTLocal.py --artifacts out --out cache/TEST-local29
+          python3 -B TESTS/issue29/TESTPublicReplayLedger.py cache/TEST-local29/TEST-replay.json --index cache/TEST-local29/TEST-index.csv
+          python3 -B TESTS/issue29/public/TESTGuards.test.py
+          python3 -IB TESTS/issue29/proof/TESTLedgerProof.py
+          python3 -B TESTS/issue29/public/TESTCheck.test.py
+      - name: TEST Record issue 29 manifest
+        run: python3 -IB TESTS/issue29/public/TESTCheck.py --manifest --artifacts out > TEST-manifest.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: TEST-issue29-manifest
+          path: TEST-manifest.json
+          if-no-files-found: error
+          retention-days: 90
+
   onchain-local:
     name: Local chain journey and replay coverage
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, ARM64, nesp-ci]
+    runs-on: [self-hosted, linux, ARM64, "nesp-ci29-${{ github.run_id }}-${{ github.run_attempt }}-onchain-local"]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

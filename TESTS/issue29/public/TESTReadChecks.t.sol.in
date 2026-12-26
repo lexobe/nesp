@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+import { TESTPublicReplay29 } from "../TESTPublicReplay29.sol";
+import { TESTNESP29 as Core } from "../../../CONTRACTS/issue29/TESTNESP29.sol";
+contract TESTReceiptReplay is TESTPublicReplay29 {
+    function test_TESTPublicReceipts() external { replay(); }
+}
+contract TESTReceiptAndReads is TESTPublicReplay29 {
+    function test_TESTReceiptsAndReads() external {
+        replay();
+        string memory run = vm.readFile(vm.envString("NESP_REPLAY_FILE"));
+        Core c = Core(payable(vm.parseJsonAddress(run, ".names.core")));
+        uint256 start = c.nextOrderId();
+        Core.Terms memory t;
+        t.contractor = address(42);
+        vm.expectRevert(Core.Invalid.selector);
+        vm.prank(address(0),address(0));
+        c.createOrder(t);
+        assertEq(c.nextOrderId(), start);
+    }
+}

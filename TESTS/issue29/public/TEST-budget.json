@@ -1,0 +1,48 @@
+{
+ "measured_from": "TEST-probe-run",
+ "l1_bytes_per_tx": 800,
+ "l1_fee_floor_wei": 1000000000000,
+ "deploy": {
+  "gas": 7493247,
+  "txs": 4,
+  "max_gas_limit": 4456625
+ },
+ "roles": {
+  "gov": {
+   "gas": 2705509,
+   "txs": 15,
+   "max_gas_limit": 4500000,
+   "value": 0
+  },
+  "client": {
+   "gas": 6625661,
+   "txs": 61,
+   "max_gas_limit": 1500000,
+   "value": 2272
+  },
+  "contractor": {
+   "gas": 2943813,
+   "txs": 40,
+   "max_gas_limit": 1500000,
+   "value": 43
+  },
+  "newgov": {
+   "gas": 224862,
+   "txs": 5,
+   "max_gas_limit": 87955,
+   "value": 0
+  },
+  "outsider": {
+   "gas": 784363,
+   "txs": 15,
+   "max_gas_limit": 1500000,
+   "value": 18
+  },
+  "feeto": {
+   "gas": 0,
+   "txs": 0,
+   "max_gas_limit": 0,
+   "value": 0
+  }
+ }
+}
