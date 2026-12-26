@@ -146,6 +146,40 @@ class Reads(unittest.TestCase):
         self.assertEqual(self.fetch(),DATA)
         self.assertEqual(self.calls[:2],[(0,65535)]*2)
 
+    def test_visible_conflict_pairs(self):
+        first=b"HTTP/1.1 206 Partial Content\r\n"
+        bad_range=b"Content-Range: bytes 1-65535/530632\r\n"
+        ok_range=b"Content-Range: bytes 0-65535/530632\r\n"
+        ok_length=b"Content-Length: 65536\r\n"
+        for close in [b"", b"\r\n"]:
+            for conflict in [bad_range, bad_range+ok_length, ok_range+b"Content-Length: 65535\r\n",
+                             ok_range+ok_length+b"Content-Encoding: gzip\r\n",ok_range+ok_range+ok_length,
+                             ok_range+ok_length+ok_length,ok_range+ok_length+b'ETag: "a"\r\nETag: "b"\r\n']:
+                self.calls.clear()
+                def stop(raw,n):
+                    raise subprocess.TimeoutExpired(["gh"],55,output=first+conflict+close)
+                self.error=stop
+                with self.assertRaises(T.ReadFailure):self.fetch()
+                self.assertEqual(self.calls,[(0,65535)])
+            self.calls.clear()
+            def conflict_on_second(raw,n):
+                if n==1:return response(raw)
+                header=(first+b"Content-Range: bytes 65536-131071/530632\r\n"+ok_length+
+                        b'ETag: "different"\r\n'+close)
+                raise subprocess.TimeoutExpired(["gh"],55,output=header)
+            self.error=conflict_on_second
+            with self.assertRaises(T.ReadFailure):self.fetch()
+            self.assertEqual(self.calls,[(0,65535),(65536,131071)])
+        self.calls.clear()
+        def incomplete(raw,n):
+            if n==1:
+                raise subprocess.TimeoutExpired(["gh"],55,output=first+b"Content-Range: bytes 0-655")
+            return response(raw)
+        self.error=incomplete
+        self.assertEqual(self.fetch(),DATA)
+        self.assertEqual(len(self.calls),10)
+        self.assertEqual(self.calls[:2],[(0,65535)]*2)
+
     def test_digest(self):
         self.error=lambda raw,n:response(raw[:-1]+b'!' if n==4 else raw)
         with self.assertRaisesRegex(ValueError,"digest"):self.fetch()
