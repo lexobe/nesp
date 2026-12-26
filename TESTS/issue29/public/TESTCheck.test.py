@@ -149,7 +149,7 @@ class Checks(unittest.TestCase):
             for i, (name, files) in enumerate(assets.items()):
                 raw = bundle(files)
                 key = n * 100 + i
-                items.append(dict(id=key, name=name, expired=False, workflow_run=dict(self.runs[n],repository_id=RID,head_repository_id=RID),
+                items.append(dict(id=key, name=name, size_in_bytes=len(raw), expired=False, workflow_run=dict(self.runs[n],repository_id=RID,head_repository_id=RID),
                                   digest="sha256:" + gate.sha(raw)))
                 self.api[f"actions/artifacts/{key}/zip"] = raw + (b"!" if corrupt else b"")
             self.api[f"actions/runs/{n}/artifacts?per_page=100"] = dict(artifacts=items, total_count=len(items))

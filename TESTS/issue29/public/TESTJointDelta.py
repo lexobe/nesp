@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 import sys
-from http.client import HTTPSConnection
+from http.client import HTTPSConnection, IncompleteRead
 from urllib.parse import urlsplit
 import time
 
@@ -241,7 +241,7 @@ def get_logs(url, q):
             obj = json.load(res)
             require(obj["id"] == 1 and isinstance(obj["result"], list), "log response")
             return obj["result"]
-        except Exception:
+        except (TimeoutError, ConnectionError, IncompleteRead):
             if attempt == 3:
                 raise RuntimeError("TEST event interval unavailable") from None
             time.sleep(2**attempt)

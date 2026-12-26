@@ -18,7 +18,7 @@ on:
         description: TEST one reviewed stage
         type: choice
         required: true
-        options: [audit, deploy, a, freeze, b, c]
+        options: [audit, deploy, a, freeze, b, c, transport]
       frozen_run:
         description: TEST successful freeze workflow ID for final audit
         required: false
@@ -87,6 +87,21 @@ jobs:
             cache/TEST-coverage
           if-no-files-found: error
           retention-days: 90
+      - name: TEST Read pinned historical artifact and verify RPC transport
+        if: inputs.stage == 'transport'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
+          python3 -IB TESTS/issue29/public/TESTTransportCheck.py > "$RUNNER_TEMP/TEST-probe.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && inputs.stage == 'transport'
+        with:
+          name: TEST-transport-check
+          path: ${{ runner.temp }}/TEST-probe.json
+          if-no-files-found: error
+          retention-days: 30
       - name: TEST Verify pinned inputs and release evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,7 +110,9 @@ jobs:
           test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
           forge build --offline --force
           python3 -IB TESTS/issue29/public/TESTCheck.py --artifacts out > "$RUNNER_TEMP/TEST-gate.json"
-          python3 -B TESTS/issue29/public/TESTAuthorize.py
+          if [ "$TEST29_STEP" != transport ]; then
+            python3 -B TESTS/issue29/public/TESTAuthorize.py
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: success()
         with:
@@ -183,7 +200,7 @@ jobs:
         run: bash TESTS/onchain/ci/sign_job.sh TEST29
   audit:
     needs: check
-    if: github.ref == 'refs/heads/main' && github.repository == 'lexobe/nesp' && inputs.revision == github.sha && (inputs.stage == 'audit' || inputs.stage == 'freeze')
+    if: github.ref == 'refs/heads/main' && github.repository == 'lexobe/nesp' && inputs.revision == github.sha && (inputs.stage == 'audit' || inputs.stage == 'freeze' || inputs.stage == 'transport')
     runs-on: [self-hosted, linux, ARM64, "nesp-test29-${{ github.run_id }}-${{ github.run_attempt }}-audit"]
     timeout-minutes: 90
     permissions:
@@ -204,6 +221,21 @@ jobs:
           ref: testnet-state
           path: TEST-state
           persist-credentials: false
+      - name: TEST Read pinned historical artifact and verify RPC transport
+        if: inputs.stage == 'transport'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
+          python3 -IB TESTS/issue29/public/TESTTransportCheck.py > "$RUNNER_TEMP/TEST-probe.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && inputs.stage == 'transport'
+        with:
+          name: TEST-transport-audit
+          path: ${{ runner.temp }}/TEST-probe.json
+          if-no-files-found: error
+          retention-days: 30
       - name: TEST Verify pinned inputs and release evidence
         env:
           GH_TOKEN: ${{ github.token }}
@@ -212,15 +244,18 @@ jobs:
           test "$(git -C "$TEST29_STATE" rev-parse HEAD)" = "$TEST29_CHECKPOINT"
           forge build --offline --force
           python3 -IB TESTS/issue29/public/TESTCheck.py --artifacts out > "$RUNNER_TEMP/TEST-gate.json"
-          python3 -B TESTS/issue29/public/TESTAuthorize.py
+          if [ "$TEST29_STEP" != transport ]; then
+            python3 -B TESTS/issue29/public/TESTAuthorize.py
+          fi
       - name: TEST Reconcile independent sources and replay
+        if: inputs.stage != 'transport'
         env:
           GH_TOKEN: ${{ github.token }}
           TEST29_ACTIVITY: ${{ inputs.activity }}
           TEST29_ACTIVITY_SHA: ${{ inputs.activity_sha }}
         run: python3 -B TESTS/issue29/public/TESTFinal.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
+        if: always() && inputs.stage != 'transport'
         with:
           name: TEST-29-audit
           path: cache/TEST-audit29

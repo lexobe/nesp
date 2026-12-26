@@ -135,6 +135,7 @@ jobs:
           python3 -B TESTS/issue29/public/TESTGuards.test.py
           python3 -IB TESTS/issue29/proof/TESTLedgerProof.py
           python3 -B TESTS/issue29/public/TESTCheck.test.py
+          python3 -IB TESTS/issue29/public/TESTGet.test.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:

@@ -22,12 +22,12 @@ class TESTControls(unittest.TestCase):
             for name in package["files"]:z.writestr("TEST-freeze/"+name,b"TEST")
         self.env=dict(TEST29_FROZEN_RUN="111",GITHUB_RUN_ID="222",TEST29_FROZEN_SHA=I.A.sha(record))
         self.raw=obj.getvalue()
-        self.source=dict(id=111,head_sha=SRC,event="workflow_dispatch",path=".github/workflows/TEST-launch29.yml",
+        self.source=dict(id=111,head_sha=SRC,repository_id=1074535560,head_repository_id=1074535560,event="workflow_dispatch",path=".github/workflows/TEST-launch29.yml",
                          head_branch="main",conclusion="success",repository=dict(id=1074535560),
                          head_repository=dict(id=1074535560),run_attempt=1)
         self.jobs=[dict(name=j,conclusion=c,run_attempt=1) for j,c in
                    [("audit","success"),("check","success"),("journey","skipped"),("deploy","skipped")]]
-        self.asset=dict(id=333,name="TEST-29-audit",expired=False,workflow_run=self.source,
+        self.asset=dict(id=333,size_in_bytes=len(self.raw),name="TEST-29-audit",expired=False,workflow_run=self.source,
                         digest="sha256:"+I.A.sha(self.raw))
 
     def fetch(self,path,binary=False):

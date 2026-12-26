@@ -68,11 +68,12 @@ def freeze_inputs(env, source):
     asset,=[a for a in artifacts["artifacts"] if a["name"]=="TEST-29-audit"]
     require(not asset["expired"] and str(asset["workflow_run"]["id"])==rid
             and asset["workflow_run"]["head_sha"]==source,"expired or unrelated freeze")
-    raw=TESTCheck.get("actions/artifacts/"+str(int(asset["id"]))+"/zip",True)
+    raw=TESTCheck.read_zip(asset,run)
     require(len(raw)<100_000_000 and asset["digest"]=="sha256:"+A.sha(raw),"freeze ZIP")
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         require(len(archive.namelist())==len(set(archive.namelist()))
                 and sum(i.file_size for i in archive.infolist())<150_000_000,"duplicate or excessive files")
+        require(archive.testzip() is None,"freeze CRC")
         blob=archive.read("TEST-freeze/TEST-early.json")
         require(A.sha(blob)==env["TEST29_FROZEN_SHA"],"unexpected freeze SHA")
         early=json.loads(blob)
