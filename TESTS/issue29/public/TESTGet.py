@@ -50,9 +50,17 @@ def failed_response(stdout,stderr,timeout,span,total,tags):
     status=re.match(rb"HTTP/[0-9.]+ ([0-9]{3})(?: |\r|\n)",stdout)
     if status:
         code=int(status[1])
-        if span and code==206 and re.search(rb"\r?\n\r?\n",stdout):
-            _,tag,_=split_response(stdout,*span,total,partial=True)
-            bind_tag(tags,tag)
+        if span and code==206:
+            if re.search(rb"\r?\n\r?\n",stdout):
+                _,tag,_=split_response(stdout,*span,total,partial=True)
+                bind_tag(tags,tag)
+            elif b"\n" in stdout:
+                # A truncated header can already prove the response is wrong.
+                # Only LF-terminated lines are complete. Never use any body bytes here.
+                check(len(stdout)<65536,"oversized incomplete header")
+                lines=[x.removesuffix(b"\r") for x in stdout.split(b"\n")[:-1]]
+                tag=validate_header(lines,*span,total,complete=False)
+                if tag is not None:bind_tag(tags,tag)
         if code not in (408,502,503,504) and code!=(206 if span else 200):
             return phase,"HTTP-"+str(code),False
     if reason in ("access-or-trust",) or (reason.startswith("HTTP-") and not retry):
@@ -119,6 +127,12 @@ def split_response(raw,start,end,total,partial=False):
     sep=re.search(rb"\r?\n\r?\n",raw)
     check(sep and sep.start()<65536,"invalid range response")
     head,body=raw[:sep.start()].splitlines(),raw[sep.end():]
+    tag=validate_header(head,start,end,total,complete=True)
+    check(len(body)<=end-start+1 and (partial or len(body)==end-start+1),"segment length")
+    return body,tag,head[0].split()[0].decode()
+
+
+def validate_header(head,start,end,total,complete):
     check(head and re.fullmatch(rb"HTTP/[0-9.]+ 206(?: .*)?",head[0]),"range requires HTTP 206")
     fields={}
     for line in head[1:]:
@@ -128,14 +142,15 @@ def split_response(raw,start,end,total,partial=False):
         if k in (b"content-range",b"content-length",b"etag",b"content-encoding"):
             check(k not in fields,"duplicate response header")
             fields[k]=v.strip()
-    check(fields.get(b"content-range")==f"bytes {start}-{end}/{total}".encode(),"content range")
-    check(fields.get(b"content-length")==str(end-start+1).encode() and len(body)<=end-start+1,"segment length")
-    check(partial or len(body)==end-start+1,"incomplete segment")
+    if complete or b"content-range" in fields:
+        check(fields.get(b"content-range")==f"bytes {start}-{end}/{total}".encode(),"content range")
+    if complete or b"content-length" in fields:
+        check(fields.get(b"content-length")==str(end-start+1).encode(),"segment length")
     check(fields.get(b"content-encoding",b"identity").lower()==b"identity","content encoding")
     tag=fields.get(b"etag")
     if tag is not None:
         check(re.fullmatch(rb'(W/)?"[^"\r\n]*"|[A-Za-z0-9_-]+',tag),"invalid entity tag")
-    return body,tag,head[0].split()[0].decode()
+    return tag
 
 
 def ranged(ident,total):
@@ -148,7 +163,7 @@ def ranged(ident,total):
     for start in range(0,total,SEGMENT):
         end=min(total,start+SEGMENT)-1
         check(len(data)==start,"non-contiguous archive")
-        # A partial response from a failed attempt is never passed to the parser.
+        # Failed attempts cannot contribute any bytes to the assembled ZIP.
         raw=request(path,deadline,(start,end),total,tags)
         piece,tag,protocol=split_response(raw,start,end,total)
         bind_tag(tags,tag)

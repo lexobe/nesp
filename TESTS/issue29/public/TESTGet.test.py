@@ -127,6 +127,25 @@ class Reads(unittest.TestCase):
             with self.assertRaises(T.ReadFailure):self.fetch()
             self.assertEqual(len(self.calls),1)
 
+    def test_truncated_headers(self):
+        header=b"HTTP/1.1 206 Partial Content\r\n"
+        for field in (b"Content-Range: bytes 1-65535/530632", b"Content-Length: 65537",
+                      b"Content-Encoding: gzip", b"ETag: \"one\"\r\nETag: \"two\""):
+            self.calls.clear()
+            def broken(raw,n):
+                raise subprocess.TimeoutExpired(["gh"],55,output=header+field+b"\r\n")
+            self.error=broken
+            with self.assertRaises(T.ReadFailure):self.fetch()
+            self.assertEqual(len(self.calls),1)
+        self.calls.clear()
+        self.error=lambda raw,n:response(header+b'ETag: "other"\n',1,b'EOF') if n==2 else response(raw)
+        with self.assertRaises(T.ReadFailure):self.fetch()
+        self.assertEqual(len(self.calls),2)
+        self.calls.clear()
+        self.error=lambda raw,n:response(header+b"Content-Range: bytes 0-65535/530632\r\nContent-L",1,b"EOF") if n==1 else response(raw)
+        self.assertEqual(self.fetch(),DATA)
+        self.assertEqual(self.calls[:2],[(0,65535)]*2)
+
     def test_digest(self):
         self.error=lambda raw,n:response(raw[:-1]+b'!' if n==4 else raw)
         with self.assertRaisesRegex(ValueError,"digest"):self.fetch()
