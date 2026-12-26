@@ -19,6 +19,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "TESTS/onchain/ci"), str(ROOT / "TESTS/formal")]
 import TESTBinding as binding
+import TESTGet
 import predecessor_acceptance
 import prove_native
 
@@ -51,8 +52,7 @@ def git(root, *args):
 
 
 def get(path, binary=False):
-    raw = subprocess.check_output(["gh", "api", "--hostname", "github.com", "--method", "GET",
-                                   f"repos/{REPO}/{path}"], timeout=120)
+    raw = TESTGet.fetch(path, binary)
     return raw if binary else json.loads(raw)
 
 
@@ -91,15 +91,27 @@ class Log(str):
         return str(self)
 
 
+def read_zip(asset, run):
+    binding.bound_artifact(asset,run)
+    require(asset["expired"] is False,"expired archive")
+    ident=asset["id"]
+    size=asset["size_in_bytes"]
+    require(type(ident) is int and ident>0 and type(size) is int and 0<size<=100_000_000, "archive metadata")
+    if 262144 < size <= TESTGet.SEGMENT*TESTGet.MAX_PARTS:
+        raw=TESTGet.ranged(ident,size)
+    else:
+        raw=get(f"actions/artifacts/{ident}/zip", True)
+    require(len(raw)==size and asset["digest"]=="sha256:"+sha(raw), "artifact digest mismatch")
+    return raw
+
+
 def archive(asset, run, member):
-    require(asset["workflow_run"]["id"] == run["id"] and asset["workflow_run"]["head_sha"] == run["head_sha"]
-            and asset["expired"] is False, "unbound or expired artifact")
-    raw = get(f"actions/artifacts/{int(asset['id'])}/zip", True)
-    require(len(raw) <= 100_000_000 and asset["digest"] == "sha256:" + sha(raw), "artifact digest")
+    raw=read_zip(asset,run)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
         files = [x for x in z.infolist() if not x.is_dir()]
         require(len(files) == len(set(x.filename for x in files)) and
                 sum(x.file_size for x in files) <= 300_000_000, "artifact inventory")
+        require(z.testzip() is None, "invalid artifact CRC")
         # Never extract paths from a remote archive into the working tree.
         selected = [x for x in files if x.filename == member or
                     (member == "state/current.json" and x.filename.endswith("/" + member))]

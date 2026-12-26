@@ -11,7 +11,7 @@ import copy
 import csv
 from collections import Counter
 import hashlib
-from http.client import HTTPConnection, HTTPSConnection
+from http.client import HTTPConnection, HTTPSConnection, IncompleteRead
 import json
 import os
 from pathlib import Path
@@ -127,7 +127,7 @@ class Reader:
                             values.append(item["result"])
                     answers.extend(values)
                     break
-                except Exception:
+                except (TimeoutError, ConnectionError, IncompleteRead):
                     if attempt == 3:
                         raise RuntimeError(f"TEST RPC batch {start} failed") from None
                     time.sleep(2**attempt)

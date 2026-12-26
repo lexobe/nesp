@@ -21,7 +21,7 @@ def digest(value):
 
 
 def api(path, binary=False):
-    raw = subprocess.check_output(["gh", "api", "repos/" + REPO + "/" + path], timeout=90)
+    raw = subprocess.check_output(["gh", "api", "repos/" + REPO + "/" + path], timeout=90, stderr=subprocess.PIPE)
     return raw if binary else json.loads(raw)
 
 
