@@ -17,7 +17,8 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / "TESTS/onchain/ci"), str(ROOT / "TESTS/formal")]
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(ROOT / "TESTS/onchain/ci"), str(ROOT / "TESTS/formal")]
+import TESTBinding as binding
 import predecessor_acceptance
 import prove_native
 
@@ -118,20 +119,15 @@ def successful(job, step):
     return any(x["name"] == step and x["conclusion"] == "success" for x in job["steps"])
 
 
-def workflow(filename, event, source, pr, required):
+def workflow(filename, event, source, context, required):
     query = f"actions/workflows/{filename}/runs?event={event}&head_sha={source}&per_page=100"
-    runs = get(query)["workflow_runs"]
-    require(runs, filename + " run missing")
-    run = max(runs, key=lambda x: x["id"])
-    require(run["head_sha"] == source and run["event"] == event and run["status"] == "completed"
-            and run["conclusion"] == "success" and run["path"].split("@")[0] == ".github/workflows/" + filename
-            and run["head_repository"]["full_name"] == REPO, filename + " source or status")
-    if event == "pull_request":
-        require(any(x["number"] == pr for x in run["pull_requests"]), filename + " PR binding")
-    else:
-        require(run["head_branch"] == "main", filename + " branch")
+    listing=get(query)
+    require(len(listing["workflow_runs"])==1, filename+" ambiguous run identity")
+    ident=int(listing["workflow_runs"][0]["id"])
+    run=binding.bound_run(filename,event,source,context,listing,get(f"actions/runs/{ident}"))
     base = f"actions/runs/{int(run['id'])}"
     jobs = get(base + "/jobs?filter=latest&per_page=100")
+    binding.bound_jobs(filename,context,run,jobs,required)
     by_name = {j["name"]: j for j in jobs["jobs"]}
     require(len(by_name) == jobs["total_count"] == len(jobs["jobs"]) and set(required) <= by_name.keys(),
             filename + " job inventory")
@@ -142,6 +138,8 @@ def workflow(filename, event, source, pr, required):
     raw = get(base + "/artifacts?per_page=100")
     assets = {x["name"]: x for x in raw["artifacts"]}
     require(len(assets) == raw["total_count"] == len(raw["artifacts"]), filename + " artifact inventory")
+    for asset in assets.values():
+        binding.bound_artifact(asset,run)
     return run, assets
 
 
@@ -178,6 +176,7 @@ def verify(artifacts, env=None):
             and pull["head"]["repo"]["full_name"] == pull["base"]["repo"]["full_name"] == REPO,
             "not the merged same-repository PR")
     head = commit(pull["head"]["sha"])
+    context=binding.merged_pr(pr,pull,get(f"git/ref/pull/{pr}/head"),get("git/commits/"+pin),pin,built["tree"])
     revision, previous = predecessor(env["TEST29_STATE"])
     checks = {CI_BUILD: ["Build", "Unit, fuzz, invariant, deploy-script and recorded on-chain replay tests",
                          "TEST Verify issue 29", "TEST Record issue 29 manifest"],
@@ -192,7 +191,7 @@ def verify(artifacts, env=None):
         return data
 
     for event, source in (("push", pin), ("pull_request", head)):
-        run, assets = workflow("ci.yml", event, source, pr, checks)
+        run, assets = workflow("ci.yml", event, source, context, checks)
         runs[event] = run["id"]
         result = artifact(run, assets, MANIFEST, "TEST-manifest.json")
         tested = commit(result["commit"])
@@ -201,6 +200,7 @@ def verify(artifacts, env=None):
             require(tested == pin, "main build commit")
         else:
             merge = get("git/commits/" + tested)
+            binding.tested_commit(context,merge,tested)
             require(merge["tree"]["sha"] == built["tree"] and merge["parents"][-1]["sha"] == head,
                     "reviewed test merge tree")
 
@@ -208,7 +208,7 @@ def verify(artifacts, env=None):
     specs = prove_native.validate(plan)
     jobs = {"CHC " + name: ["Prove"] for name in specs}
     jobs["summary"] = ["Table"]
-    run, assets = workflow("formal.yml", "pull_request", head, pr, jobs)
+    run, assets = workflow("formal.yml", "pull_request", head, context, jobs)
     runs["formal"] = run["id"]
     require(set(assets) == {"formal-" + k for k in specs}, "formal inventory")
     count = 0
@@ -223,7 +223,7 @@ def verify(artifacts, env=None):
         require(prove_native.audit(plan, spec, name, result[".log"], result[".jsonl"]) == 0, name + " receipts")
         count += size
     require(len(specs) == 31 and count == 307, "formal count")
-    run, assets = workflow("testnet-rehearsal.yml", "pull_request", head, pr,
+    run, assets = workflow("testnet-rehearsal.yml", "pull_request", head, context,
                            {"rehearse": ["Rehearse gate, deploy, run, timelocks, replay, sweep"]})
     runs["rehearsal"] = run["id"]
     state = artifact(run, assets, "testnet-rehearsal", "state/current.json")
@@ -233,7 +233,8 @@ def verify(artifacts, env=None):
             and record["replay"]["core"].count("100.00%") == 4, "legacy rehearsal")
     require(get("git/ref/heads/main")["object"]["sha"] == pin
             and get("git/ref/heads/testnet-state")["object"]["sha"] == revision, "refs moved during audit")
-    return dict(passed=True, source=pin, tree=built["tree"], test_merge=tested, pr=pr, head=head,
+    require(len(set(runs.values()))==4,"workflow identity collision")
+    return dict(passed=True, binding=context, source=pin, tree=built["tree"], test_merge=tested, pr=pr, head=head,
                 state=revision, predecessor=previous, runs=runs, artifacts=digests,
                 legacy_proofs=count, contracts=built["contracts"])
 
