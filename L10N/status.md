@@ -48,3 +48,7 @@
   - en 已同步白皮书上述条目（2c2d722），英文版没有 HOW 小节与主体守卫入口清单，SIA4 与主体约束写在 §3.2、§3.3。EIP 草案的术语条目同步。`spec-full.md`、`game-theory.md` 没有 en 对应文件；`game-theory.md` 只列事件名，无需修改。
 
 - issue #20 先托管后选承包方（2026-12-10，feat/assign-contractor）：zh 白皮书的待选语义/SIA5/API/事件/外部只读口径/签名与资金信号/新部署验收已先更新，spec-full与game-theory相应补充；en白皮书及EIP草案已同步。现有仓库没有en spec-full/game-theory文件，不宣称补齐整篇历史翻译或整体en equivalence。
+
+## TEST #29 · 本机差量
+
+[中文候选](../SPEC/zh/issue29.md) · [English](../SPEC/en/issue29.md) · [状态图](../SPEC/commons/state-29.md)。仅新增独立候选，选择期和时长上限是未确认为正式原则的实现假设。#25 既有译文及历史验收不作改写。

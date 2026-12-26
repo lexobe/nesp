@@ -422,6 +422,20 @@ def key_args(st, role):
     return ["--mnemonic", str(st["dir"] / "state" / "mnemonic.txt"), "--mnemonic-index", str(info["index"])]
 
 
+def verify_network_roles(st):
+    """TEST Compare all service-derived public addresses before spending on 84532."""
+    guard_chain(st)
+    if st["network"] != "base-sepolia" or chain_id_of(st) != "84532" or set(st["roles"]) != set(ROLES):
+        die("TEST network role set mismatch")
+    for index, role in enumerate(ROLES):
+        entry = st["roles"][role]
+        if set(entry) != {"index", "addr"} or entry["index"] != index:
+            die("TEST network role mapping mismatch")
+        actual = sh(["cast", "wallet", "address"] + key_args(st, role)).stdout.strip()
+        if actual.lower() != entry["addr"].lower():
+            die("TEST network role address mismatch")
+
+
 def fee_args(st):
     if is_local(st):
         return []

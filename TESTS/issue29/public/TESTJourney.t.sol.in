@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.24;
+
+// TEST locally only. The Python test copies this file into an isolated Forge root.
+// No RPC, FFI, private material or signing. All addresses are simulation fixtures.
+import {TESTFixedFeeValidator} from "../../../CONTRACTS/issue29/TESTFixedFeeValidator.sol";
+import {Vm} from "forge-std/Vm.sol";
+import {TESTNESP29} from "../../../CONTRACTS/issue29/TESTNESP29.sol";
+import {MockERC20} from "../../../CONTRACTS/mocks/MockERC20.sol";
+
+contract TESTJourneyLocal {
+    Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
+    string constant REQUEST = "./TESTRequest";
+    string constant REPLY = "./TESTReply";
+    address constant GOV = address(0x2901);
+    address constant MARKET = address(0x2907);
+
+    function _reply(string memory value) private {
+        vm.writeLine(REPLY, value);
+    }
+
+    function test_TESTJourneyLocal() public {
+        vm.chainId(84532);
+        vm.warp(1_900_000_000);
+        TESTNESP29 core = new TESTNESP29(GOV);
+        TESTNESP29 core2 = new TESTNESP29(GOV);
+        MockERC20 token = new MockERC20("TEST Local", "TEST");
+        for (uint160 n = 0x2901; n <= 0x2906; n++) {
+            vm.deal(address(n), 1 ether);
+            if (n == 0x2902 || n == 0x2903 || n == 0x2905) token.mint(address(n), 1e24);
+        }
+        TESTFixedFeeValidator validator = new TESTFixedFeeValidator(MARKET);
+        vm.startPrank(GOV);
+        core.setFeeValidator(address(validator));
+        core2.setFeeValidator(address(validator));
+        vm.stopPrank();
+        _reply(vm.toString(address(core)));
+        _reply(vm.toString(address(core2)));
+        _reply(vm.toString(address(token)));
+        while (true) {
+            string memory op = vm.readLine(REQUEST);
+            if (keccak256(bytes(op)) == keccak256("end")) break;
+            vm.warp(vm.parseUint(op));
+            address actor = vm.parseAddress(vm.readLine(REQUEST));
+            address to = vm.parseAddress(vm.readLine(REQUEST));
+            uint256 payment = vm.parseUint(vm.readLine(REQUEST));
+            bytes memory data = vm.parseBytes(vm.readLine(REQUEST));
+            vm.recordLogs();
+            vm.prank(actor);
+            (bool ok, bytes memory out) = to.call{value: payment}(data);
+            Vm.Log[] memory logs = vm.getRecordedLogs();
+            _reply(ok ? "ok" : "revert");
+            _reply(vm.toString(out));
+            _reply(vm.toString(logs.length));
+            for (uint256 k; k < logs.length; k++) {
+                _reply(vm.toString(logs[k].emitter));
+                _reply(vm.toString(abi.encodePacked(logs[k].topics)));
+                _reply(vm.toString(logs[k].data));
+            }
+        }
+        require(address(core).balance == 4 && token.balanceOf(address(core)) == 1, "primary custody");
+        require(address(core2).balance == 0 && token.balanceOf(address(core2)) == 0, "secondary custody");
+        require(!core.paused() && !core2.paused() && core.pauseEta() == 0 && core2.pauseEta() == 0);
+        require(core.nextOrderId() == 13 && core2.nextOrderId() == 4, "order count");
+    }
+}

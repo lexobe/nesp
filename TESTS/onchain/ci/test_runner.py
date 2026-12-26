@@ -173,7 +173,26 @@ class RunnerTest(unittest.TestCase):
             "testnet.yml": {"gate": "state", "deploy": "sign", "run": "sign", "audit-public": "testnet"},
             "testnet-report.yml": {"report": "state"},
         }
-        self.assertEqual({p.name for p in WORKFLOWS.glob("*.y*ml")}, set(routes))
+        self.assertEqual({p.name for p in WORKFLOWS.glob("*.y*ml")}, set(routes) | {"TEST-launch29.yml"})
+        release = (WORKFLOWS / "TEST-launch29.yml").read_text()
+        self.assertIn("\non:\n  workflow_dispatch:", release)
+        self.assertNotRegex(release, r"pull_request|^  push:|^  schedule:|workflow_run:")
+        self.assertEqual(release.count("environment: base-sepolia"), 2)
+        self.assertLess(release.index("TESTPreRelease.py"),release.index("  deploy:"))
+        self.assertIn("  deploy:\n    needs: check", release)
+        self.assertIn("  journey:\n    needs: check", release)
+        self.assertIn("name: TEST-29-pre-release", release)
+        self.assertIn("TESTFinal.py", release)
+        jobs = re.split(r"^  ([a-z-]+):\s*\n", release.split("\njobs:\n")[1], flags=re.M)
+        self.assertEqual(jobs[1::2], ["check","deploy","journey","audit"])
+        for job, text in zip(jobs[1::2], jobs[2::2]):
+            label = "nesp-test29-${{ github.run_id }}-${{ github.run_attempt }}-" + job
+            self.assertEqual(re.findall(r"^    runs-on: (.*)$", text, re.M),
+                             ['[self-hosted, linux, ARM64, "' + label + '"]'])
+            self.assertIn("github.ref == 'refs/heads/main'", text)
+            signed = job in ("deploy", "journey")
+            for key in ("environment: base-sepolia", "secrets.NESP_TESTNET_MNEMONIC", "contents: write"):
+                self.assertEqual(key in text, signed)
         for filename, expected in routes.items():
             text = (WORKFLOWS / filename).read_text()
             testnet = filename in ("testnet.yml", "testnet-report.yml")
@@ -185,6 +204,9 @@ class RunnerTest(unittest.TestCase):
                     self.assertIn("uses: ./.github/workflows/testnet-report.yml", jobs.pop(name))
             self.assertEqual(set(jobs), set(expected))
             for job, body in jobs.items():
+                if not testnet:
+                    suffix = job + ("-${{ matrix.contract }}" if job == "prove" else "")
+                    label = '"nesp-ci29-${{ github.run_id }}-${{ github.run_attempt }}-' + suffix + '"'
                 self.assertEqual(re.findall(r"^    runs-on: (.*)$", body, re.M),
                                  [f"[self-hosted, linux, ARM64, {label}]"], job)
                 if not testnet:

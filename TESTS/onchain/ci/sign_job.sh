@@ -17,6 +17,14 @@ unset NESP_TESTNET_MNEMONIC
 umask 022
 export BASE_SEPOLIA_RPC_URL="${BASE_SEPOLIA_RPC_URL:-https://sepolia.base.org}"
 
+if [[ "${1:-}" == TEST29 ]]; then
+    test "$BASE_SEPOLIA_RPC_URL" = https://sepolia.base.org
+    test "$GITHUB_WORKFLOW_REF" = lexobe/nesp/.github/workflows/TEST-launch29.yml@refs/heads/main
+    umask 077
+    python3 -B TESTS/issue29/public/TESTStage.py
+    exit 0
+fi
+
 forge build
 python3 TESTS/onchain/ci/manifest.py "$RUNNER_TEMP/local-manifest.json"
 args=(step --state "$STATE" --run-id "$RUN_ID" --commit "$RUN_COMMIT" --manifest "$RUNNER_TEMP/local-manifest.json"
