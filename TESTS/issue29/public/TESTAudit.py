@@ -45,6 +45,7 @@ from TESTTransport import (
 )
 
 READS = {
+    "eth_getStorageAt",
     "eth_chainId",
     "eth_getTransactionReceipt",
     "eth_getTransactionByHash",
@@ -315,7 +316,7 @@ def calls_for_state(run, final):
     return checks
 
 
-def audit_endpoint(reader, state, run):
+def audit_endpoint(reader, state, run, state_checks=calls_for_state):
     j = state["journey"]
     roles = {r: run.addr(r) for r in ROLES}
     account = {v: k for k, v in roles.items()}
@@ -372,7 +373,7 @@ def audit_endpoint(reader, state, run):
         if step["kind"] == "view" or not step["ok"]:
             expect = step["ret"] if step["ok"] else {"revert": step["ret"]}
             history.append((label, ("eth_call", [row["request"]["call"], hex(step["block"])]), expect))
-    checks = history + calls_for_state(run, tag)
+    checks = history + state_checks(run, tag)
     reads = reader.batch([query for _, query, _ in checks])
     for (name, _, want), got in zip(checks, reads):
         if isinstance(want, int):

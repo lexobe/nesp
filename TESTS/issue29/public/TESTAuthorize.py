@@ -30,13 +30,18 @@ def check():
     if stage=="start":
         require(step=="deploy" and state.get("intent",{}).get("hash"),"manual reconciliation required")
     else:
-        require((step=="deploy" and stage in ("funded","setup")) or (step==stage and stage in ("a","b","c","audit")),
+        require((step=="freeze" and stage=="b") or (step=="deploy" and stage in ("funded","setup")) or (step==stage and stage in ("a","b","c","audit")),
                 "unexpected phase")
     intent=state["intent"]
     require(intent["to"]==DEST and intent["amount"]==AMOUNT,"transfer record")
     a,b=both(lambda rpc:verify_receipt(rpc,intent["hash"],gov))
     require(a==b and (stage=="start" or state["allocation"]==a),"allocation mismatch")
     if step in ("b","c"):
+        from TESTInterval import freeze_inputs,exact_prefix
+        early,stage_a=freeze_inputs(e,gate["source"])
+        exact_prefix(stage_a,state)
+        require(early["run"]==state["run"] and early["core"]==state["journey"]["contracts"]["core"],
+                "freeze bound to another deployment")
         eta=state["waiting"]["eta"]
         require(all(t>=eta for t in both(lambda rpc:number(rpc("eth_getBlockByNumber",["latest",False])["timestamp"]))),
                 "governance timelock not due")

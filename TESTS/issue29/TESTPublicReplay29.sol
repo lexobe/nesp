@@ -21,7 +21,10 @@ abstract contract TESTPublicReplay29 is Test {
     uint256 private validators;
     uint256 private probes;
 
-    function replay() public {
+    function replay() public { _replay(false); }
+    function replayStageA() public { _replay(true); }
+
+    function _replay(bool early) private {
         string memory run = vm.readFile(vm.envString("NESP_REPLAY_FILE"));
         assertEq(vm.parseJsonUint(run, ".chainId"), 84_532);
         assertEq(vm.parseJsonUint(run, ".build.network"), 84_532);
@@ -53,7 +56,7 @@ abstract contract TESTPublicReplay29 is Test {
         assertEq(instances[0].nextOrderId(), 13);
         assertEq(instances[1].nextOrderId(), 4);
         assertEq(address(instances[0]).balance, 4);
-        assertEq(address(instances[1]).balance, 0);
+        assertEq(address(instances[1]).balance, early ? 89 : 0);
         assertEq(token.balanceOf(address(instances[0])), 1);
         assertEq(token.balanceOf(address(instances[1])), 0);
     }

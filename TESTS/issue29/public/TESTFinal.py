@@ -79,23 +79,9 @@ def coverage(replay,out):
 
 
 def main():
-    st=json.loads((Path(os.environ["TEST29_STATE"])/"TEST29/TEST-run.json").read_bytes())
-    require(st["source"]==os.environ["GITHUB_SHA"] and st["stage"]=="audit","incomplete cycle")
-    out=ROOT/"cache/TEST-audit29"
-    out.mkdir(parents=True,exist_ok=False)
-    public=out/"TEST-public-state.json"
-    write(public,{k:st[k] for k in ("anchor","final","roles","sent","journey")})
-    write(out/"TEST-pre-anchor-transfer.json",st["allocation"])
-    audit=out/"TEST-evidence"
-    env=dict(os.environ,TEST_RPC_A=PROVIDERS[0],TEST_RPC_B=PROVIDERS[1])
-    subprocess.run([sys.executable,"-IB",str(HERE/"TESTAudit.py"),"--state",str(public),
-                    "--source",st["source"],"--artifacts","out","--out",str(audit)],check=True,env=env)
-    require(json.loads((audit/"TEST-audit.json").read_bytes())["publicPassed"] is True,"no public audit")
-    results=both(lambda rpc:zero_sender(rpc,st["journey"]["contracts"]["core"],13,st["final"]["block"]))
-    require(results[0]==results[1],"read disagreement")
-    write(out/"TEST-zero-eth-call.json",dict(block=st["final"]["block"],selectors=results,transaction=False))
-    results=coverage(audit/"TEST-replay.json",out)
-    require(results["joint"]["passed"] is True, "joint gate")
+    from TESTInterval import verify_public
+    verify_public(coverage)
 
 
-if __name__=="__main__":main()
+if __name__=="__main__":
+    main()
