@@ -10,7 +10,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import TESTEarly as E
 from TESTEarly import A, L, J, number, cast, require, CHAIN
-from TESTDelta import Extension, scan
+from TESTDelta import Extension, scan, event_row
 
 BINDING = "AgentBound(uint256,address,uint256,address,uint8,address,address)"
 NOTE = "EvidenceRecorded(address,uint256,address,string,bytes32)"
@@ -69,14 +69,16 @@ def decode_helper(data, cfg):
     )
     _, end = dynamic(w, arity + 4)
     require(w[3] == end * 32 and w[end] <= 255 and w[end + 1] == 96, "listing tuple")
-    _, end = dynamic(w, end + 3)
+    listing_pos=end
+    uri, end = dynamic(w, end + 3)
+    listing=number(listing_digest(w[listing_pos],uri,w[listing_pos+2]))
     note = None
     if arity == 6:
         require(w[4] == end * 32, "evidence offset")
         content, end = dynamic(w, end)
         note = (content, w[5])
     require(len(w) == end, "unexpected trailing calldata")
-    return oid, expected, note
+    return oid, expected, note, listing
 
 
 def verify_binding(log, core, cfg, role, oid):
@@ -132,16 +134,70 @@ def buyer_registration(tx, rc, core, cfg, oid):
     return number(listing_digest(parts[end], listing, parts[end+2])),payload
 
 
-def decoder(cfg):
+def helper_hash(chain, proxy, core, oid, snapshot, registry, buyer_id, owner):
+    """Static ABI, 28 words, TESTSellerAcceptance29 at Ravenport 44aa543."""
+    require(chain == CHAIN and len(snapshot) == 21, "chain or order width")
+    words = [chain, number(proxy), number(core), oid, *snapshot, number(registry), buyer_id, number(owner)]
+    return number(cast("keccak", E.syntax(words)))
+
+
+def historical(reader, cfg, core, oid, tx, block, expected_listing, cut):
+    """Read the last sealed pre-state and the block containing the atomic acceptance."""
+    n = number(tx["blockNumber"])
+    require(cut < n - 1 and n == number(block["number"]) and tx["blockHash"] == block["hash"],
+            "acceptance height")
+    proxy = cfg["routeForecast"]["proxy"]
+    seller = cfg["roles"]["seller"]
+    registry = cfg["registry"]
+    def call(addr, sig, *args):
+        return dict(to=addr, data=cast("calldata", sig, *args))
+    reads = [call(core, "getOrder(uint256)",oid), call(proxy,"registration(address,uint256)",core,oid),
+             call(registry,"ownerOf(uint256)",cfg["agentIds"]["seller"]),
+             call(registry,"ownerOf(uint256)",cfg["agentIds"]["buyer"])]
+    previous, raw, reg, owner, buyer, terms, after, bound, new_owner, new_buyer = reader.batch([
+        ("eth_getBlockByNumber",[hex(n-1),False]),
+        *(("eth_call",[q,hex(n-1)]) for q in [*reads,call(core,"termsHash(uint256)",oid)]),
+        *(("eth_call",[q,hex(n)]) for q in reads),
+    ])
+    require(number(previous["number"])==n-1 and block["parentHash"]==previous["hash"],"acceptance parent")
+    data = L.words(raw)
+    require(len(data)==21 and data[3]==0 and data[1]==number(seller) and data[0]==number(cfg["roles"]["buyer"]),
+            "order before acceptance")
+    listing, client_registry, flag, client_id = L.words(reg)
+    require(listing==expected_listing and client_registry==number(registry)
+            and client_id==cfg["agentIds"]["buyer"] and flag==0
+            and L.words(bound)==[listing,client_registry,1,client_id], "historical registration or binding")
+    require(number(owner)==number(new_owner)==number(seller)!=0
+            and number(buyer)==number(new_buyer)==data[0],"historical owners")
+    if data[14] and data[15]:
+        require(data[14]==number(cfg["token"]["address"]), "unapproved bond token")
+        allowance=call(L.addr(data[14]),"allowance(address,address)",seller,core)
+        start,end=reader.batch([("eth_call",[allowance,hex(t)]) for t in (n-1,n)])
+        require(number(start)==data[15] and number(end)==0, "acceptance allowance")
+    post = data.copy()
+    post[3],post[7],post[16]=1,number(block["timestamp"]),post[15]
+    require(L.words(after)==post,"acceptance state not isolated at block end")
+    return dict(snapshot=data,registry=client_registry,buyer_id=client_id,owner=number(owner),
+                terms=number(terms),parent=previous["hash"],height=n,block=block["hash"],listing=listing)
+
+
+def decoder(cfg, witnesses):
     def decode(tx, receipt, block, ctx):
         seller = cfg["roles"]["seller"]
         require(A.address(tx["from"]) == A.address(tx["to"]) == seller, "unsupported external route")
-        oid, expected, note = decode_helper(tx["input"], cfg)
+        oid, expected, note, listing = decode_helper(tx["input"], cfg)
         order = ctx.book.orders[oid]
-        require(
-            oid >= 13 and order.seller == number(seller) and ctx.book.digest(oid) == expected,
-            "stale terms or seller",
-        )
+        fact=witnesses[tx["hash"]]
+        require(oid>=13 and order.seller==number(seller)==fact["owner"]
+                and fact["height"]==number(block["number"]) and fact["block"]==block["hash"]
+                and fact["snapshot"]==order.snapshot() and fact["registry"]==number(cfg["registry"])
+                and fact["buyer_id"]==cfg["agentIds"]["buyer"], "historical seller or order mismatch")
+        require(fact["listing"]==listing,"seller listing mismatch")
+        outer=helper_hash(CHAIN,cfg["routeForecast"]["proxy"],ctx.core,oid,order.snapshot(),
+                          fact["registry"],fact["buyer_id"],fact["owner"])
+        terms=ctx.book.digest(oid)
+        require(expected==outer, "helper expected mismatch")
+        require(terms==fact["terms"], "core terms mismatch")
         require(number(tx["value"]) == (0 if order.asset else order.quote), "atomic value")
         proxy = cfg["routeForecast"]["proxy"]
         market = [l for l in receipt["logs"] if l["address"].lower() == proxy]
@@ -164,7 +220,7 @@ def decoder(cfg):
         return [
             dict(
                 actor=seller,
-                data=cast("calldata", J.ACCEPT, oid, f"0x{expected:064x}"),
+                data=cast("calldata", J.ACCEPT, oid, f"0x{terms:064x}"),
                 value=number(tx["value"]),
             )
         ]
@@ -228,6 +284,7 @@ def verify_route(reader, cfg, run, report, cut, final):
     blocks = dict(zip(heights, reader.batch([("eth_getBlockByNumber", [hex(h), False]) for h in heights])))
     accepted, registered, used, creation = [], [], [], []
     listings = {}
+    accepted_at = {}
     for idx, item in enumerate(rows):
         tx, rc = detail[2 * idx : 2 * idx + 2]
         n = number(tx["blockNumber"])
@@ -252,7 +309,9 @@ def verify_route(reader, cfg, run, report, cut, final):
             used.append(item["hash"])
             if dest != core:
                 require(dest == actor == roles["seller"], "unrecognized indirect market route")
-                oid, _, _ = decode_helper(tx["input"], cfg)
+                oid, _, _, _ = decode_helper(tx["input"], cfg)
+                require(oid in listings, "acceptance before verified registration")
+                accepted_at[tx["hash"]]=historical(reader,cfg,core,oid,tx,blocks[n],listings[oid][0],cut)
                 accepted.append(oid)
                 code, helper, proxy, owner = reader.batch(
                     [
@@ -362,7 +421,10 @@ def verify_route(reader, cfg, run, report, cut, final):
             "market registration and fee policy",
         )
     require(code == "0x" and number(allowance) == 0, "delegation or token approval not cleared")
-    return used, registered, accepted
+    for h,witness in accepted_at.items():
+        same_height=[k for k,item in zip(hashes,rows) if k!=h and number(item["blockNumber"])==witness["height"]]
+        require(not same_height,"multiple joint transactions in acceptance block")
+    return used, registered, accepted, accepted_at
 
 
 def asset_metrics(ext):
@@ -398,8 +460,8 @@ def reconcile(reader, cfg, run, book, report, frozen, final, fetch):
     require(cut < height, "frozen interval")
     begin, finish = reader.batch([("eth_getBlockByNumber", [hex(n), False]) for n in (cut, height)])
     require(begin["hash"] == frozen["hash"] and finish["hash"] == final["hash"], "external block bindings")
-    approved, registered, accepted = verify_route(reader, cfg, run, report, cut, height)
-    ext = Extension(run, book, cfg["roles"].values(), cfg["token"], decoder(cfg))
+    approved, registered, accepted, accepted_at = verify_route(reader, cfg, run, report, cut, height)
+    ext = Extension(run, book, cfg["roles"].values(), cfg["token"], decoder(cfg,accepted_at))
     finalized_height = report["finalThrough"]
     head, pin = reader.batch(
         [
@@ -412,7 +474,14 @@ def reconcile(reader, cfg, run, book, report, frozen, final, fetch):
     route=cfg["routeForecast"]
     upgrade_topic=L.keccak("Upgraded(address)")
     upgrades=[l for l in scan(fetch,route["proxy"],cut,height) if l["topics"][0].lower()==upgrade_topic]
-    require(len(upgrades)<=1,"unexpected proxy upgrades")
+    prior_code, = reader.batch([("eth_getCode",[route["proxy"],hex(cut)])])
+    if prior_code == "0x":
+        require(len(upgrades)==1,"missing or repeated initial upgrade")
+    else:
+        old_slot, = reader.batch([("eth_getStorageAt",[route["proxy"],SLOT,hex(cut)])])
+        require(not upgrades and cast("keccak",prior_code)==route["runtimeKeccak256"]["proxy"]
+                and old_slot.lower()==E.syntax([number(route["implementation"])]),"unexpected proxy upgrade")
+
     for log in upgrades:
         tx,receipt,block=reader.batch([("eth_getTransactionByHash",[log["transactionHash"]]),
             ("eth_getTransactionReceipt",[log["transactionHash"]]),
@@ -422,7 +491,7 @@ def reconcile(reader, cfg, run, book, report, frozen, final, fetch):
                 and tx["blockHash"]==receipt["blockHash"]==block["hash"]==log["blockHash"]
                 and A.address(tx["from"])==cfg["roles"]["deployer"] and number(receipt["status"])==1
                 and len(log["topics"])==2 and number(log["topics"][1])==number(route["implementation"])
-                and log["data"]=="0x" and log in receipt["logs"],"unexpected implementation change")
+                and log["data"]=="0x" and sum(event_row(x)==event_row(log) for x in receipt["logs"])==1,"unexpected implementation change")
     steps = ext.verify_interval(reader, fetch, cut, height, approved)
     declared = [number(o.get("orderId") if isinstance(o, dict) else o) for o in report["orders"]]
     require(declared == list(range(13, ext.book.state["nextOrderId"])) and declared, "external order IDs")
@@ -432,9 +501,10 @@ def reconcile(reader, cfg, run, book, report, frozen, final, fetch):
     return dict(
         primary=summary,
         added=declared,
-        upgradeEvents=upgrades,
+        upgradeEvents=[event_row(entry) for entry in upgrades],
         registrations=registered,
         acceptances=accepted,
+        acceptanceHistory=accepted_at,
         steps=steps,
         finalThrough=finalized_height,
         finalThroughHash=pin["hash"],

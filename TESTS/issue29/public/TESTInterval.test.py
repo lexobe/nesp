@@ -47,7 +47,15 @@ def fake_hash(n):
 
 
 def candidate(ext, cfg, n, note=False):
-    expected = ext.book.digest(13)
+    # Deliberately independent standard ABI encoder, using the complete static tuple.
+    fields = ext.book.orders[13].snapshot()
+    shape = "(address,address,address,uint8,uint48,uint48,uint256,uint48,uint48,uint48,uint48,address,uint16,uint8,address,uint256,uint256,uint48,uint48,uint48,uint256)"
+    args = ",".join(L.addr(v) if i in (0,1,2,11,14) else str(v) for i,v in enumerate(fields))
+    raw=cast("abi-encode","x(uint256,address,address,uint256,"+shape+",address,uint256,address)",
+             84532,cfg["routeForecast"]["proxy"],ext.core,13,"("+args+")",cfg["registry"],
+             cfg["agentIds"]["buyer"],cfg["roles"]["seller"])
+    expected = number(cast("keccak",raw))
+    require(expected!=ext.book.digest(13),"test vector must distinguish domains")
     sig = (
         "bindAndAccept"
         + ("WithNote" if note else "")
@@ -76,7 +84,8 @@ def synthesized(run, a, cfg):
     route = cfg["routeForecast"]
     route["runtimeKeccak256"] = dict(proxy=cast("keccak", "0x6002"), implementation=cast("keccak", "0x6003"))
     route["delegateHash"] = cast("keccak", "0x6004")
-    ext = TESTDelta.Extension(run, a, actors, cfg["token"], D.decoder(cfg))
+    witnesses = {}
+    ext = TESTDelta.Extension(run, a, actors, cfg["token"], D.decoder(cfg, witnesses))
     proxy = cfg["routeForecast"]["proxy"]
     sigmap = {}
     tape = {}
@@ -129,6 +138,15 @@ def synthesized(run, a, cfg):
             entry.update(common, transactionHash=h, logIndex=hex(i))
         block = dict(number=hex(n), timestamp=hex(n), hash=common["blockHash"], transactions=[h])
         if compound:
+            inner=ext.book.digest(13)
+            witnesses[h]=dict(snapshot=ext.book.orders[13].snapshot(),terms=inner,registry=number(cfg["registry"]),
+                              owner=number(seller),buyer_id=cfg["agentIds"]["buyer"],listing=number(D.listing_digest(1,b"TEST",8)),height=n,block=block["hash"])
+            outer=D.decode_helper(data,cfg)[1]
+            calls=D.decoder(cfg,witnesses)(tx,rc,block,ext)
+            require(calls[0]["data"]==cast("calldata",J.ACCEPT,13,fake_hash(inner)), "actual inner terms")
+            bad=dict(tx,input=data[:74]+fake_hash(inner)[2:]+data[138:])
+            refused(lambda: D.decoder(cfg,witnesses)(bad,rc,block,ext),"inner used as outer")
+            refused(lambda: copy.deepcopy(ext.book).call("acceptOrder",[13,outer],number(actor),n,s),"outer used as inner")
             wrong = copy.deepcopy(rc)
             wrong["logs"][0]["topics"][1] = fake_hash(99)
             try:
@@ -149,12 +167,12 @@ def synthesized(run, a, cfg):
     post(152, seller, J.ACCEPT, [13, fake_hash(ext.book.digest(13))], compound=True)
     post(153, buyer, J.SETTLE, [13, 10000])
     post(154, market, J.WITHDRAW, [A.ZERO])
-    fresh = TESTDelta.Extension(run, a, actors, cfg["token"], D.decoder(cfg))
+    fresh = TESTDelta.Extension(run, a, actors, cfg["token"], D.decoder(cfg, witnesses))
     reader = Tape(tape)
     fresh.verify_interval(reader, lambda q: corelogs, 128, 154, approved)
     require(E.digest(fresh.applied) == E.digest(ext.applied), "event stream differs")
     try:
-        TESTDelta.Extension(run, a, actors, cfg["token"], D.decoder(cfg)).verify_interval(
+        TESTDelta.Extension(run, a, actors, cfg["token"], D.decoder(cfg, witnesses)).verify_interval(
             reader, lambda q: corelogs[1:], 128, 154, approved
         )
     except ValueError:
@@ -252,7 +270,23 @@ def synthesized(run, a, cfg):
 
     for role, block, addr in [("buyer", 151, buyer), ("seller", 152, seller)]:
         view(cfg["registry"], "ownerOf(uint256)", [cfg["agentIds"][role]], block, [number(addr)])
+    prior=witnesses[fake_hash(152)]
+    tape[key("eth_getBlockByNumber",[hex(152),False])]["parentHash"]=fake_hash(1151)
+    view(core,"getOrder(uint256)",[13],151,prior["snapshot"])
+    view(core,"termsHash(uint256)",[13],151,[prior["terms"]])
+    after=prior["snapshot"].copy()
+    after[3],after[7],after[16]=1,152,after[15]
+    view(core,"getOrder(uint256)",[13],152,after)
+    for n in (151,152):
+        view(proxy,"registration(address,uint256)",[core,13],n,
+             [calculated,number(cfg["registry"]),n-151,cfg["agentIds"]["buyer"]])
+        for r in ("seller","buyer"):
+            view(cfg["registry"],"ownerOf(uint256)",[cfg["agentIds"][r]],n,[number(cfg["roles"][r])])
+    view(q, "allowance(address,address)", [seller, core], 151, [37])
+    view(q, "allowance(address,address)", [seller, core], 152, [0])
     view(q, "allowance(address,address)", [seller, core], 156, [0])
+    tape[key("eth_getCode",[proxy,hex(128)])]="0x6002"
+    tape[key("eth_getStorageAt",[proxy,D.SLOT,hex(128)])]=E.syntax([number(route["implementation"])])
     view(proxy, "nesp()", [], 156, [number(core)])
     tape[key("eth_getStorageAt",[proxy,D.SLOT,hex(156)])] = E.syntax([number(route["implementation"])])
     official=key("eth_call",[dict(to=proxy,data=payload),hex(156)])
@@ -280,11 +314,52 @@ def synthesized(run, a, cfg):
     def audit(s=success):
         return D.reconcile(reader, cfg, run, a, s, primary, final, lambda query: corelogs if query["address"]==core else [])
 
+    # A public block may contain unrelated transactions. Only a second
+    # transaction from this joint run makes the pre/post pair ambiguous.
+    accept_block=tape[key("eth_getBlockByNumber",[hex(152),False])]
+    accept_block["transactions"].append(fake_hash(50001))
     result = audit()
+    print("TEST unrelated transaction in acceptance block permitted")
+    extra_hash=fake_hash(50002)
+    accept_block["transactions"].append(extra_hash)
+    row=dict(hash=extra_hash,blockHash=accept_block["hash"],blockNumber=hex(152),
+             transactionIndex=hex(2),to=q,status=1,gasUsed=41000)
+    row["from"]=seller
+    tape[key("eth_getTransactionByHash",[extra_hash])]=dict(row,chainId=hex(84532),
+        input=cast("calldata","approve(address,uint256)",core,0),value="0x0")
+    tape[key("eth_getTransactionReceipt",[extra_hash])]=dict(row,transactionHash=extra_hash,
+        logs=[],contractAddress=None)
+    augmented=sorted([*rows,row],key=lambda x:(number(x["blockNumber"]),number(x["transactionIndex"])))
+    try:
+        audit(dict(success,transactions=augmented))
+    except ValueError as exc:
+        require(str(exc)=="TEST multiple joint transactions in acceptance block",str(exc))
+        print("TEST rejected multiple joint transactions in acceptance block")
+    else:
+        raise AssertionError("joint transaction in acceptance block accepted")
+    accept_block["transactions"].pop()
     require(
         result["added"] == [13] and result["primary"]["nextId"] == 14 and result["accounting"] == metrics,
         "synthetic extension",
     )
+    for who,method,args,tag,position in [
+            (cfg["registry"],"ownerOf(uint256)",[cfg["agentIds"]["seller"]],151,0),
+            (cfg["registry"],"ownerOf(uint256)",[cfg["agentIds"]["buyer"]],152,0),
+            (q,"allowance(address,address)",[seller,core],151,0),
+            (q,"allowance(address,address)",[seller,core],152,0),
+            (core,"getOrder(uint256)",[13],151,20),
+            (core,"termsHash(uint256)",[13],151,0),
+            (proxy,"registration(address,uint256)",[core,13],151,3)]:
+        k=key("eth_call",[dict(to=who,data=cast("calldata",method,*args)),hex(tag)])
+        before=tape[k]
+        words=L.words(before)
+        words[position]^=1
+        tape[k]=E.syntax(words)
+        refused(audit,"historical mismatch "+method)
+        tape[k]=before
+    tape[key("eth_getCode",[proxy,hex(128)])]="0x"
+    refused(audit,"missing initial Upgraded")
+    tape[key("eth_getCode",[proxy,hex(128)])]="0x6002"
     tape[official]=E.syntax([calculated ^ 1])
     refused(audit, "listing digest mismatch")
     tape[official]=E.syntax([calculated])

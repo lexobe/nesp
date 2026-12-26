@@ -127,6 +127,7 @@ jobs:
           python3 -B TESTS/issue29/public/TESTJourney.test.py
           python3 -B TESTS/issue29/public/TESTLocal.py --artifacts out --out cache/TEST-local29
           python3 -B TESTS/issue29/TESTPublicReplayLedger.py cache/TEST-local29/TEST-replay.json --index cache/TEST-local29/TEST-index.csv
+          python3 -IB TESTS/issue29/public/TESTCapture.test.py out
           python3 -IB TESTS/issue29/public/TESTInterval.test.py --artifacts out --replay cache/TEST-local29/TEST-replay.json
           python3 -B TESTS/issue29/public/TESTIntervalGuards.test.py
           python3 -B TESTS/issue29/public/TESTPreRelease.py cache/TEST-local29 cache/TEST-joint29
