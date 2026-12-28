@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: CC0-1.0
+pragma solidity ^0.8.24;
+import {TESTRules33 as R} from "CONTRACTS/issue33/TESTRules33.sol";
+
+/// Actual pure library. The adapter is outside this native harness.
+contract TESTSafety33 {
+    function checkEdges(uint256 until, uint256 g) external pure {
+        assert(R.phaseAt(1, until, until, g) == (g == 0 ? 10 : 9));
+        assert(R.phaseAt(2, until, until, g) == 11);
+        assert(R.phaseAt(3, until, until, g) == 12);
+    }
+
+    function checkAuthority(R.Input memory i) external pure {
+        require(R.permitted(i));
+        assert(i.phase < 4 || i.phase >= 9);
+        assert(i.action != 11 || i.phase == 0);
+        assert(i.action != 22 || (i.matches && i.actor < 2 && i.maker < 2 && i.actor != i.maker));
+        assert(i.action != 23 || (i.matches && i.actor < 2 && i.actor == i.maker));
+        assert(i.action != 21 || (i.actor < 2 && i.matches && i.x <= i.e && i.y <= i.q));
+    }
+
+    function checkDistribution(R.Input memory i) external pure {
+        require(i.bps <= 10000 && i.action == 22 && R.permitted(i));
+        R.Output memory o = R.applyRule(i);
+        assert(o.stage == 4 && o.e == 0 && o.q == 0);
+        assert(o.refund == i.e - i.x && o.payout == i.x - o.fee);
+        assert(o.releaseQ == i.q - i.y && o.compensation == i.y);
+        assert(o.forfeitE == 0 && o.forfeitQ == 0);
+    }
+}

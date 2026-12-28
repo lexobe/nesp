@@ -1,0 +1,17 @@
+{
+  "MockERC20": {
+    "abi_sha256": "b1b7f1d0191d61c7def32926f3a091ea2c7986b093c1424f60637d1a2e22994d",
+    "creation_sha256": "e14388677c73c547d5d9f26e69ab2656a310331783514cdf062a348ebbdaddcc",
+    "runtime_sha256": "c998bce6588dcef2c7e6493f074ae38d504ecc4e42e6d954ab7f209296054d4d"
+  },
+  "TESTFixedFeeValidator": {
+    "abi_sha256": "4903da76e41f0c2b1fb660fb0518560bcb0d6153e42b8dfc6643f355246723aa",
+    "creation_sha256": "91292411c8d93c038f58245f16bcc92cbe8b942b049ef0a8c8ca258b0042f0ab",
+    "runtime_sha256": "66c80e2dce8372b37b87005ed5009ea7db44cbfb254e9f97867525aee2668963"
+  },
+  "TESTNESP33": {
+    "abi_sha256": "e010f869693e35f48c2eba76a550c25f058440a5e06dc852c2cb8a92c4d848fc",
+    "creation_sha256": "10d2c2e78d3fd1c7771ee98a00dc958e20ff626964f1241900ccdb0bc3743958",
+    "runtime_sha256": "c66aaff7ea9b238aa599b7d86f245c461fb5b02329d9333dc87b40481eb36cad"
+  }
+}
