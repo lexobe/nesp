@@ -1,206 +1,29 @@
-# Read-only CI for main and same-repository PRs. Fork jobs are not scheduled.
-# Third-party actions are pinned to commit SHAs (the tag is in the comment); Foundry is pinned to a release.
-name: CI
+name: TEST NESP 33 public CI
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
-  pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  test:
-    name: Build, tests, bytecode manifest
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, ARM64, "nesp-ci29-${{ github.run_id }}-${{ github.run_attempt }}-test"]
+  verify-33:
+    name: TEST v33 build, permissions, proofs and regression
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 0  # check_legacy.py needs the fixed historical tree
-          submodules: recursive
           persist-credentials: false
-
-      - name: Verify preinstalled build tools
-        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py build --actions
-
-      - name: TEST Verify additional compiler and network tools
-        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py all
-
-      - name: Build
-        run: forge build --sizes
-
-      - name: Check the permission table and implementation witnesses for issue 25
+          submodules: true
+      - name: TEST install pinned tools in a temporary directory
+        run: bash TESTS/issue33/TEST-tools.sh
+      - name: TEST verify checkout and run the offline acceptance suite
         run: |
-          python3 -B TESTS/formal/model25/permissions/permissions.py
-          python3 -B TESTS/formal/model25/witnesses.py
-
-      - name: Unit, fuzz, invariant, deploy-script and recorded on-chain replay tests
-        run: forge test -vvv
-
-      - name: Testnet tooling compiles
-        run: |
-          python3 -m py_compile .claude/skills/verify-nesp/scripts/nespv .claude/skills/verify-nesp/scripts/loopback.py TESTS/onchain/ci/*.py TESTS/onchain/measure_budget.py
-          for script in .claude/skills/verify-nesp/journeys/onchain-coverage.sh TESTS/onchain/ci/*.sh; do
-            bash -n "$script"
-          done
-          python3 -B TESTS/onchain/ci/test_runner.py
-          python3 TESTS/onchain/ci/test_resume_guards.py
-          python3 TESTS/onchain/ci/test_release_queue.py
-          python3 TESTS/onchain/ci/test_candidate_pin.py
-          python3 TESTS/onchain/ci/test_workflow_gate.py
-          python3 TESTS/onchain/ci/test_public_audit.py
-          python3 TESTS/onchain/ci/test_predecessor_acceptance.py
-          python3 TESTS/onchain/ci/test_audit_recovery.py
-
-      - name: Repricing state machine, clocks, ledger and boundary tests
-        run: |
-          PYTHONPATH=.cursor/skills/lib python3 - <<'PY'
-          from pathlib import Path
-          from skill_runner import ensure_jar
-          for skill in ("verify-state-machine", "verify-timing"):
-              ensure_jar(Path(".cursor/skills") / skill)
-          PY
-          python3 .cursor/skills/verify-state-machine/scripts/check.py
-          python3 .cursor/skills/verify-timing/scripts/check.py
-          python3 .cursor/skills/verify-fund-conservation/scripts/check.py
-          python3 .cursor/skills/verify-edge-cases/scripts/check.py
-          python3 TESTS/onchain/check_docs.py
-          python3 TESTS/onchain/check_legacy.py
-          python3 TESTS/onchain/check_ledger.py
-          python3 TESTS/onchain/index_versions.py
-
-      - name: Independent access and reentrancy checks (bytecode harnesses and bounded TLC)
-        run: |
-          java -version
-          python3 .cursor/skills/verify-access-control/scripts/check.py
-          python3 .cursor/skills/verify-reentrancy/scripts/check.py
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: access-reentrancy-evidence
-          path: |
-            .cursor/skills/verify-state-machine/results/issue25/
-            .cursor/skills/verify-timing/results/issue25/
-            .cursor/skills/verify-fund-conservation/results/issue25/forge.txt
-            .cursor/skills/verify-edge-cases/results/issue25/forge.txt
-            .cursor/skills/verify-access-control/results/issue25/forge.txt
-            .cursor/skills/verify-reentrancy/results/forge.txt
-            .cursor/skills/verify-reentrancy/results/tlc.txt
-            .cursor/skills/verify-reentrancy/results/Reentrancy.cfg
-          retention-days: 30
-
-      - name: Formal models match the contract, pool frame check
-        run: |
-          python3 TESTS/formal/extract_model.py --check
-          python3 TESTS/formal/check_pool_frame.py
-          python3 TESTS/formal/check_settle_parties.py
-
-      - name: Bytecode manifest (sha256 of decoded creation and runtime code)
-        run: |
-          python3 TESTS/onchain/ci/manifest.py bytecode-manifest.json
-          {
-            echo "### Bytecode of ${GITHUB_SHA}"
-            echo
-            echo '| contract | runtime bytes | runtime sha256 | creation sha256 |'
-            echo '|---|---|---|---|'
-            python3 -c 'import json; m=json.load(open("bytecode-manifest.json")); [print("| %s | %d | `%s` | `%s` |" % (n, c["runtime_size"], c["runtime_sha256"], c["creation_sha256"])) for n, c in m["contracts"].items()]'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: bytecode-manifest
-          path: bytecode-manifest.json
-          retention-days: 90
-
-      - name: TEST Verify issue 29
-        run: |
-          bash TESTS/issue29/TEST-run.sh
-          python3 -B TESTS/issue29/public/TESTJourney.test.py
-          python3 -B TESTS/issue29/public/TESTLocal.py --artifacts out --out cache/TEST-local29
-          python3 -B TESTS/issue29/TESTPublicReplayLedger.py cache/TEST-local29/TEST-replay.json --index cache/TEST-local29/TEST-index.csv
-          python3 -IB TESTS/issue29/public/TESTCapture.test.py out
-          python3 -IB TESTS/issue29/public/TESTInterval.test.py --artifacts out --replay cache/TEST-local29/TEST-replay.json
-          python3 -B TESTS/issue29/public/TESTIntervalGuards.test.py
-          python3 -B TESTS/issue29/public/TESTPreRelease.py cache/TEST-local29 cache/TEST-joint29
-          python3 -B TESTS/issue29/public/TESTJoint.test.py cache/TEST-joint29/TEST-coverage.json
-          python3 -B TESTS/issue29/public/TESTGuards.test.py
-          python3 -IB TESTS/issue29/proof/TESTLedgerProof.py
-          python3 -B TESTS/issue29/public/TESTCheck.test.py
-          python3 -IB TESTS/issue29/public/TESTGet.test.py
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always()
-        with:
-          name: TEST-29-offline
-          path: |
-            cache/TEST-local29
-            cache/TEST-joint29
-          if-no-files-found: error
-          retention-days: 30
-      - name: TEST Record issue 29 manifest
-        run: python3 -IB TESTS/issue29/public/TESTCheck.py --manifest --artifacts out > TEST-manifest.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: TEST-issue29-manifest
-          path: TEST-manifest.json
-          if-no-files-found: error
-          retention-days: 90
-
-  onchain-local:
-    name: Local chain journey and replay coverage
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, linux, ARM64, "nesp-ci29-${{ github.run_id }}-${{ github.run_attempt }}-onchain-local"]
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          submodules: recursive
-          persist-credentials: false
-
-      - name: Verify preinstalled chain tools
-        run: /opt/nesp/venv/bin/python3 -I TESTS/onchain/ci/runner.py chain --actions
-
-      # Every entry point, revert site and branch as signed transactions on a disposable anvil chain (chain 31337), the
-      # pause timelocks warped. The Base Sepolia run (testnet.yml) repeats this on the public chain in real time.
-      - name: Journey parts a, b and c on anvil
-        run: |
-          NESPV=.claude/skills/verify-nesp/scripts/nespv
-          forge build
-          export NESPV_RUN="$NESPV_ROOT/ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          echo "NESPV_RUN=$NESPV_RUN" >> "$GITHUB_ENV"
-          $NESPV launch ci-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}
-          $NESPV doctor
-          for part in a b c; do bash .claude/skills/verify-nesp/journeys/onchain-coverage.sh $part; done
-
-      - name: Replay the recorded transactions under forge coverage (NESPCore must be 100%)
-        run: |
-          NESPV=.claude/skills/verify-nesp/scripts/nespv
-          $NESPV export-replay TESTS/onchain/runs/local-ci.json
-          python3 TESTS/onchain/check_ledger.py TESTS/onchain/runs/local-ci.json
-          NESP_REPLAY_FILE=TESTS/onchain/runs/local-ci.json forge coverage --match-path TESTS/onchain/OnchainReplay.t.sol \
-            --no-match-coverage '(TESTS/|lib/|script/)' --report summary | tee coverage.txt
-          row=$(grep 'CONTRACTS/core/NESPCore.sol' coverage.txt)
-          { echo '### On-chain replay coverage (local chain)'; echo; grep -E '^\| (File|-|CONTRACTS|Total)' coverage.txt; } >> "$GITHUB_STEP_SUMMARY"
-          [ "$(grep -o '100.00%' <<<"$row" | wc -l)" -eq 4 ] || { echo "NESPCore replay coverage is below 100%: $row"; exit 1; }
-
-      - name: Stop the chain
-        if: always() && env.NESPV_RUN != ''
-        run: .claude/skills/verify-nesp/scripts/nespv cleanup
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && env.NESPV_RUN != ''
-        with:
-          name: onchain-local-evidence
-          path: |
-            ${{ env.NESPV_RUN }}/evidence
-            !${{ env.NESPV_RUN }}/evidence/anvil.log
-            coverage.txt
-          retention-days: 30
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          bash TESTS/issue33/TEST-public.sh

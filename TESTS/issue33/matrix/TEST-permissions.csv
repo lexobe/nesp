@@ -1,0 +1,27 @@
+id29,id33,intent,guard29,guard33,result29,result33,I_29,I_33,X_29,X_33,X=_29,X=_33,Y_29,Y_33,H=_29,H=_33,H+_29,H+_33,V_29,V_33,V=_29,V=_33,V+_29,V+_33,D_29,D_33,D=_29,D=_33,D+_29,D+_33,W_29,W_33,W=_29,W=_33,W+_29,W+_33,C_29,C_33,L_29,L_33,F_29,F_33,M_29,M_33,both,lost,gained,neither,money,stage,grant
+0,0,pending funding,positive open,positive open,+E,+E,BSO,BSO,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,192,0,0,2940,0,0,0
+1,1,designation,valid seller,valid seller,set seller,set seller,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,128,0,0,3004,0,0,0
+2,2,select pool,valid policy,valid policy,set policy,set policy,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,128,0,0,3004,0,0,0
+3,3,seller accepts,terms and (open or quote=0),revised terms and (open or quote=0),collect quote then start X,collect quote then start X,S,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,20,0,0,3112,0,0,0
+4,4,extend delivery,bounded,explicit consent and bounded,extend X,extend X and clear offer,-,-,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,112,0,0,3020,0,0,48
+5,5,extend review,bounded,explicit consent and bounded,extend V,extend V and clear offer,-,-,S,S,-,-,-,-,-,-,-,-,S,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,224,0,0,2908,0,0,96
+6,6,declare readiness,-,-,start V,start V and clear offer,-,-,S,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,112,0,0,3020,0,0,48
+7,7,open dispute,-,-,start D,start D and clear offer,-,-,-,-,-,-,-,-,-,-,-,-,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,112,0,0,3020,0,0,48
+8,8,increase price,expected E positive open,price exposure positive open,+E and grant full collection,+E and clear offer without grant,-,-,B,B,-,-,-,-,-,-,-,-,B,B,-,-,-,-,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,84,0,0,3048,0,0,84
+9,9,return part of price,"expected E and new E in (0,E)","expected E and delta in (0,E)",refund delta and revoke grant,refund delta and clear offer,-,-,S,S,-,-,-,-,-,-,-,-,S,S,-,-,-,-,S,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,96,0,0,3036,0,0,0
+10,9,return full price,expected E>0,expected E>0 and delta=E,refund E and wait W if Q>0 else cancel,refund E and clear offer and stay active,-,-,S,S,-,-,-,-,-,-,-,-,S,S,-,-,-,-,S,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,144,0,0,2988,0,144,0
+11,11,cancel pending,expected E,revised terms,refund E then cancel,refund E then cancel,BS,BS,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,96,0,0,288,0,0,0
+11,,seller exit after acceptance,expected E including zero,-,refund E and wait W if Q>0 else cancel,removed,-,-,S,-,-,-,-,-,-,-,-,-,S,-,-,-,-,-,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,0,168,0,2196,0,0,0
+11,24,late refund,expected E,expected E,refund E and forfeit Q into M,refund E and forfeit Q into M,-,-,-,-,B,B,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,64,0,0,320,0,0,0
+12,12,buyer receipt,expected E,expected E and phase,"settle(E,0)","settle(E,0)",-,-,B,B,B,B,B,B,-,-,-,-,B,B,-,-,-,-,B,B,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,232,0,0,2900,0,0,0
+13,,seller collection,expected E and grant,-,"settle(E,0)",removed,-,-,S,-,-,-,-,-,-,-,-,-,S,-,-,-,-,-,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,0,72,0,3060,0,0,0
+14,14,review due,-,agreed default,"settle(E,0)","settle(E,0)",-,-,-,-,-,-,-,-,-,-,-,-,-,-,BSO,BSO,BSO,BSO,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,384,0,0,2748,0,0,0
+15,15,dispute due,-,-,forfeit E and Q into F,forfeit E and Q into F,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,BSO,BSO,BSO,BSO,-,-,-,-,-,-,-,-,-,-,-,-,-,-,384,0,0,2748,0,0,0
+16,16,release part of bond,"expected Q and delta in (0,Q)","expected Q and delta in (0,Q)",return delta including W,return delta and clear offer,-,-,B,B,-,-,-,-,-,-,-,-,B,B,-,-,-,-,B,B,-,-,-,-,B,-,-,-,-,-,-,-,-,-,-,-,-,-,84,4,0,3044,0,0,36
+17,16,release full bond,expected Q>0,expected Q>0 and delta=Q,return Q then cancel only in W,return Q and clear offer and stay active,-,-,B,B,-,-,-,-,-,-,-,-,B,B,-,-,-,-,B,B,-,-,-,-,B,-,-,-,-,-,-,-,-,-,-,-,-,-,126,6,0,3000,0,0,54
+18,18,delivery missed,-,-,refund E and forfeit Q into M,refund E and forfeit Q into M,-,-,-,-,-,-,-,-,BSO,BSO,BSO,BSO,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,384,0,0,2748,0,0,0
+19,,wait for bond due,W due,-,return Q then cancel,removed,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,BSO,-,BSO,-,-,-,-,-,-,-,-,-,0,72,0,3060,0,0,0
+,20,increase bond,-,bond exposure positive open,-,+Q and clear offer,-,-,-,S,-,-,-,-,-,-,-,-,-,S,-,-,-,-,-,S,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,,,,,,,
+,21,submit or replace offer,-,observed package and valid split,-,replace maker and split,-,-,-,BS,-,-,-,-,-,-,-,-,-,BS,-,-,-,-,-,BS,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,,,,,,,
+,22,accept offer,-,observed package of other party,-,"settle(x,y)",-,-,-,BS,-,-,-,-,-,-,-,-,-,BS,-,-,-,-,-,BS,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,,,,,,,
+,23,withdraw offer,-,own observed package,-,clear offer,-,-,-,BS,-,-,-,-,-,-,-,-,-,BS,-,-,-,-,-,BS,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-,,,,,,,
