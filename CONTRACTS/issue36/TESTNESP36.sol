@@ -390,7 +390,12 @@ contract TESTNESP36 {
         if (out.fee != 0) _credit(id, o.feeRecipient, o.tokenAddr, out.fee, 2);
         if (out.releaseQ != 0) _credit(id, o.contractor, o.bondToken, out.releaseQ, 3);
         if (out.stage >= 4) emit Closed(id, out.stage, a, msg.sender);
-        if (out.forfeitE == 0 && out.forfeitQ == 0) return;
+        if (out.forfeitE != 0 || out.forfeitQ != 0) {
+            _routeForfeit(id, o, out);
+        }
+    }
+
+    function _routeForfeit(uint256 id, Order storage o, Rules.Output memory out) private {
         if (o.forfeitPolicy == DONATE) {
             if (out.forfeitE != 0) _donate(id, o.tokenAddr, out.forfeitE, false);
             if (out.forfeitQ != 0) _donate(id, o.bondToken, out.forfeitQ, true);
@@ -440,9 +445,9 @@ contract TESTNESP36 {
 
     /// Isolated child of the guarded exit or retry. Failure rolls back the entire leg.
     function deliverBurn(uint256 id, address asset, bool fromBond) external {
-        if (msg.sender != address(this) || busy != 2) revert Invalid();
         uint256 amount = pendingBurn[id][asset][fromBond];
         if (amount == 0 || sentBurn[id][asset][fromBond] != 0) revert Invalid();
+        if (msg.sender != address(this) || busy != 2) revert Invalid();
         uint256 beforeCore = _balance(asset, address(this));
         uint256 beforeSink = _balance(asset, BURN_SINK);
         if (asset == address(0)) {
