@@ -3,7 +3,7 @@ from pathlib import Path
 from hashlib import sha256
 import subprocess as sp
 import json,sys
-if not __debug__ or len(sys.argv)!=3:raise SystemExit('TESTExport33.py ARTIFACT_DIR NEW_DIR')
+if not __debug__ or len(sys.argv)!=3:raise SystemExit('TESTExport36.py ARTIFACT_DIR NEW_DIR')
 root=Path(__file__).resolve().parents[2]
 art,out=map(Path,sys.argv[1:])
 out.mkdir(mode=0o700)

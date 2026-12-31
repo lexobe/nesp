@@ -1,0 +1,27 @@
+action,entry,pending_0,delivery_1,review_2,dispute_3,choice_9,delivery_due_10,review_due_11,dispute_due_12,closed_4_5_6_8,while_paused,extra_condition,success,change_from_v33
+0,depositEscrow,any,-,-,-,-,-,-,-,-,no,positive exact price,increase price without assigning a right,unchanged
+1,setContractor,buyer,-,-,-,-,-,-,-,-,yes,new seller differs from buyer,update assignment and invalidate old acceptance,unchanged
+2,setBurn,buyer,either party,either party,either party,either party,either party,either party,either party,-,yes,Donate and exact current terms hash,select Burn for both legs once and clear offer without money or clock movement,replaces buyer pending-only Donate or Lock setter
+3,acceptOrder,seller,-,-,-,-,-,-,-,-,zero bond only,designated seller and exact current terms hash plus exact quoted bond,collect bond and start delivery,binds v36 policy
+4,extendDue,-,buyer,-,-,-,-,-,-,-,yes,authorized strict increase within cap,change delivery duration from original start,unchanged
+5,extendReview,-,seller,seller,-,-,-,-,-,-,yes,authorized strict increase within cap,change review duration and preserve choice length,unchanged
+6,markReady,-,seller,-,-,-,-,-,-,-,yes,strictly before delivery deadline,start review,unchanged
+7,raiseDispute,-,-,buyer,-,-,-,-,-,-,yes,strictly before review deadline,start dispute,unchanged
+8,increasePrice,-,buyer,buyer,buyer,-,-,-,-,-,no,price exposure and positive exact amount,increase price only,exposure changes on switch
+9,returnPrice,-,seller,seller,seller,-,-,-,-,-,yes,matched price and positive amount at most price,credit buyer without closing,independent of policy revision
+10,retired,-,-,-,-,-,-,-,-,-,no,none,none,still absent
+11,cancelOrder,either party,-,-,-,-,-,-,-,-,yes,exact current terms hash,credit buyer only and close 6,stale after switch
+12,settle,-,buyer,buyer,buyer,buyer,-,-,-,-,yes,expected phase and price,standard settlement and close 4,independent of policy revision
+13,retired,-,-,-,-,-,-,-,-,-,no,none,none,still absent
+14,timeoutSettle,-,-,-,-,-,-,any,-,-,yes,review deadline reached,standard settlement and close 4,no forfeiture
+15,timeoutForfeit,-,-,-,-,-,-,-,any,-,yes,dispute deadline reached and enough gas for any positive Burn legs,forfeit remaining price and bond and close 5,policy at exit controls both legs
+16,releaseBond,-,buyer,buyer,buyer,-,-,-,-,-,yes,matched bond and positive amount at most bond,credit seller without closing,independent of policy revision
+17,retired,-,-,-,-,-,-,-,-,-,no,none,none,still absent
+18,timeoutDelivery,-,-,-,-,-,any,-,-,-,yes,choice deadline reached and enough gas for any positive Burn leg,refund buyer and forfeit remaining bond and close 8,policy at exit controls bond only
+19,retired,-,-,-,-,-,-,-,-,-,no,none,none,still absent
+20,increaseBond,-,seller,seller,seller,-,-,-,-,-,no,bond exposure and positive exact amount,increase bond only,exposure changes on switch
+21,propose,-,either party,either party,either party,-,-,-,-,-,yes,exact current terms hash and bounded split,replace current offer,stale after switch
+22,acceptProposal,-,other party,other party,other party,-,-,-,-,-,yes,exact current terms hash and live offer,allocate approved split and close 4,no offer survives switch
+23,withdrawProposal,-,maker,maker,maker,-,-,-,-,-,yes,exact current terms hash and live offer,clear offer only,no offer survives switch
+24,lateRefund,-,-,-,-,buyer,-,-,-,-,yes,expected price and active late choice and enough gas for any positive Burn leg,refund buyer and forfeit remaining bond and close 8,policy at exit controls bond only
+-,retryBurn,-,-,-,-,-,-,-,-,any,yes,phase 5 or 8 and positive pending liability on this asset and source leg with sufficient gas,attempt delivery to fixed sink without changing the closed order,new separate delivery action
