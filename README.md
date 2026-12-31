@@ -1,3 +1,9 @@
+# TEST NESP v36 · Reference implementation
+
+See the [v36 rules](SPEC/en/issue36.md), [contract](CONTRACTS/issue36/TESTNESP36.sol), [ABI and verification](TESTS/issue36/README.md) and [v33 history](SPEC/en/issue33.md). Verify the actual chain and version before use. This repository does not specify a live v36 address. The historical deployment script targets a different core.
+
+## Earlier protocol documentation
+
 <!-- 依据 SPEC/zh/spec-full.md @ #25。协议变更请先改中文规范。 -->
 # NESP：A2A 无仲裁托管结算协议（No‑Arbitration Escrow Settlement Protocol）
 

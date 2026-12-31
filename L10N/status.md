@@ -52,3 +52,7 @@
 ## TEST #29 · 本机差量
 
 [中文候选](../SPEC/zh/issue29.md) · [English](../SPEC/en/issue29.md) · [状态图](../SPEC/commons/state-29.md)。仅新增独立候选，选择期和时长上限是未确认为正式原则的实现假设。#25 既有译文及历史验收不作改写。
+
+## TEST v36 · 2026-12-31
+
+[Chinese source](../SPEC/zh/issue36.md) and [English mirror](../SPEC/en/issue36.md) cover the same permissions, cutoffs and delivery outcomes. The [transition table](../SPEC/commons/state-36.md) and [checks](../TESTS/issue36/README.md) apply only to v36.

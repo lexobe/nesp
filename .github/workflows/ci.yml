@@ -1,4 +1,4 @@
-name: TEST NESP 33 public CI
+name: TEST NESP 36 public CI
 
 on:
   pull_request:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify-33:
-    name: TEST v33 build, permissions, proofs and regression
+    name: TEST v33 and v36 builds, proofs, coverage and regression
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -27,3 +27,5 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
           bash TESTS/issue33/TEST-public.sh
+      - name: TEST v36 verify isolated delivery, clocks and accounting
+        run: bash TESTS/issue36/TEST-public.sh

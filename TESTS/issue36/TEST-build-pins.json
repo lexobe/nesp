@@ -1,0 +1,12 @@
+{
+  "TESTFixedFeeValidator": {
+    "abi_sha256": "4903da76e41f0c2b1fb660fb0518560bcb0d6153e42b8dfc6643f355246723aa",
+    "creation_sha256": "91292411c8d93c038f58245f16bcc92cbe8b942b049ef0a8c8ca258b0042f0ab",
+    "runtime_sha256": "66c80e2dce8372b37b87005ed5009ea7db44cbfb254e9f97867525aee2668963"
+  },
+  "TESTNESP36": {
+    "abi_sha256": "f9e85a1a9f8d75c2e9adf276aa45c18fee9b05a5c4cc595b93632601f09c966b",
+    "creation_sha256": "a72048e7c7dd486d794b005d9e26b6faccce136152906045c35d8b581c25dac0",
+    "runtime_sha256": "638871ff9e81cfe3a86b1331302fb6941a40d446691e43db1c5b537060897c90"
+  }
+}
