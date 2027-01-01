@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: MIT
 // Supplementary single-call proof: arbitrary relevant initial state, followed by the original proof body.
 // Original specs and models remain unchanged. See check_local_state.py and README.md for the projection argument.
 pragma solidity ^0.8.24;
