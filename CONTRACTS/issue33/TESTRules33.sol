@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
 /// TEST Decision kernel for new orders only. See SPEC/zh/issue33.md.

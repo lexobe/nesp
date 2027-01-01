@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
 /// TEST local candidate. Stored phases 0..8: I X V D L F C W M.
