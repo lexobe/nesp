@@ -296,7 +296,7 @@ forge build  # 应成功编译（即使没有合约）
 **文件**: `contracts/core/Types.sol`
 
 ```solidity
-// SPDX-License-Identifier: CC0-1.0
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
 enum OrderState {
